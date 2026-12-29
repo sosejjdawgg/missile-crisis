@@ -25,7 +25,7 @@ header>nav{margin-left:auto}
 [data-light=cold]{--lit:#EDF7FF;--rule:#6185DB}[data-light=green]{--lit:#ECFFC9;--rule:#35B548}[data-light=warm]{--lit:#FFE8B3;--rule:#FF781F}
 .stage::before,.city::before,.errands::before,.cat::before,.manual::before,footer::before,footer div::before,.brief::before,.errands dl::before,.manual dl div::before,.errands dl div+div::before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:4px;background:radial-gradient(circle,var(--rule) 1px,transparent 1.5px) 0 0/4px 4px repeat-x}
 
-.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#0b0908 url(img/1.webp) center/cover}
+.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#0b0908}.plain .hero{background:#0b0908 url(img/1.webp) center/cover}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%}#cave{touch-action:pan-y;opacity:0;transition:opacity 1.2s}.live #cave{opacity:1}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0b0908d9,#0b090800 58%)}
 .words,.steer{z-index:1}
