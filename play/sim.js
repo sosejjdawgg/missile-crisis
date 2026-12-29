@@ -19,18 +19,22 @@ function rngFrom(seed) {
 // reach: how far the flame lights. assist: how much the missile follows bends by itself.
 // kinds: obstacles used. gap: metres between them. wind: m/s of sideways push. goal: target radius.
 const LEVELS = [
-  { name: 'First light',    brief: 'A test flight. Follow the light, and get used to my voice.', len: 160, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
-  { name: 'Teeth',          brief: 'Again, through the rock this time. Then we begin.', len: 300, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
-  { name: 'The red one', mission: 'desert', speed: 56, who: 'The Courier', brief: 'The Courier carries a list of nine names. We would like it back.', after: 'The list had ten names. One had been cut out.' },
-  { name: 'Open skies', mission: 'airbase', speed: 56, cold: true, who: 'The General', brief: 'The General signed the first order. The base has been told to expect you. We do not know by whom.', after: 'The General had orders too. They came on our own frequency.' },
-  { name: 'The forty-first floor', mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'The Broker paid for the war twice, once on each side.', after: 'The Broker kept receipts. One is made out to us.' },
-  { name: 'The vent', duct: true, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'The Minister has locked every door in the building. Nobody has locked the air.', after: 'The Minister was writing a letter. It begins: they are using a voice.' },
-  { id: 7, name: 'Three red cars', mission: 'motorcade', speed: 60, land: [1.5, 16, 100, 40], who: 'The Judge', brief: 'The Judge has ruled that none of this happened. One red car holds the Judge. Two hold red lamps.', after: 'The ruling is overturned. So is the car.' },
-  { id: 8, name: 'The night train', mission: 'train', speed: 60, land: [1.4, 14, 90, 0], cold: true, who: 'The Witness', brief: 'The Witness is taking a story to the border. Do not ask what the story is.', after: 'The pages blow along the track. Every one of them is about you.' },
+  { name: 'First light', jewel: .72,    brief: 'A test flight. Follow the light, and get used to my voice.', len: 160, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
+  { name: 'Teeth', jewel: .55,          brief: 'Again, through the rock this time. Then we begin.', len: 300, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
+  { id: 4, name: 'Open skies', mission: 'airbase', speed: 56, cold: true, who: 'The General', brief: 'There is a list of names, and the General is first. The base has been told to expect you. We do not know by whom.', after: 'The General had orders too. They came on our own frequency.' },
+  { id: 5, name: 'The forty-first floor', mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'The Broker paid for the war twice, once on each side.', after: 'The Broker kept receipts. One is made out to us.' },
+  { id: 6, name: 'The vent', duct: true, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'The Minister has locked every door in the building. Nobody has locked the air.', after: 'The Minister was writing a letter. It begins: they are using a voice.' },
+  { id: 8, name: 'The night train', mission: 'train', speed: 60, land: [1.4, 14, 90, 0], cold: true, who: 'The Witness', brief: 'The Witness rides in the engine with a story for the border. Nobody gets near it while the train can still fight.', after: 'The pages blow along the track. Every one of them is about you.' },
   { id: 9, name: 'The summit', mission: 'summit', speed: 60, who: 'The Chairman', brief: 'Tonight they will name the voice that guides you. They must not finish the sentence.', after: 'The microphone was still on. It heard me thank you.' },
   { id: 10, name: 'The last name', mission: 'bunker', speed: 60, land: [1.5, 18, 100, 40], cold: true, who: 'The door', brief: 'One name is left on the list. You have been listening to it.', after: 'The voice stops. Nobody tells you where to go.',
     inside: { id: 10, name: 'The way in', duct: true, len: 520, r: 3.1, speed: 21, bend: .32, reach: 18, assist: .4, kinds: ['fan', 'gate', 'spike', 'gate', 'fan', 'swing'], gap: 26, wind: .8, goal: 1.7, sway: .9, red: true, nodes: 0, cold: false } },
-  { id: 77, name: 'The black cat', bonus: true, jungle: true, tint: 'green', chase: { lead: 21, v: 38, lost: 130 }, len: 1750, r: 6.2, speed: 32, bend: .2, reach: 32, assist: .62, kinds: ['roller', 'rollers', 'log', 'roller', 'trio', 'trunk', 'rollers', 'log', 'roller', 'rollers', 'vine', 'trio', 'log'], gap: 36, goal: 2, cold: true, red: true, brief: 'The General is gone. The General\u2019s jaguar is not, and it has eaten our tapes. Take every ring of light. If you dare, go through the eye of the stone.', after: 'The tapes survived. Both voices on them are yours. The jaguar has eight lives left.' },
+  { id: 77, name: 'The black cat', jewel: .5, bonus: true, jungle: true, tint: 'green', chase: { lead: 21, v: 38, lost: 130 }, len: 1750, r: 6.2, speed: 32, bend: .2, reach: 32, assist: .62, kinds: ['roller', 'rollers', 'log', 'roller', 'trio', 'trunk', 'rollers', 'log', 'roller', 'rollers', 'vine', 'trio', 'log'], gap: 36, goal: 2, cold: true, red: true, brief: 'The General is gone. The General\u2019s jaguar is not, and it has eaten our tapes. Take every ring of light. If you dare, go through the eye of the stone.', after: 'The tapes survived. Both voices on them are yours. The jaguar has eight lives left.' },
+];
+
+// Two finished missions that are out of the running order. To bring one back, move its line into LEVELS.
+const SHELVED = [
+  { id: 3, name: 'The red one', mission: 'desert', speed: 56, who: 'The Courier', brief: 'The Courier carries a list of nine names. We would like it back.', after: 'The list had ten names. One had been cut out.' },
+  { id: 7, name: 'Three red cars', mission: 'motorcade', speed: 60, land: [1.5, 16, 100, 40], who: 'The Judge', brief: 'The Judge has ruled that none of this happened. One red car holds the Judge. Two hold red lamps.', after: 'The ruling is overturned. So is the car.' },
 ];
 
 function levelSpec(n) {
@@ -72,7 +76,7 @@ class Level {
     const boxes = p.nodes || 0; this.scars = []; this.nodes = []; this.obs = [];
     if (p.kinds.length) for (let s = p.duct ? 62 : p.chase ? 110 : 34, i = 0; s < p.len - 24; s += p.gap * (.85 + rnd() * .3), i++) { const k = p.kinds[i % p.kinds.length], pad = k === 'trio' ? 19 : k === 'rollers' ? 9.5 : 0; s += pad; this.addObstacle(k, s); s += pad; }
     if (p.jungle) this.dig();
-    this.addNodes(boxes);
+    this.addNodes(boxes); if (this.jewel) this.addJewel(this.jewel);
     // Boost rings: fly through one for another burst. They keep clear of rock, and use their own dice so the caves stay as they were.
     this.boosts = []; const dice = rngFrom(53 * id + 7); if (p.chase) this.fuelLine(dice); else for (let s = 78; s < p.len - 40; s += 105 + dice() * 40) { let q = s; for (const o of this.obs) if (Math.abs(o.s - q) < 5) q = o.s + 6; const [x, y] = this.mid(q), a = dice() * 6.28, d = this.r * .34; this.boosts.push({ s: q, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, got: false }); }
   }
@@ -86,6 +90,10 @@ class Level {
   }
   // The chase: a ring of light every hundred metres or so, set in the clear line, always between two obstacles.
   fuelLine(dice) { let last = 0; for (let s = 62; s < this.len - 60; s += 4) { if (s - last < (last ? 90 : 60) || this.obs.some(o => Math.abs(o.s - s) < 13)) continue; last = s; const [x, y] = this.mid(s), side = dice() < .5 ? -1 : 1; this.boosts.push({ s, x: x + side * (.5 + dice() * 1.3), y: y - .6 + dice() * 1.1, got: false }); } }
+  // A jewel, tucked against the wall where the line you want to fly does not go.
+  addJewel(k) {
+    const q = rngFrom((this.id ?? this.n) * 57 + 5); let best = null; for (let i = 0; i < 400; i++) { const s = this.len * (k + q() * .3), a = q() * 6.28318, [mx, my] = this.mid(s), w = this.wall(s, a) - 1.05, x = mx + Math.cos(a) * w, y = my + Math.sin(a) * w; let free = true; for (const d of [-2.4, -1.2, 0, 1.2, 2.4]) if (this.hits(x, y, s + d, 0, HIT + .1)) free = false; if (!free || this.nodes.some(o => Math.abs(o.s - s) < 9)) continue; const o = this.obs.filter(o => o.s < s).at(-1), gap = o ? s - o.s : 9, next = this.obs.find(o => o.s > s), left = next ? next.s - s : 9; if (left < (this.jungle ? 13 : 6)) continue; const v = Math.abs(gap - (this.jungle ? 9 : 4)) + q(); if (!best || v < best.v) best = { s, x, y, v }; } this.gem = best && { ...best, got: false };
+  }
   // Red boxes to fly through. The last one is hidden: it only shows when the player holds Focus.
   addNodes(k) { for (let i = 0; i < k; i++) { let s = this.len * (.22 + .24 * i); for (const o of this.obs) if (Math.abs(o.s - s) < 7) s = o.s + 9; const [x, y] = this.mid(s), a = this.rnd() * 6.28, d = this.r * .36; this.nodes.push({ s, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, hidden: i === k - 1, hit: false }); } }
   mid(s) {
@@ -244,6 +252,7 @@ function fly(L, f, input, dt) {
   f.s += f.v * dt; f.t += dt;
   for (const q of L.boosts) if (!q.got && Math.abs(q.s - f.s) < .7 && Math.hypot(q.x - f.x, q.y - f.y) < (L.chase ? 2.1 : 1.45)) { q.got = true; q.t = 0; f.boost = Math.min(3, f.boost + 1); f.picked = true; }
   for (const q of L.nodes) if (!q.hit && Math.abs(q.s - f.s) < .6 && Math.hypot(q.x - f.x, q.y - f.y) < 2.2) { q.hit = true; f.got = q; }
+  { const q = L.gem; if (q && !q.got && Math.abs(q.s - f.s) < .8 && Math.hypot(q.x - f.x, q.y - f.y) < (L.jungle ? 1.6 : 1.15)) { q.got = true; q.t = 0; f.gem = true; } }
   if (L.chase) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - o.py) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
   if (f.prey) flee(L, f, dt); if (f.end) return;
   if (L.endless && f.s >= L.len - .8) f.end = 'through'; else if (f.s >= L.len - .8) {

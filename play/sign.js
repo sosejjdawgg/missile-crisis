@@ -44,12 +44,14 @@ class Sign {
     }
     return sides;
   }
-  // The body of a letter cut from a thick block: solid sides joined to the face, running back down and to the right.
+  // The body of a letter cut from a thick block: solid sides joined to the face, all running back to one point on the centre line,
+  // so the left letters show their right sides, the right letters their left sides, and the middle ones stand straight.
   // Only sides that can be seen are laid, from the back edge forward, so nearer ones cover those behind.
   block(m, w, h, o) {
-    const st = o.step * .92, R = Math.random, rim = [], out = [], ax = .5, ay = .86, dirs = []; for (let i = 0; i < 16; i++) dirs.push([Math.cos(i * .3927), Math.sin(i * .3927)]);
-    for (let y = -2; y < h + 2; y += st * .5) for (let x = -2; x < w + 2; x += st * .5) { if (m(x, y) < .5 || (m(x + 1, y) > .5 && m(x - 1, y) > .5 && m(x, y + 1) > .5 && m(x, y - 1) > .5)) continue; let gx = 0, gy = 0; for (const [c, s] of dirs) { const q = 1 - m(x + c * 3, y + s * 3); gx += c * q; gy += s * q; } const l = Math.hypot(gx, gy) || 1, f = (gx * ax + gy * ay) / l; if (f > -.12) rim.push([x, y, gx / l, gy / l]); }
-    const n = Math.ceil(o.deep / (st * .8)); for (let i = n; i > 0; i--) { const q = i / n, d = q * o.deep, edge = i > n - 2 ? 1.5 : 1; for (const [x, y, u, v] of rim) out.push(x + ax * d + (R() - .5) * .5, y + ay * d + (R() - .5) * .5, o.z - d * .3, u * .5, v * .5, .7, R(), o.lum * (.1 + .4 * Math.max(0, u) + .07 * Math.max(0, v)) * (1.15 - .5 * q) * edge, st * 1.35); }
+    const st = o.step * .92, R = Math.random, rim = [], out = [], dirs = [], lean = 2.3 * o.deep / w; for (let i = 0; i < 16; i++) dirs.push([Math.cos(i * .3927), Math.sin(i * .3927)]);
+    for (let y = -2; y < h + 2; y += st * .5) for (let x = -2; x < w + 2; x += st * .5) { if (m(x, y) < .5 || (m(x + 1, y) > .5 && m(x - 1, y) > .5 && m(x, y + 1) > .5 && m(x, y - 1) > .5)) continue; let gx = 0, gy = 0; for (const [c, s] of dirs) { const q = 1 - m(x + c * 3, y + s * 3); gx += c * q; gy += s * q; } const l = Math.hypot(gx, gy) || 1, X = (w / 2 - x) * lean, Y = o.deep, f = (gx * X + gy * Y) / l / Math.hypot(X, Y); if (f > -.12) rim.push([x, y, gx / l, gy / l, X, Y, f]); }
+    const n = Math.ceil(o.deep * 1.25 / (st * .8)); for (let i = n; i > 0; i--) { const q = i / n, edge = i > n - 2 ? 1.5 : 1; for (const [x, y, u, v, X, Y] of rim) out.push(x + X * q + (R() - .5) * .5, y + Y * q + (R() - .5) * .5, o.z - q * o.deep * .3, u * .3, v * .3, .9, R(), o.lum * (.075 + .2 * Math.abs(u) + .06 * Math.max(0, v)) * (1.15 - .5 * q) * edge, st * 1.35); }
+    for (const [x, y, u, v, , , f] of rim) if (f > .25 && R() < .6) out.push(x, y, o.z + .6, u * .3, v * .3, .9, R(), o.lum * 1.7 * f, st * .95); // the cut edge catches the light
     return out;
   }
   font(cs) { const s = parseFloat(cs.fontStretch) || 100, k = s > 112 ? 'expanded' : s < 80 ? 'condensed' : 'normal'; return `normal normal ${cs.fontWeight} ${k} ${cs.fontSize}/1 ${cs.fontFamily}`; }
@@ -100,9 +102,9 @@ class Sign {
       const e = it.e, o = it.o, b = (o.kind === 'logo' && e.ownerSVGElement || e).getBoundingClientRect(); if (!b.width) continue; const inIntro = e.parentElement === intro; if (inIntro && io < .05) { it.born = t; continue; }
       const k = (o.kind === 'bars' ? e.querySelectorAll('.on').length : o.kind === 'ring' || o.kind === 'ball' ? '' : e.textContent) + '|' + b.width.toFixed(0) + '|' + b.height.toFixed(0) + (this.fresh || '');
       if (k !== it.key) { if (o.kind === 'count') { it.w0 = b.width; it.h0 = b.height; this.count(it, getComputedStyle(e)); } else { if (it.key && o.kind === 'text') it.born = t; this.build(it, b, getComputedStyle(e)); } it.key = k; }
-      const cl = e.classList, isRed = e.matches('#over h2,.primary i,.secondary i,#tags .primary,#tags .secondary,#hull.weak'), hot = cl.contains('held') || e.matches(':active') || cl.contains('now'), dim = e.disabled ? .45 : cl.contains('dry') ? .4 : 1; it.hot = (it.hot || 0) + ((hot ? 1 : 0) - (it.hot || 0)) * Math.min(1, dt * 18);
+      const cl = e.classList, isGold = document.body.classList.contains('gold') && e.matches('.primary i,#tags .primary'), isRed = !isGold && e.matches('#over h2,.primary i,.secondary i,#tags .primary,#tags .secondary,#hull.weak'), hot = cl.contains('held') || e.matches(':active') || cl.contains('now'), dim = e.disabled ? .45 : cl.contains('dry') ? .4 : 1; it.hot = (it.hot || 0) + ((hot ? 1 : 0) - (it.hot || 0)) * Math.min(1, dt * 18);
       const lag = o.kind === 'text' || o.kind === 'logo' ? 1.1 : .55, go = calm || screen === 'play' && !inIntro && e.parentElement?.id !== 'down' ? 1 : Math.min(1, (t - it.born) / lag); gl.uniform4f(u.uBox, b.left, b.top, b.width, b.height); gl.uniform1f(u.uIn, go); gl.uniform1f(u.uPush, it.hot * (cl.contains('now') ? -3 : 7)); gl.uniform1f(u.uGain, dim * (1 + it.hot * 1.3)); gl.uniform1f(u.uFade, (it.op ?? 1) * (inIntro ? io : 1));
-      const s = (o.sway || 0) * still; gl.uniform3f(u.uTurn, s * .7 * Math.sin(t * .6 + 1), s * Math.sin(t * .43), 0); gl.uniform3fv(u.uC, isRed ? red : e.matches('path,#dfar,.main,#done,.now,.hidden i,#tags .hidden,.held,#beads,#boost div,#alt.low') ? warm : P); gl.bindVertexArray(it.v); gl.drawArrays(gl.POINTS, 0, it.n); n += it.n;
+      const s = (o.sway || 0) * still; gl.uniform3f(u.uTurn, s * .7 * Math.sin(t * .6 + 1), s * Math.sin(t * .43), 0); gl.uniform3fv(u.uC, isRed ? red : isGold || e.matches('path,#dfar,.main,#done,.now,.hidden i,#tags .hidden,.held,#beads,#boost div,#alt.low') ? warm : P); gl.bindVertexArray(it.v); gl.drawArrays(gl.POINTS, 0, it.n); n += it.n;
     }
     this.n = n;
   }
