@@ -14,7 +14,7 @@
     ['The last name', 1, 'One name is left on the list. You have been listening to it.', 'The great door', 'The generator', 'Four hundred boots. All of them left.', 'A rocket facing a vast door in a mountain, with guards on every side'],
     ['The black cat', 1, 'Take every ring of light. If you dare, go through the eye of the stone.', 'The General\u2019s jaguar', '', '', 'A rocket flying through a jungle at night, straight at a great rolling stone wheel with a hole in its middle'],
   ];
-  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i></i><span>${d[0]}</span></button></li>`).join('');
+  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i + 1}</i><span>${d[0]}</span></button></li>`).join('');
   const buttons = [...$('list').querySelectorAll('button')], cache = {};
   const grab = i => cache[i] ||= new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = `img/${i + 1}.webp`; });
 

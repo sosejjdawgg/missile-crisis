@@ -15,7 +15,7 @@ function ground(x, z) {
 const heading = y => [Math.sin(y), -Math.cos(y)], yawOf = (x, z) => Math.atan2(x, -z);
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k);
 const TALL = 2.8; // people are drawn larger than life so that they read from the air
-const LOW = 8;       // metres above the ground: at or below this the missile is lost against the land
+const LOW = 14;      // metres above the land around it: at or below this the missile is lost against the ground
 const FORGET = 4;    // seconds out of everyone's sight before they lose you
 const AFTER = 3.3;  // seconds to watch what a rocket did before the next one flies
 const SMOKE = 960; // billows of smoke in the air at once
@@ -109,16 +109,10 @@ class World {
     m.yaw += m.sx * 1.35 * dt; m.pitch += (m.sy * .8 - m.pitch) * Math.min(1, dt * 3.2); m.roll += (-m.sx * .75 - m.roll) * Math.min(1, dt * 6);
     const c = Math.cos(m.pitch), [hx, hz] = heading(m.yaw); m.x += hx * c * m.v * dt; m.y += Math.sin(m.pitch) * m.v * dt; m.z += hz * c * m.v * dt;
   }
-  // Near the ground the missile follows the land by itself, so that holding low takes a steady hand and not a perfect one.
-  hug(m, input, dt) {
-    const alt = m.y - ground(m.x, m.z); if (alt > 20 || alt < 0) return; const [hx, hz] = heading(m.yaw), q = .12 * m.v, rise = (ground(m.x + hx * q, m.z + hz * q) - ground(m.x, m.z)) / .12, k = Math.min(1, (20 - alt) / 9);
-    m.y += Math.max(-24, Math.min(38, rise)) * k * dt; if (alt < 10 && m.pitch < 0 && input.y > -.75 && this.left() > 110) { const sink = -Math.sin(m.pitch) * m.v; m.y += Math.max(0, sink - Math.max(0, alt - 3) * 1.6) * dt; } // a gentle push down flares out above the sand; a hard one still hits it
-    if (alt < 4.5 && Math.abs(input.y) < .3 && this.left() > 110) m.y += (4.5 - alt) * 2.2 * dt; // hands off, it settles a little above the sand
-  }
   // Boost rings hang along the way to the targets, low enough to stay under the interceptors.
   scatterBoosts() {
     const far = Math.min(...this.aims.map(a => this.spot(a)[2])), moving = this.aims.some(a => a.car || a.who?.state === 'ride'), end = moving ? far - 1700 : far + 70, city = !LAND[0], T = this.spot(this.aims[0]), side = i => (i % 2 ? 1 : -1);
-    for (let z = this.home.z - 150, i = 0; z > end; z -= 165, i++) for (let k = 0; k < 14; k++) { const q = (this.home.z - z) / (this.home.z - far), x = LAND[3] >= 0 ? roadX(z) + side(i) * this.R(5, 17) : this.home.x + (T[0] - this.home.x) * q + side(i) * this.R(2, city ? 14 : 24), y = city ? 60 + (T[1] - 60) * Math.min(1, q * 1.1) + this.R(-6, 6) : ground(x, z) + this.R(4.8, 6.6); let free = true; for (const dz of [-14, 0, 14]) for (const d of [-5, 0, 5]) if (this.solid(x + d, y, z + dz) || (!dz && this.solid(x, y + Math.max(-4, d), z))) free = false; if (free) { this.boosts.push({ x, y, z, got: false }); break; } }
+    for (let z = this.home.z - 150, i = 0; z > end; z -= 165, i++) for (let k = 0; k < 14; k++) { const q = (this.home.z - z) / (this.home.z - far), x = LAND[3] >= 0 ? roadX(z) + side(i) * this.R(5, 17) : this.home.x + (T[0] - this.home.x) * q + side(i) * this.R(2, city ? 14 : 24), y = city ? 60 + (T[1] - 60) * Math.min(1, q * 1.1) + this.R(-6, 6) : ground(x, z) + this.R(6.5, 8.5); let free = true; for (const dz of [-14, 0, 14]) for (const d of [-5, 0, 5]) if (this.solid(x + d, y, z + dz) || (!dz && this.solid(x, y + Math.max(-4, d), z))) free = false; if (free) { this.boosts.push({ x, y, z, got: false }); break; } }
   }
   step(dt, input) {
     this.clock += dt; const m = this.m, r = Math.random; m.sx ??= 0; m.sy ??= 0;
@@ -127,7 +121,7 @@ class World {
       if (input.boost) { input.boost = false; if (this.boost > 0 && this.burn < .2) { this.boost--; this.burn = BOOST; this.shake = Math.max(this.shake, .5); this.sounds.push('boost'); } }
       this.burn = Math.max(0, this.burn - dt); m.b = (m.b || 0) + ((this.burn > 0 ? 1 : 0) - (m.b || 0)) * Math.min(1, dt * 8);
       for (const q of this.boosts) if (!q.got && Math.abs(q.z - m.z) < 12 && Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) < 5.2) { q.got = true; this.boost = Math.min(3, this.boost + 1); this.sounds.push('pick'); for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283, [hx, hz] = heading(m.yaw); this.puff(q.x + Math.cos(a) * 4, q.y + Math.sin(a) * 4, q.z, hx * m.v * .8 - Math.cos(a) * 5, -Math.sin(a) * 5, hz * m.v * .8, .3 + Math.random() * .5, 1.5, .9); } }
-      this.t += dt; const mag = Math.max(1, Math.hypot(input.x, input.y)); this.steer(m, input.x / mag, input.y / mag, dt); this.vx = m.sx; this.vy = m.sy; this.hug(m, input, dt);
+      this.t += dt; const mag = Math.max(1, Math.hypot(input.x, input.y)); this.steer(m, input.x / mag, input.y / mag, dt); this.vx = m.sx; this.vy = m.sy;
       if (this.hull < 6) { m.yaw += Math.sin(this.t * 9) * .035 * (6 - this.hull) * dt; if (r() < dt * (7 - this.hull) * 7) this.sparks(m.x, m.y, m.z, 1, 9, 5); } // a battered missile shudders and sheds sparks
       if (this.door && this.seen && !this.door.stuck && this.door.time) this.door.k = Math.min(1, this.door.k + dt / this.door.time);
       this.seek(); this.collide();
@@ -239,7 +233,13 @@ class World {
     if (p.kind === 1 && !this.radio) this.radio = p.post ? 6 : 1.2;
   }
   // 0 when the missile hugs the ground, 1 when it stands out against the sky.
-  get bare() { const k = Math.max(0, Math.min(1, (this.m.y - ground(this.m.x, this.m.z) - LOW) / 12)); return k * k * (3 - 2 * k); }
+  // Height over the land nearby, not only the spot below: skimming from crest to crest still counts as low.
+  get skim() {
+    const m = this.m; if (this.skimAt === m.y + m.x) return this.skimmed; const [hx, hz] = heading(m.yaw); let g = ground(m.x, m.z);
+    for (const d of [20, 40]) for (const s of [-1, 1]) g = Math.max(g, ground(m.x + hx * d * s, m.z + hz * d * s), ground(m.x - hz * d * s, m.z + hx * d * s));
+    this.skimAt = m.y + m.x; return this.skimmed = m.y - g;
+  }
+  get bare() { const k = Math.max(0, Math.min(1, (this.skim - LOW) / 14)); return k * k * (3 - 2 * k); }
   alarm(t) { this.watched = 0; this.spotted = true; if (!this.seen) { this.seen = 1; this.seenAt = this.t; this.sounds.push('horn'); if (this.guns.some(g => !g.dead && g.kind !== 'light')) this.sounds.push('siren'); this.say(t); } this.radio ||= .8; }
   look(p) {
     const m = this.m; if (this.off) return false;
@@ -372,11 +372,11 @@ class World {
       const dx = m.x - g.x, dy = m.y - g.y, dz = m.z - g.z, d = Math.hypot(dx, dy, dz), yaw = yawOf(dx, dz), pit = Math.atan2(dy, Math.hypot(dx, dz)), roof = g.up !== undefined;
       if (g.kind === 'light') {
         if (!this.seen || d > 520) { g.sweep += dt * (g.pace || .5); g.yaw = (g.face || 0) + Math.sin(g.sweep) * (g.arc || 1.1); g.pitch = .1 + .09 * Math.sin(g.sweep * 1.7); } else { g.yaw = turnTo(g.yaw, yaw, dt * 1.6); g.pitch += (pit - g.pitch) * Math.min(1, dt * 1.6); }
-        const [hx, hz] = heading(g.yaw), c = Math.cos(g.pitch); g.dir = [hx * c, Math.sin(g.pitch), hz * c]; g.hot = live && d < 430 && (alt > LOW || d < 60) && (dx * g.dir[0] + dy * g.dir[1] + dz * g.dir[2]) / d > .9955 && this.clear(g.x, g.y, g.z, m.x, m.y, m.z); if (g.hot) this.alarm('The light has found you.');
+        const [hx, hz] = heading(g.yaw), c = Math.cos(g.pitch); g.dir = [hx * c, Math.sin(g.pitch), hz * c]; g.hot = live && d < 430 && (this.skim > LOW || d < 60) && (dx * g.dir[0] + dy * g.dir[1] + dz * g.dir[2]) / d > .9955 && this.clear(g.x, g.y, g.z, m.x, m.y, m.z); if (g.hot) this.alarm('The light has found you.');
         continue;
       }
       if (!live || !this.seen) { g.yaw += Math.sin(this.clock * .4 + g.id) * dt * .3; continue; }
-      const low = g.floor ?? LOW + .5, see = d < (g.reach || 620) && d > 45 && (roof ? m.y : alt) > low && alt > LOW + .5 && this.clear(g.x, g.y + 1, g.z, m.x, m.y, m.z);
+      const low = g.floor ?? 0, see = d < (g.reach || 620) && d > 45 && (roof ? m.y : alt) > low && this.skim > LOW + .5 && this.clear(g.x, g.y + 1, g.z, m.x, m.y, m.z);
       if (see) this.watched = 0; g.yaw = turnTo(g.yaw, yaw, dt * 3); g.pitch += (Math.max(.05, pit) - g.pitch) * Math.min(1, dt * 4); g.wait -= see ? dt : 0;
       if (see && g.wait < 0) {
         if (g.kind === 'sam') { if (this.rockets.filter(k => k.kind === 'sam').length < (this.samMax || 1)) { g.wait = g.every || 6; this.launch(g.x, g.y + 1.5, g.z, 'sam'); } else g.wait = 1; }
