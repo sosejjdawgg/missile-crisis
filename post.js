@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // What light does after it leaves the dots: glow, shafts, contact shadow, heat, speed.
 // Nothing here draws a shape. The glow itself is broken up into finer round dust, so even haze is made of dots.
 const PV = `#version 300 es

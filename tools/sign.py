@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the website's sign.js from the game's play/sign.js: the same lettering, with this page's parts, on a canvas that travels with the page."""
 import pathlib, re
-root = pathlib.Path(__file__).resolve().parent.parent; s = (root / 'play/sign.js').read_text()
+root = pathlib.Path(__file__).resolve().parent.parent; s = re.sub(r'^// Missile Crisis\. ©.*\n', '', (root / 'play/sign.js').read_text())
 def sub(a, b):
     global s; assert s.count(a) == 1, (s.count(a), a); s = s.replace(a, b)
 a = s.index('const PARTS = ['); b = s.index('];\n', a); logo = re.search(r"\['h1 svg', .*?\}\], \['h1 svg path:last-child', .*?\}\],", s[a:b])[0]
@@ -15,4 +15,4 @@ sub('if (!b.width) continue; const inIntro', 'if (!b.width) continue; if (b.bott
 sub('gl.uniform4f(u.uBox, b.left, b.top,', 'gl.uniform4f(u.uBox, b.left, b.top + this.off,')
 sub(': P); gl.bindVertexArray', ": this.lights[e.closest('[data-light]')?.dataset.light || 'warm']); gl.bindVertexArray")
 sub('dim = e.disabled ? .45', "dim = e.parentElement.classList.contains('shut') ? .5 : e.disabled ? .45")
-(root / 'sign.js').write_text("// Made from the game's play/sign.js by tools/sign.py.\n" + s)
+(root / 'sign.js').write_text("// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com\n// Made from the game's play/sign.js by tools/sign.py.\n" + s)

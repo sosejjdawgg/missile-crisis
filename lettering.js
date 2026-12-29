@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // Keeps the dot lettering over the page. The canvas is part of the page and scrolls with it, so letters never lag behind;
 // each frame it is moved back over the window, with some room to spare above and below.
 {

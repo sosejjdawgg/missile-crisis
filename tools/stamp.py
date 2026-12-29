@@ -3,7 +3,7 @@
 import hashlib, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
 sha = lambda b: hashlib.sha256(b).hexdigest()[:8]
-pages = [root / 'index.html', root / 'play/index.html']
+pages = [root / 'index.html', root / 'legal.html', root / 'play/index.html']
 clean = {p: re.sub(r'\n<meta name="version"[^>]*>', '', re.sub(r'\?v=\w{8}"', '"', p.read_text())) for p in pages}
 files = sorted(f for d in ('.', 'play', 'img') for f in (root / d).glob('*') if f.suffix in ('.js', '.css', '.webp', '.svg', '.jpg'))
 version = sha(b''.join(f.read_bytes() for f in files) + ''.join(clean.values()).encode())

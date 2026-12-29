@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // The black jaguar: a body built of soft tubes drawn through moving joints, so the back really bends.
 // It runs the way big cats do, a rotary gallop: hind paw, hind paw, a stretched flight, fore paw, fore paw,
 // a gathered flight with all four legs folded under. The spine arches and opens with every stride, the head stays level,

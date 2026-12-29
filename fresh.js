@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // Two jobs, done in the head of every page before anything is painted.
 // 1. The page stays dark until its lettering is drawn, so nobody sees plain type turn into dots.
 // 2. It shows the newest version by itself. When a page is opened or returned to, it asks which version is live, and reloads once if this one is older.

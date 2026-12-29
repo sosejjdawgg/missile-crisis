@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // The game's own soundtrack, off until asked for. What it plays depends on where you are on the page and what you do there.
 {
   const button = document.getElementById('sound'), PLACES = [['.hero', 'title'], ['.stage', 'brief'], ['.city', 'calm'], ['.manual', 'truce'], ['.errands', 'truce'], ['.cat', 'seen'], ['footer', 'won']].map(([q, s]) => [document.querySelector(q), s]);

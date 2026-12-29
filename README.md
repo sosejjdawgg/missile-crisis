@@ -2,6 +2,8 @@
 
 A 3D missile guiding game drawn entirely in dots of light. Eight missions, a bonus level with a jaguar in it, then an endless run through worlds that are never the same twice.
 
+**Open beta. © 2026 James Scott. All rights reserved.**
+
 **Play it: https://sosejjdawgg.github.io/missile-crisis/**
 
 ## What is here
@@ -22,3 +24,9 @@ There is no build step. Serve the folder with any static server, such as `python
 ## Publishing a change
 
 Run `python3 tools/stamp.py` before each commit. It gives every script and style sheet an address that changes with its content, so visitors never mix old and new files, and open pages refresh themselves.
+
+## Copyright and licence
+
+Missile Crisis is an open beta build. The game belongs to James Scott. The code is public so that the game can be played and tested, but it is not open source: see [LICENSE](LICENSE). Third-party material is listed in [NOTICE.md](NOTICE.md).
+
+Contact: jamscoot22@gmail.com
