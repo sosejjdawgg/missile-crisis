@@ -89,7 +89,7 @@ footer nav{flex-wrap:wrap;padding:8px var(--g) 18px;font-weight:700;font-size:15
 @media(max-width:480px){header{font-size:14px}header .mark{display:none}header nav{width:100%;justify-content:space-between;gap:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
-.beta{font-size:14px!important;font-weight:600!important;color:var(--dim);margin-top:-14px!important}
+.beta{font-size:14px!important;font-weight:600!important;color:var(--dim);}
 footer .own{padding:18px var(--g) 30px;font-size:15px;color:var(--dim)}footer .own a{white-space:nowrap}
 .legal{max-width:760px;padding:28px var(--g) 80px}.legal img{width:190px;height:auto}.legal h2{font-size:clamp(25px,6vw,38px);margin:42px 0 12px}.legal p+p{margin-top:10px}.legal a{overflow-wrap:anywhere}
-@media(max-width:820px){.words .beta{margin-top:8px!important}}
+
