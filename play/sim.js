@@ -30,7 +30,7 @@ const LEVELS = [
   { id: 9, name: 'The summit', mission: 'summit', speed: 60, who: 'The Chairman', brief: 'Tonight they will name the voice that guides you. They must not finish the sentence.', after: 'The microphone was still on. It heard me thank you.' },
   { id: 10, name: 'The last name', mission: 'bunker', speed: 60, land: [1.5, 18, 100, 40], cold: true, who: 'The door', brief: 'One name is left on the list. You have been listening to it.', after: 'The voice stops. Nobody tells you where to go.',
     inside: { id: 10, name: 'The way in', duct: true, len: 520, r: 3.1, speed: 21, bend: .32, reach: 18, assist: .4, kinds: ['fan', 'gate', 'spike', 'gate', 'fan', 'swing'], gap: 26, wind: .8, goal: 1.7, sway: .9, red: true, nodes: 0, cold: false } },
-  { id: 77, name: 'The black cat', bonus: true, jungle: true, chase: { lead: 21, v: 38, lost: 130 }, len: 1750, r: 6.2, speed: 32, bend: .2, reach: 32, assist: .62, kinds: ['roller', 'rollers', 'log', 'roller', 'trio', 'trunk', 'rollers', 'log', 'roller', 'rollers', 'vine', 'trio', 'log'], gap: 36, goal: 2, cold: true, red: true, brief: 'The General is gone. The General\u2019s jaguar is not, and it has eaten our tapes. Take every ring of light. If you dare, go through the eye of the stone.', after: 'The tapes survived. Both voices on them are yours. The jaguar has eight lives left.' },
+  { id: 77, name: 'The black cat', bonus: true, jungle: true, tint: 'green', chase: { lead: 21, v: 38, lost: 130 }, len: 1750, r: 6.2, speed: 32, bend: .2, reach: 32, assist: .62, kinds: ['roller', 'rollers', 'log', 'roller', 'trio', 'trunk', 'rollers', 'log', 'roller', 'rollers', 'vine', 'trio', 'log'], gap: 36, goal: 2, cold: true, red: true, brief: 'The General is gone. The General\u2019s jaguar is not, and it has eaten our tapes. Take every ring of light. If you dare, go through the eye of the stone.', after: 'The tapes survived. Both voices on them are yours. The jaguar has eight lives left.' },
 ];
 
 function levelSpec(n) {
@@ -236,7 +236,7 @@ function fly(L, f, input, dt) {
   if (f.prey) flee(L, f, dt); if (f.end) return;
   if (f.s >= L.len - .8) {
     const g = L.target(f.t);
-    f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit) ? 'won' : 'undone') : 'missed';
+    f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit || q.hidden) ? 'won' : 'undone') : 'missed';
   } else {
     f.end = L.hits(f.x, f.y, f.s, f.t); f.rub = Math.max(0, (f.rub || 0) - dt * .4);
     if (f.end === 'wall' && (L.duct || L.jungle) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
