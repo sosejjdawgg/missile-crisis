@@ -22,6 +22,9 @@ const SMOKE = 960; // billows of smoke in the air at once
 // An interceptor: two solid hits kill, one leaves you in pieces. It steers hard until it commits, so the way out is a late, hard
 // break (better with a boost), the ground, or something solid in between. One that misses swings round and comes again.
 const SAM = { v: 112, turn: 1.9, commit: 74, late: .12, hit: 10, graze: 5, near: 6.5 };
+// Ground lasers. The beam starts on the ground beside your path and burns its way towards where you would be if you flew straight on.
+// chase: how fast it closes in, metres a second. a hard turn begun while it charges escapes it.
+const LASER = { reach: 340, charge: 1.3, burn: 2.1, rest: 3.2, chase: 36, wise: 1.1, side: 25, bite: 8, near: 24, wide: 1.7 };
 const SAFE = 2.5;  // seconds after a relaunch in which nothing can hurt the missile. It blinks for as long.
 const HULL = 14;  // how much the missile can take: a bullet costs 1, flak 2, a rocket 4, an interceptor 5
 const FLESH = [.09, .035, .06, .034, .034, .028, .028, .048, .048, .036, .036, .026, .026]; // how thick each bone in people.js is, for a body of height 1
@@ -34,7 +37,7 @@ class World {
     const rnd = this.rnd = rngFrom(4242 + (spec.id ?? n) * 31); this.R = (a, b) => a + rnd() * (b - a);
     this.m = { x: 0, y: 0, z: 1300, yaw: 0, pitch: 0, v: 40, roll: 0 };
     this.x = this.y = this.s = this.vx = this.vy = 0; this.t = 0; this.end = null; this.fuel = 1; this.flare = 0; this.hull = HULL; this.shake = 0; this.flash = 0;
-    this.seen = 0; this.seenAt = 0; this.said = []; this.sounds = []; this.bullets = []; this.rockets = []; this.bursts = []; this.puffs = []; this.clock = 0; this.blast = null; this.intro = 4; this.dinks = 0; this.boost = 2; this.burn = 0; this.boosts = [];
+    this.seen = 0; this.seenAt = 0; this.said = []; this.sounds = []; this.bullets = []; this.rockets = []; this.bursts = []; this.puffs = []; this.scars = []; this.clock = 0; this.blast = null; this.intro = 4; this.dinks = 0; this.boost = 2; this.burn = 0; this.boosts = [];
     this.things = []; this.boxes = []; this.people = []; this.trucks = []; this.guns = []; this.birds = []; this.traffic = []; this.door = null; this.fire = null; this.arch = null; this.holes = []; this.falls = []; this.between = 0; this.notes = {};
     this.route = []; this.reachWin = 5.5; this.who ||= 'The red one'; this.cut = { a0: -1, a1: -1.55, d0: 19, d1: 11, h: 1.2 };
     MISSIONS[spec.mission](this); this.battery(); this.solids = []; this.fireballs = []; this.debris = new Debris(7000, 230, (x, z) => this.dug(x, z), (x, y, z) => this.within(x, y, z));
@@ -56,7 +59,7 @@ class World {
   // Anti-air never stands alone: every gun gets a twin on the nearest free ground, firing out of step with it.
   battery() {
     this.samMax = (this.samMax || 1) * 2;
-    for (const g of [...this.guns]) if (g.kind !== 'light' && !g.guard) for (let i = 0; i < 48; i++) {
+    for (const g of [...this.guns]) if (g.kind !== 'light' && g.kind !== 'laser' && !g.guard) for (let i = 0; i < 48; i++) {
       const a = i * 2.399 + g.id, d = (g.up === undefined ? 10 : 5.5) + i * .35, x = g.x + Math.cos(a) * d, z = g.z + Math.sin(a) * d, y = g.y - 2.2;
       if (this.guns.some(q => Math.hypot(q.x - x, q.z - z) < 5) || this.things.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 3.5) || (LAND[3] >= 0 && LAND[3] && g.up === undefined && Math.abs(x - roadX(z)) < 11)) continue;
       if (g.up === undefined ? Math.abs(ground(x, z) - y) > 4 || this.inBox(x, y + 1, z, 2.5) || this.trucks.some(q => Math.hypot(q.x - x, q.z - z) < 6) : !this.inBox(x, g.up - 1, z, -1.5)) continue;
@@ -66,6 +69,31 @@ class World {
   // Smoke is kept as a ring of round billows. The picture gives each one its lit side, its shadow and its slow swelling.
   billow(x, y, z, r, life, hot = 1, thin = 0) { const S = this.smoke ||= new Float32Array(SMOKE * 8), i = this.smokeAt = ((this.smokeAt ?? -1) + 1) % SMOKE; S.set([x, y, z, r, this.clock, thin ? -life : life, Math.random(), hot], i * 8); this.smokeN = Math.min(SMOKE, (this.smokeN || 0) + 1); }
   gun(kind, x, z, o = {}) { const g = { kind, x, z, y: (o.up ?? ground(x, z)) + 2.2, yaw: this.R(0, 6), pitch: .5, wait: this.R(.5, 3), sweep: this.R(0, 6), id: this.guns.length, ...o }; this.guns.push(g); return g; }
+
+  // A laser on its concrete stand, on the nearest free ground.
+  laser(x, z, o = {}) {
+    for (let i = 0; i < 40; i++) { const a = i * 2.399, d = i * .9, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (i < 39 && (this.inBox(X, ground(X, Z) + 2, Z, 4) || this.things.some(q => Math.hypot(q.x - X, q.z - Z) < q.r + 4) || this.guns.some(q => Math.hypot(q.x - X, q.z - Z) < 9) || this.trucks.some(q => Math.hypot(q.x - X, q.z - Z) < q.l + 4))) continue; x = X; z = Z; break; }
+    this.box(x, z, 1.5, 1.5, 5, { style: 'shed' }); return this.gun('laser', x, z, { up: ground(x, z) + 4.6, dir: [0, 0, -1], len: 0, heat: 0, fire: 0, ...o });
+  }
+  scald(g, dt, live) {
+    const m = this.m, r = Math.random, dx = m.x - g.x, dy = m.y - g.y, dz = m.z - g.z, d = Math.hypot(dx, dy, dz), cp = Math.cos(m.pitch), [hx, hz] = heading(m.yaw); if (!live || this.safe > 0) { g.heat = g.fire = 0; g.wait = Math.max(g.wait, 1.4); return; }
+    if (g.fire <= 0 && !g.heat) { // waiting for a clear look
+      const see = this.seen && d < LASER.reach && d > 38 && (this.skim > LOW * .6 || d < 150) && this.clear(g.x, g.y + 1, g.z, m.x, m.y, m.z); if (see) { this.watched = 0; g.yaw = turnTo(g.yaw, yawOf(dx, dz), dt * 2.4); g.pitch += (Math.atan2(dy, Math.hypot(dx, dz)) - g.pitch) * Math.min(1, dt * 3); g.wait -= dt; }
+      if (see && g.wait < 0 && this.guns.filter(q => q.kind === 'laser' && !q.dead && (q.heat || q.fire > 0)).length < (this.laserMax || 2)) { g.heat = .001; g.s = r() < .5 ? -1 : 1; this.sounds.push('charge'); if (!(this.clock - (this.lased ?? -99) < 9)) { this.lased = this.clock; this.say('A laser is charging. Turn hard.'); } } return; }
+    if (g.heat) { g.heat += dt / LASER.charge; const T = Math.max(0, 1 - g.heat) * LASER.charge, x = m.x + hx * cp * m.v * T - hz * g.s * LASER.side, z = m.z + hz * cp * m.v * T + hx * g.s * LASER.side; if (g.heat < .8 || !g.at) g.at = [x, ground(x, z) + .3, z]; if (g.heat >= 1) { g.heat = 0; g.fire = LASER.burn; g.go = [hx * cp * m.v, Math.sin(m.pitch) * m.v, hz * cp * m.v]; this.sounds.push('beam'); this.shake = Math.max(this.shake, 1.2 * Math.max(.2, 1 - d / 400)); } }
+    else { g.fire -= dt; { const e = Math.min(1, dt * LASER.wise), w = [hx * cp * m.v, Math.sin(m.pitch) * m.v, hz * cp * m.v]; for (let i = 0; i < 3; i++) { g.go[i] += (w[i] - g.go[i]) * e; g.at[i] += g.go[i] * dt; } } const q = [m.x - g.at[0], m.y - g.at[1], m.z - g.at[2]], l = Math.hypot(...q), s = Math.min(l, (g.blind ? .62 : 1) * LASER.chase * dt); if (l > .01) for (let i = 0; i < 3; i++) g.at[i] += q[i] / l * s; if (g.fire <= 0) { g.fire = 0; g.wait = (g.every || LASER.rest) * (g.blind ? 1.7 : 1) + r(); return; } }
+    const v = V.norm([g.at[0] - g.x, g.at[1] - g.y - .5, g.at[2] - g.z]); g.dir = v; g.yaw = yawOf(v[0], v[2]); g.pitch = Math.asin(v[1]); const X = g.x + v[0] * 6.6, Y = g.y + .5 + v[1] * 6.6, Z = g.z + v[2] * 6.6; g.from = [X, Y, Z];
+    if (((g.n = (g.n || 0) + 1) & 1) || !g.len) { let k = 0; g.hits = false; for (; k < 430; k += 5) if (this.solid(X + v[0] * k, Y + v[1] * k, Z + v[2] * k)) { g.hits = true; for (let j = 0; j < 4; j++) if (this.solid(X + v[0] * (k - 1.25), Y + v[1] * (k - 1.25), Z + v[2] * (k - 1.25))) k -= 1.25; break; } g.len = Math.max(0, k); }
+    if (g.heat) return; const ex = X + v[0] * g.len, ey = Y + v[1] * g.len, ez = Z + v[2] * g.len;
+    if (g.hits) { // it burns a line through whatever it touches
+      const p = g.last, n = p ? Math.min(14, Math.ceil(Math.hypot(ex - p[0], ey - p[1], ez - p[2]) / .8)) : 1; for (let i = 1; i <= n; i++) { const k = i / n; this.scars.push([p ? p[0] + (ex - p[0]) * k : ex, p ? p[1] + (ey - p[1]) * k : ey, p ? p[2] + (ez - p[2]) * k : ez, this.clock]); } if (this.scars.length > 420) this.scars.splice(0, this.scars.length - 420);
+      for (let i = 0; i < 5; i++) this.puff(ex, ey + .2, ez, (r() - .5) * 20, 5 + r() * 18, (r() - .5) * 20, .25 + r() * .6, 2, .9, 1); for (let i = 0; i < 2; i++) this.debris.grit(ex, ey + .2, ez, (r() - .5) * 14, 5 + r() * 12, (r() - .5) * 14, 1, .5 + r() * .5, 1); if (r() < dt * 22) this.billow(ex, ey + .8, ez, 1 + r(), 3.5, 1.8); g.last = [ex, ey, ez];
+    } else g.last = null;
+    const ox = m.x - X, oy = m.y - Y, oz = m.z - Z, u = Math.max(0, Math.min(g.len, ox * v[0] + oy * v[1] + oz * v[2])), off = Math.hypot(ox - v[0] * u, oy - v[1] * u, oz - v[2] * u); if (off > LASER.near) return;
+    const hit = off < LASER.wide, k = hit ? 1 : .55 * (1 - off / LASER.near); if (k > (this.searing || 0)) this.searing = k; this.shake = Math.max(this.shake, hit ? 1.5 : k * .9);
+    for (let i = 0, n = hit ? 16 : Math.ceil(k * 9); i < n; i++) { const a = r() * 6.283, w = hit ? .5 : 1 + r() * 3, s = hit ? 10 + r() * 26 : 4 + r() * 9; this.puff(m.x + Math.cos(a) * w, m.y + Math.sin(a) * w, m.z + (r() - .5) * 2, hx * m.v * (hit ? .55 : .8) + Math.cos(a) * s, Math.sin(a) * s + 3, hz * m.v * (hit ? .55 : .8) + (r() - .5) * s, .15 + r() * .5, hit ? 2.4 : 1.3, hit ? 1.1 : .6, 1); }
+    if (hit) { this.scorch = 1; if (r() < dt * 30) this.billow(m.x - hx * 2, m.y, m.z - hz * 2, .9 + r() * .8, 3, 2.2); if (r() < .5) this.debris.grit(m.x, m.y, m.z, hx * m.v * .6 + (r() - .5) * 12, 2 + r() * 8, hz * m.v * .6 + (r() - .5) * 12, 1, .5, 1); this.sounds.push('sizzle'); g.bite = (g.bite || 0) + dt * LASER.bite; while (g.bite >= 1 && !this.off) { g.bite--; this.hurt(1, 'laser'); } } else if (k > .15) this.sounds.push('singe');
+  }
 
   // A gun carried by one vehicle to protect another. It sees low flyers too, and close to its charge it does not miss for long.
   guard(car, charge, kind) { for (const s of kind === 'flak' ? [-4.6, 4.6] : [0]) this.gun(kind, car.x, car.z, { guard: car, charge, at: s, wait: 1 }); }
@@ -151,6 +179,7 @@ class World {
   }
   step(dt, input) {
     this.clock += dt; const m = this.m, r = Math.random; m.sx ??= 0; m.sy ??= 0;
+    this.sear = (this.sear || 0) + ((this.searing || 0) - (this.sear || 0)) * Math.min(1, dt * (this.searing ? 16 : 4)); this.searing = 0; this.scorch = Math.max(0, (this.scorch || 0) - dt / 5); while (this.scars.length && this.clock - this.scars[0][3] > 7) this.scars.shift();
     this.tempest(dt); if (this.between > 0) this.aftermath(dt);
     if (!this.off) {
       if (input.boost) { input.boost = false; if (this.boost > 0 && this.burn < .2) { this.boost--; this.burn = BOOST; this.shake = Math.max(this.shake, .5); this.sounds.push('boost'); } }
@@ -240,7 +269,7 @@ class World {
 
   // Back in the air after a loss: a stretch of open sky ahead, nothing already on its way, and a moment in which nothing can hurt.
   reenter() {
-    const m = this.m, x0 = m.x, z0 = m.z, y0 = m.y - ground(m.x, m.z), g = this.goal(), roof = this.again?.y; let best = null, far = -1; this.safe = SAFE; this.bullets = []; this.rockets = []; this.bursts = []; m.b = this.burn = 0;
+    const m = this.m, x0 = m.x, z0 = m.z, y0 = m.y - ground(m.x, m.z), g = this.goal(), roof = this.again?.y; let best = null, far = -1; this.safe = SAFE; this.bullets = []; this.rockets = []; this.bursts = []; m.b = this.burn = 0; this.sear = this.scorch = 0;
     for (const side of [0, 1, -1, 2, -2, 3, -3, 4, -4]) for (const back of [0, 40]) {
       const [cx, cz] = heading(m.yaw), x = x0 - cz * side * 11 - cx * back, z = z0 + cx * side * 11 - cz * back, yaw = this.again?.yaw ?? yawOf(g[0] - x, g[2] - z), [hx, hz] = heading(yaw), y = roof ?? ground(x, z) + y0; let run = 0;
       for (let d = 0; d <= 210; d += 3) { const X = x + hx * d, Z = z + hz * d, Y = roof ?? Math.max(y, ground(X, Z) + 9); if ([[0, 0], [2.5, 0], [-2.5, 0], [0, 2], [0, -2]].some(([s, u]) => this.solid(X - hz * s, Y + u, Z + hx * s)) || this.trucks.some(c => Math.hypot(c.x - X, c.z - Z) < c.l + 3 && Y < c.y + c.h + 3 && Y > c.y - 3)) break; run = d; }
@@ -478,6 +507,7 @@ class World {
       if (g.dead) { g.hot = false; g.pitch += (-.35 - g.pitch) * Math.min(1, dt * 2); if (g.wreck && Math.random() < dt * 9) this.puff(g.x, g.y, g.z, 0, 4, 0, 1.8, .5, 1); continue; }
       if (g.order !== undefined && live) { g.pitch += (1.35 - g.pitch) * Math.min(1, dt * 5); if ((g.order -= dt) <= 0) { g.order = undefined; this.launch(g.x, g.y + 1.5, g.z, 'sam', g.loose); } }
       const dx = m.x - g.x, dy = m.y - g.y, dz = m.z - g.z, d = Math.hypot(dx, dy, dz), yaw = yawOf(dx, dz), pit = Math.atan2(dy, Math.hypot(dx, dz)), roof = g.up !== undefined;
+      if (g.kind === 'laser') { this.scald(g, dt, live); continue; }
       if (g.kind === 'light') {
         if (!this.seen || d > 520) { g.sweep += dt * (g.pace || .5); g.yaw = (g.face || 0) + Math.sin(g.sweep) * (g.arc || 1.1); g.pitch = .1 + .09 * Math.sin(g.sweep * 1.7); } else { g.yaw = turnTo(g.yaw, yaw, dt * 1.6); g.pitch += (pit - g.pitch) * Math.min(1, dt * 1.6); }
         const [hx, hz] = heading(g.yaw), c = Math.cos(g.pitch); g.dir = [hx * c, Math.sin(g.pitch), hz * c]; g.hot = live && d < 430 && (this.skim > LOW || d < 60) && (dx * g.dir[0] + dy * g.dir[1] + dz * g.dir[2]) / d > .9955 && this.clear(g.x, g.y, g.z, m.x, m.y, m.z); if (g.hot) this.alarm('The light has found you.');

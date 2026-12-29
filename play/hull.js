@@ -92,6 +92,10 @@ const MODELS = {
   base(m) { lathe(m, [0, -1.7, 0], [0, -.2, 0], 4, 12, k => [k, 1.9 - k * 1], plain); },
   flak(m) { box(m, 0, .3, .5, .9, .6, 1); for (const x of [-.4, .4]) tube(m, [x, .5, 0], [x, .5, -4.6], .13); },
   sam(m) { for (const x of [-.6, .6]) for (const y of [.2, 1.2]) tube(m, [x, y, 1.6], [x, y, -2.4], .42, 9); },
+  laser(m) { // a long barrel in cooling rings, with a wide lens at the end
+    box(m, 0, .1, .9, .8, .7, 1); lathe(m, [0, .3, .6], [0, .3, -3.6], 5, 11, k => [k, .5 - k * .16], plain); for (const z of [-.6, -1.3, -2, -2.7]) lathe(m, [0, .3, z], [0, .3, z - .22], 3, 12, k => [k, .72], plain); lathe(m, [0, .3, -3.4], [0, .3, -4.1], 3, 13, k => [k, .36 + k * .4], plain);
+    for (const x of [-.95, .95]) lathe(m, [x, -.6, 1.2], [x, 1.5, 1.2], 3, 8, k => [k, .32], plain);
+  },
   light(m) { lathe(m, [0, .3, .8], [0, .3, -.7], 4, 13, k => [k, .5 + k * .6], plain); },
 };
 const modelMesh = k => { const c = modelMesh.kept ||= {}; if (!c[k]) MODELS[k](c[k] = shape()); return c[k]; };
