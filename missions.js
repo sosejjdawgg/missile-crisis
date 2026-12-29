@@ -38,10 +38,10 @@
 
   async function choose(i, still) {
     if (i === now) return; const from = now, mine = ++ask, d = DATA[i]; now = i;
-    buttons.forEach((b, j) => j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); $('mname').textContent = d[0]; $('mbrief').textContent = d[2];
+    buttons.forEach((b, j) => j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); buttons.forEach((b, j) => b.firstChild.classList.toggle('now', j === i)); $('mname').textContent = d[0]; $('mbrief').textContent = d[2];
     $('orders').replaceChildren(...[['Primary', d[3]], ['Secondary', d[4]], ['Hidden', d[5]]].filter(q => q[1]).map(([role, text]) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); li.className = role.toLowerCase(); a.textContent = role; b.textContent = text; li.append(a, b); return li; }));
     let next, last; try { [next, last] = await Promise.all([grab(i), from >= 0 ? grab(from) : null]); } catch { return; } if (mine !== ask) return;
-    stage.classList.toggle('cold', !!d[1]); if (paint && last && !still) { dim = fit(canvas, 1.5); load(0, last); load(1, next); k = 0; } img.src = next.src; img.alt = d[6]; if (!paint || !last || still) img.style.opacity = 1; wake(); grab((i + 1) % DATA.length).catch(() => { });
+    stage.dataset.light = i === 10 ? 'green' : d[1] ? 'cold' : 'warm'; if (paint && last && !still) { dim = fit(canvas, 1.5); load(0, last); load(1, next); k = 0; } img.src = next.src; img.alt = d[6]; if (!paint || !last || still) img.style.opacity = 1; wake(); grab((i + 1) % DATA.length).catch(() => { });
   }
   buttons.forEach((b, i) => b.onclick = () => { if (i !== now) tell('mission', i + 1); choose(i); });
   stage.addEventListener('keydown', e => { const s = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!s) return; e.preventDefault(); const i = (now + s + DATA.length) % DATA.length; buttons[i].focus({ preventScroll: true }); tell('mission', i + 1); choose(i); });

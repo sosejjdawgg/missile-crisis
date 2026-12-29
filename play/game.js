@@ -18,6 +18,7 @@
   const store = () => { try { localStorage.setItem('cave-navigator', JSON.stringify(save)); } catch { } };
 
   let R; try { R = new Renderer($('view')); } catch (e) { console.error(e); body.dataset.screen = 'broken'; return0(); }
+  let signs = null; try { signs = new Sign($('sign')); body.classList.add('dots'); document.fonts?.ready.then(() => { signs.fresh = 1; signs.glyphs.clear(); }); document.fonts?.load?.('900 expanded 40px Archivo'); } catch (e) { console.warn(e); }
   function return0() { $('broken').hidden = false; throw new Error('This game needs WebGL 2.'); }
 
   let DV, map, D = null, inside = false, tries = 1, again = 0, L, f, n = Math.max(1, save.open), mode = 'title', endT = 0, shake = 0, clock = 0, pal = [], cam = { x: 0, y: 0, tx: 0, ty: 0 }, last = '', roll = 0, tilt = [0, 0], W = 1, H = 1;
@@ -28,7 +29,7 @@
     n = k; const open = !spec && !!levelSpec(k).mission; body.classList.toggle('world', open);
     if (open) { DV ||= new WorldView(R); D = L = f = new World(k, levelSpec(k)); DV.setLevel(D); } else { D = null; L = new Level(k, spec); R.setLevel(L); f = newFlight(L); rubble = new Debris(1500, 46, () => -1e3, caveWall, .62); shardN = 0; }
     $('said').textContent = ''; saidT = 0; last = ''; input.boost = false; tries = L.duct || L.chase ? 3 : 1; again = 0; list();
-    body.classList.remove('free'); reset(); const c = PAL[L.tint || (L.cold ? 'cold' : 'warm')]; pal = c.flatMap(rgb); body.classList.toggle('cold', !!L.cold); $('bg').content = c[0]; }
+    body.classList.remove('free'); reset(); const c = PAL[L.tint || (L.cold ? 'cold' : 'warm')]; pal = c.flatMap(rgb); body.classList.toggle('cold', !!L.cold); body.classList.toggle('green', L.tint === 'green'); $('bg').content = c[0]; }
   function reset() { cat = null; coals.fresh = null; cam = { x: 0, y: .5, tx: 0, ty: 0 }; roll = 0; tilt = [0, 0]; parts.forEach(p => p.life = 0); endT = 0; shake = 0; }
   function screen(s) { mode = s; body.dataset.screen = s; hold(false); stick(null); }
   function start(k, spec) { inside = !!spec; if (again !== -1 || n !== k || spec) load(k, spec); again = 0; screen('play'); body.classList.remove('spent'); $('hint').textContent = spec ? 'Three rockets. No one is speaking now.' : HINTS[k] || ''; $('lname').textContent = L.name; body.classList.remove('intro'); void body.offsetWidth; body.classList.add('intro'); sound.on(); }
@@ -284,7 +285,8 @@
     return n;
   }
   function speak(dt) { saidT -= dt; $('said').style.opacity = saidT > 0 && mode === 'play' ? 1 : 0; }
-  function tick(dt) {
+  function tick(dt) { step(dt); signs?.draw(dt, W, H, dpr, pal, body.dataset.screen, calm); }
+  function step(dt) {
     mood(dt); if (mode === 'pause') dt = 0; clock += dt; const T = 1 / 120;
     if (mode === 'brief') { const b = $('chart').getBoundingClientRect(), at = map.draw(dt, W, H, dpr, pal, { x: b.left, y: b.top, w: b.width, h: b.height }, calm); [...$('tags').children].forEach((s, i) => { s.style.transform = `translate(${at[i][0].toFixed(1)}px,${at[i][1].toFixed(1)}px) translate(-50%,-50%)`; }); return; }
     if (deeper > 0) { deeper -= dt; if (deeper <= 0) { const t = D.t, best = levelSpec(n).inside; start(n, best); f.t = t; return; } }

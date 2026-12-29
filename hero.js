@@ -59,18 +59,5 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
     else whileSeen(hero, dt => { slow += (dt * 1000 - slow) * .05; if (++held > 45 && slow > 24 && R.post.level) { held = 0; R.post.level--; } frame(dt); if (++shown === 3) document.body.classList.add('live'); });
   } else $('steer').hidden = true;
 
-  // The name of the game: dust that drifts together into the lettering, then sets hard.
-  const dust = $('dust'), title = $('title'), SET = 2.7;
-  const paint = calm ? null : dotPainter(dust, `attribute vec4 a; uniform vec2 uRes; uniform float uT,uD; varying vec4 c;
-    void main(){ float k=clamp((uT-.15-a.w*.7-a.x/uRes.x*.5)/1.3,0.,1.); k=1.-pow(1.-k,4.); float an=a.w*91.; vec2 far=a.xy+vec2(cos(an)*uRes.x*.3+uRes.x*.2,sin(an*1.7)*uRes.y*.45), p=mix(far,a.xy,k);
-      vec3 hot=a.z<0.?vec3(1.,.83,0.):vec3(1.); gl_Position=vec4(p/uRes*vec2(2.,-2.)+vec2(-1.,1.),0.,1.); gl_PointSize=abs(a.z)*(.55+.6*k)*uD; c=vec4(mix(vec3(.55,.22,.05),hot,smoothstep(.3,.95,k)),smoothstep(0.,.25,k)); }`, { a: 4 }, ['uRes', 'uT', 'uD']);
-  const plain = () => document.body.classList.add('set');
-  if (paint) (title.complete ? Promise.resolve() : title.decode()).then(() => {
-    const dim = fit(dust), [w, h] = dim, box = hero.getBoundingClientRect(), b = title.getBoundingClientRect(), S = 2, m = document.createElement('canvas'); m.width = Math.round(b.width * S); m.height = Math.round(b.height * S); const g = m.getContext('2d', { willReadFrequently: true }); g.drawImage(title, 0, 0, m.width, m.height);
-    const d = g.getImageData(0, 0, m.width, m.height).data, gap = Math.max(1.7, b.width / 300), out = [], x0 = b.left - box.left, y0 = b.top - box.top; let row = 0;
-    for (let y = 0; y < b.height; y += gap * .866, row++) for (let x = (row % 2) * gap / 2; x < b.width; x += gap) { const o = (Math.min(m.height - 1, y * S | 0) * m.width + Math.min(m.width - 1, x * S | 0)) * 4; if (d[o + 3] > 120) out.push(x0 + x, y0 + y, gap * 1.1 * (d[o + 2] < 90 ? -1 : 1), Math.random()); }
-    if (!out.length) return plain(); paint.fill('a', new Float32Array(out)); const n = out.length / 4; let done = 0;
-    whileSeen(hero, (dt, t) => { if (done && t > done) { dust.remove(); return false; } const G = paint.gl, u = paint.u; G.uniform2f(u.uRes, w, h); G.uniform1f(u.uT, t); G.uniform1f(u.uD, dim[2]); paint.draw(n); if (t > SET && !done) { plain(); done = t + .5; } }); addEventListener('resize', plain, { once: true });
-  }).catch(plain); else plain();
   const past = new IntersectionObserver(es => document.body.classList.toggle('past', !es[0].isIntersecting), { rootMargin: '-60% 0px 0px' }); past.observe(hero);
 }
