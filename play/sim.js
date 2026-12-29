@@ -65,6 +65,8 @@ class Level {
       if (p.jungle) { // a trodden path between green walls: flat floor, steep sides, a low roof of leaves
         const c = Math.cos(th), q = Math.sin(th), tight = .5 + .5 * Math.sin(s * .031 + a1), w = p.r * (.86 + .3 * tight) + .35 * Math.sin(s * .21 + a2 + (c > 0 ? 2 : 0)); this.rad[i * SEG + j] = q < 0 ? Math.min(w / Math.max(.01, Math.abs(c)), FLOOR / -q) : 1 / Math.pow(Math.pow(Math.abs(c) / w, 3) + Math.pow(q / (p.r * 1.12 + slow * 6), 3), 1 / 3) * (1 + (rnd() - .5) * .06); continue; }
       if (p.duct) { const seam = Math.abs((i % 4) - 0) < .5 ? .95 : 1; this.rad[i * SEG + j] = p.r / Math.max(Math.abs(Math.cos(th)), Math.abs(Math.sin(th))) * seam; continue; } // sheet metal: square, with a rib every few metres
+      if (p.hell) { const c = Math.sin(th), w = p.r * (1 + slow * 1.3 + ledge * .12 + (rnd() - .5) * .16); this.rad[i * SEG + j] = c < 0 ? Math.min(w, p.r * .74 / -c) : w; continue; } // a lake of lava lies along the bottom
+      if (p.form) { this.rad[i * SEG + j] = p.r * MAD.form[p.form](th, s, p.twist) * (1 + slow * .35); continue; }
       this.rad[i * SEG + j] = p.r * (.98 + slow + ledge * .17 + (rnd() - .5) * .2);
     }
     const boxes = p.nodes || 0; this.scars = []; this.nodes = []; this.obs = [];
@@ -107,12 +109,19 @@ class Level {
     if (kind === 'rollers' || kind === 'trio') { // several in a row, each a beat behind the last
       const m = kind === 'trio' ? 3 : 2; let first; for (let i = 0; i < m; i++) { const z = s + (i - (m - 1) / 2) * 19; this.addObstacle('roller', z); const a = this.obs[this.obs.length - 1]; first ||= a; a.w = first.w; a.ph = first.ph + i * .85; } return; }
     if (kind === 'fan') { this.addObstacle('rotor', s); const a = this.obs[this.obs.length - 1]; a.w *= this.duct ? .42 : .8; this.fans = (this.fans || 0) + 1; if (this.duct && this.fans < 5) return; this.obs.push({ ...a, ph: a.ph + Math.PI / 2 }); return; }
+    if (kind === 'drips' || kind === 'jaw') { // several pieces that belong together
+      const [x, y] = this.mid(s), rnd = this.rnd, R = this.r;
+      if (kind === 'drips') { const ph = rnd(), n = 4; for (let i = 0; i < n; i++) this.obs.push({ kind: 'drip', s: s + (i % 2) * 2.4, px: x + (i - 1.5) * R * .46 + (rnd() - .5) * .5, py: y, a: [0, 0, 0], b: [0, 2.3, 0], r0: .55, r1: .12, ph: ph + i * .37, w: .5 + rnd() * .08, top: R * 1.02, drop: R * 1.9 }); return; }
+      const th = rnd() * 3.14, c = Math.cos(th), q = Math.sin(th), ph = rnd() * 6.28, w = 1.5 + rnd() * .5; for (const k of [-1, 1]) this.obs.push({ kind: 'jaw', s, px: x, py: y, a: [c * k * (R + 2.6), q * k * (R + 2.6), 0], b: [c * k * .25, q * k * .25, 0], r0: 1.5, r1: .2, ph, w, dx: c * k * R * .72, dy: q * k * R * .72 }); return; }
+    if (kind === 'moon') { this.addObstacle('gate', s); const a = this.obs[this.obs.length - 1], h = this.rnd() * 6.28; a.hx = a.hy = 0; a.h = Math.max(a.h, 1.85); a.mx = Math.cos(h) * this.r * .4; a.my = Math.sin(h) * this.r * .4; a.w = .9 + this.rnd() * .4; return; } // an opening that will not keep still
     const rnd = this.rnd, R = this.r, [cx, cy] = this.mid(s), o = { kind, s, px: cx, py: cy, ph: rnd() * 6.28 };
     if (kind === 'roller') { // a great stone wheel, taller than anything on the path, rolling from side to side across it between two carved posts
       const w = this.wall(s, 0), w2 = this.wall(s, Math.PI); this.obs.push({ kind: 'frame', s, px: cx, py: cy, x0: -w2 + .25, x1: w - .25, top: 1.5, a: [0, 0, 0], b: [0, 0, 0], r0: 0, r1: 0 });
       Object.assign(o, { a: [0, 0, -.9], b: [0, 0, .9], r0: ROLL, r1: ROLL, lo: ROLL + .9 - w2, hi: w - ROLL - .9, py: cy - FLOOR + ROLL, w: .82 + rnd() * .25 });
     } else if (kind === 'trunk') {
       const x = (rnd() < .5 ? -1 : 1) * (.7 + rnd() * 1.3), k = (rnd() - .5) * 1.6; Object.assign(o, { a: [x, -FLOOR - .4, 0], b: [x + k, R * 1.3, 0], r0: 1, r1: .62 });
+    } else if (kind === 'fall') { // lava pouring from the roof into the lake
+      const x = (rnd() < .5 ? -1 : 1) * R * (.2 + rnd() * .42); Object.assign(o, { a: [x, -R, 0], b: [x, R + .8, 0], r0: 1.05, r1: .8 });
     } else if (kind === 'log') {
       const low = this.logs = (this.logs || 0) + 1, y = low % 3 ? -1.75 : .5 + rnd() * .4, k = (rnd() - .5) * (low % 3 ? .5 : 1.4); Object.assign(o, { low: low % 3 > 0, a: [-R * 1.45, y - k, 0], b: [R * 1.45, y + k, 0], r0: .62, r1: .5 });
     } else if (kind === 'vine') {
@@ -131,7 +140,7 @@ class Level {
       const th = rnd() * 3.14;
       Object.assign(o, { a: [0, 0, 0], b: [0, 0, .01], r0: 1.35, r1: 1.35, mx: Math.cos(th) * R * .62, my: Math.sin(th) * R * .62, w: 1.2 + rnd() * .5 });
     } else if (kind === 'gate') {
-      const th = rnd() * 6.28, h = (this.duct ? 2.1 : 1.7) + rnd() * .25, k = (R - h - .25) * Math.sqrt(rnd()) * (this.duct ? .7 : 1);
+      const th = rnd() * 6.28, h = (this.duct || this.endless ? 2.1 : 1.7) + rnd() * .25, k = (R - h - .25) * Math.sqrt(rnd()) * (this.duct ? .7 : 1);
       Object.assign(o, { hx: Math.cos(th) * k, hy: Math.sin(th) * k, h });
     }
     this.obs.push(o);
@@ -142,6 +151,9 @@ class Level {
     if (o.kind === 'swing' || o.kind === 'vine') return [o.px, o.py, o.amp * Math.sin(o.w * t + o.ph)];
     if (o.kind === 'rotor') return [o.px, o.py, o.w * t + o.ph];
     if (o.kind === 'boulder') { const q = Math.sin(o.w * t + o.ph); return [o.px + o.mx * q, o.py + o.my * q, 0]; }
+    if (o.kind === 'gate' && o.w) { const q = Math.sin(o.w * t + o.ph); return [o.px + o.mx * q, o.py + o.my * q, 0]; }
+    if (o.kind === 'jaw') { const q = .5 + .5 * Math.sin(o.w * t + o.ph); return [o.px + o.dx * q, o.py + o.dy * q, 0]; }
+    if (o.kind === 'drip') { const u = (((o.w * t + o.ph) % 1) + 1) % 1, k = Math.max(0, (u - .3) / .7); return [o.px, o.py + o.top - k * k * o.drop, 0]; } // it swells, lets go, and falls
     return [o.px, o.py, 0];
   }
   rod(o, t) {
@@ -161,7 +173,7 @@ class Level {
   }
   // How thick an obstacle is at a share u of its length, as drawn: its lumps at their thinnest, and its last stretch narrowing to a point.
   thick(o, u) {
-    if (o.kind === 'boulder') return o.r0 * .88; const rows = o.kind === 'spike' ? 8 : 12, k = Math.min(1, (1 - u) * rows), r = o.r0 + (o.r1 - o.r0) * Math.min(u, 1 - 1 / rows);
+    if (o.kind === 'boulder') return o.r0 * .88; const rows = o.kind === 'spike' || o.kind === 'jaw' ? 8 : 12, k = Math.min(1, (1 - u) * rows), r = o.r0 + (o.r1 - o.r0) * Math.min(u, 1 - 1 / rows);
     return .85 * r * k;
   }
   hits(x, y, s, t, m = HIT) {
@@ -170,7 +182,7 @@ class Level {
     for (const o of this.obs) {
       if (Math.abs(o.s - s) > 2.6) continue;
       if (o.kind === 'gate') {
-        if (Math.abs(o.s - s) < .3 && Math.hypot(x - o.px - o.hx, y - o.py - o.hy) + m > o.h + .13) return 'gate'; // the ragged rim starts this far out
+        const p = o.w ? this.pose(o, t) : [o.px, o.py]; if (Math.abs(o.s - s) < .3 && Math.hypot(x - p[0] - o.hx, y - p[1] - o.hy) + m > o.h + .13) return 'gate'; // the ragged rim starts this far out
         continue;
       }
       if (o.kind === 'roller') { const p = this.pose(o, t), d = Math.hypot(x - p[0], y - p[1]); if (Math.abs(o.s - s) < .92 && d < ROLL * .97 + m && d + m > EYE + .02) return 'roller'; continue; }
@@ -234,13 +246,13 @@ function fly(L, f, input, dt) {
   for (const q of L.nodes) if (!q.hit && Math.abs(q.s - f.s) < .6 && Math.hypot(q.x - f.x, q.y - f.y) < 2.2) { q.hit = true; f.got = q; }
   if (L.chase) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - o.py) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
   if (f.prey) flee(L, f, dt); if (f.end) return;
-  if (f.s >= L.len - .8) {
+  if (L.endless && f.s >= L.len - .8) f.end = 'through'; else if (f.s >= L.len - .8) {
     const g = L.target(f.t);
     f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit || q.hidden) ? 'won' : 'undone') : 'missed';
   } else {
-    f.end = L.hits(f.x, f.y, f.s, f.t); f.rub = Math.max(0, (f.rub || 0) - dt * .4);
-    if (f.end === 'wall' && (L.duct || L.jungle) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
-      f.end = null; f.rub += dt * 1.4; if (L.jungle) f.v *= Math.exp(-dt * 1.1); /* leaves drag */ const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .01; f.x -= dx / d * over; f.y -= dy / d * over;
+    f.end = L.hits(f.x, f.y, f.s, f.t); if (f.end === 'wall' && L.hell && f.y - L.mid(f.s)[1] < -L.r * .74 + .9) f.end = 'lava'; f.rub = Math.max(0, (f.rub || 0) - dt * .4);
+    if (f.end === 'wall' && (L.duct || L.jungle || L.endless) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
+      f.end = null; f.rub += dt * (L.endless ? 1.1 : 1.4); if (L.jungle) f.v *= Math.exp(-dt * 1.1); /* leaves drag */ const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .01; f.x -= dx / d * over; f.y -= dy / d * over;
       const out = Math.max(0, (f.vx * dx + f.vy * dy) / d); f.vx -= dx / d * out * 1.25; f.vy -= dy / d * out * 1.25; f.scrape = [dx / d, dy / d]; if (L.hits(f.x, f.y, f.s, f.t) === 'wall') f.end = 'wall';
     }
     if (!f.end) for (const o of L.obs) if (o !== f.near && Math.abs(o.s - f.s) < .35) { const k = L.hits(f.x, f.y, f.s, f.t, HIT + .38); if (k && k !== 'wall') { f.near = o; f.whisk = true; } break; } // that was close

@@ -1,6 +1,6 @@
 # Missile Crisis
 
-A 3D missile guiding game drawn entirely in dots of light. Ten missions, a bonus level with a jaguar in it, then endless caves.
+A 3D missile guiding game drawn entirely in dots of light. Ten missions, a bonus level with a jaguar in it, then an endless run through worlds that are never the same twice.
 
 **Play it: https://sosejjdawgg.github.io/missile-crisis/**
 

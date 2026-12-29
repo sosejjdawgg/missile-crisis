@@ -54,22 +54,35 @@ vec3 g(ivec2 p){p.x=p.x%${SEG}; return texelFetch(uGrid,p,0).xyz;}
 void main(){
   float k=floor(uS/b.x-a.x)+1.; float s=(a.x+k)*b.x, th=fract(a.y+h(k*3.7+a.z*91.));
   float grow=0., bl=0., up=0.; vec3 lean=vec3(0.); th=fract(th+uTwin*.37); s+=uTwin*.31;
-  if(uDuct>1.5&&a.z<.78){ // ferns and broad leaves: each dot belongs to a blade of some plant rooted in the wall
+  if(uDuct>1.5&&uDuct<2.5&&a.z<.78){ // ferns and broad leaves: each dot belongs to a blade of some plant rooted in the wall
     float row=floor(s/1.9), n=floor(th*24.), id=row*57.+n; s=(row+h(id))*1.9; th=(n+h(id+3.))/24.; bl=fract(a.w*7.31+uTwin*.5); float k=floor(fract(a.z*37.7+uTwin*.3)*7.)*.898+h(id+9.)*6.28; float path=smoothstep(-.42,-.2,sin(th*6.283)); grow=(.7+2.1*h(id+5.)*h(id+6.))*path; lean=vec3(cos(k),sin(k),h(id+k)); }
   if(uDuct>.5&&uDuct<1.5){ if(a.z<.26) s=floor(s/2.4)*2.4+.06; else if(a.z<.36) th=(floor(th*4.)+.5)/4.; } // seams and corners of the sheet metal
+  if(uDuct>4.5&&uDuct<5.5){ if(a.z<.42) s=floor(s/3.)*3.; else if(a.z<.8) th=floor(th*20.)/20.; }
+  if(uDuct>5.5&&uDuct<6.5&&a.z<.5) s=floor(s/7.)*7.;
   if(s>uEnd){gl_Position=vec4(2.);gl_PointSize=0.;return;}
   vec2 u=vec2(th*SEG,(s+${BACK}.)/${RING}); ivec2 c=ivec2(floor(u)); vec2 f=fract(u);
   vec3 A,B,C,P; if(f.x+f.y<1.){A=g(c);B=g(c+ivec2(1,0));C=g(c+ivec2(0,1));P=A+(B-A)*f.x+(C-A)*f.y;}
   else{A=g(c+ivec2(1,1));B=g(c+ivec2(0,1));C=g(c+ivec2(1,0));P=A+(B-A)*(1.-f.x)+(C-A)*(1.-f.y);}
   vec3 N=normalize(cross(B-A,C-A)); // inward
   float alb=.45+1.*h(dot(vec2(c),vec2(7.,31.))+(f.x+f.y<1.?0.:3.3)); float sky=0.;
-  if(uDuct>1.5){ alb=.7+.5*h(dot(vec2(c),vec2(7.,31.))); vec3 T=normalize(vec3(-N.y,N.x,0.)+1e-4), Q=vec3(0.,0.,1.);
+  if(uDuct>1.5&&uDuct<2.5){ alb=.7+.5*h(dot(vec2(c),vec2(7.,31.))); vec3 T=normalize(vec3(-N.y,N.x,0.)+1e-4), Q=vec3(0.,0.,1.);
     if(grow>0.){ vec3 d=T*lean.x+Q*lean.y; P+=(d*bl+N*(1.15*bl-.75*bl*bl))*grow+vec3(0.,-.5*bl*bl*grow,0.)+cross(d,N)*(a.x-.5)*.16*sin(bl*3.1)*(1.+lean.z); P.x+=sin(uTime*1.3+P.z*.4)*.05*bl; N=normalize(N*.6+d*(.9*bl-.2)+vec3(0.,.5,0.)); alb*=.6+.7*bl; }
     vec2 m=P.xz*.23; float gap=sin(m.x*2.1+sin(m.y*1.7))+sin(m.y*2.9+m.x*.7)+sin(m.y*1.1-m.x*3.1); sky=(.42*smoothstep(.5,1.7,gap)+.05)*max(0.,N.y+.25); // moonlight through holes in the leaves
   }
   if(uDuct>.5&&uDuct<1.5) alb=.55+.5*h(floor(th*4.+.5)+floor(s/2.4)*7.)+(a.z<.36?.7:0.);
+  float glow=0.;
+  if(uDuct>2.5){ float z=-P.z, near=smoothstep(95.,20.,s-uS);
+    if(uDuct<3.5){ float v=abs(sin(P.x*1.1+1.6*sin(z*.33))+sin(P.y*1.25+z*.41+sin(P.x*.7))); glow=1.15*exp(-v*7.)*(.75+.35*sin(uTime*1.7+z*.3));
+      if(N.y>.6&&th>.5){ float f=sin(P.x*1.7+sin(z*.6-uTime*.8)*1.6)+sin(z*.75+uTime*1.1+P.x*.4); glow=.3+.62*smoothstep(-.6,1.7,f)+.3*step(.93,fract(a.w*7.+uTime*.3)); P.y+=.1*sin(P.x*2.+z+uTime*2.4); alb=.3; } }
+    else if(uDuct<4.5) glow=.62*smoothstep(-.1,.35,sin(th*6.2832*3.+z*.42+uTime*1.6))+.04;
+    else if(uDuct<5.5){ float r=smoothstep(.93,1.,sin(z*.09-uTime*1.9)); glow=.24+.95*r; if(a.z>.8) glow*=.2; }
+    else if(uDuct<6.5) glow=a.z<.5?.42+.2*sin(uTime*2.+z):step(.86,a.w)*1.05*(.6+.4*sin(uTime*3.+a.w*90.));
+    else if(uDuct<7.5){ vec2 q=vec2(fract(th*6.)-.5,(fract(z/4.6)-.5)*1.05), k=vec2(floor(th*6.),floor(z/4.6)); float blink=smoothstep(.0,.12,abs(sin(uTime*.7+h(k.x*7.+k.y)*20.))), y=q.x/max(.05,blink), lid=abs(q.y)-.44+y*y*1.7, rr=length(vec2(q.x,q.y+.1*sin(uTime+k.y))); glow=.95*smoothstep(.07,.0,abs(lid))+(lid<0.?.9*smoothstep(.05,.0,abs(rr-.17))+.12:.02); if(rr<.1) glow=0.; }
+    else if(uDuct<8.5) glow=1.05*pow(.5+.5*sin(z*.55+uTime*5.+2.*sin(th*6.2832*2.)),5.)+.07;
+    else { float c2=mod(floor(th*12.)+floor(z/2.6),2.); glow=c2*(.6+.2*sin(uTime*2.+z*.2)); alb*=.25+c2; }
+    if(uDuct>3.5) glow=min(glow*.62,.5); glow*=near; }
   float edge=smoothstep(b.x,b.x*.72,s-uS); if(b.y>2.5)edge=smoothstep(b.x,b.x*.5,s-uS);
-  float l=light(P,N,alb), w=(uVP*vec4(P,1.)).w; l=1.2*l/(1.+l)*smoothstep(1.5,10.,w)+sky*smoothstep(1.5,9.,w)*smoothstep(95.,30.,w); 
+  float l=light(P,N,alb), w=(uVP*vec4(P,1.)).w; l=1.2*l/(1.+l)*smoothstep(1.5,10.,w)+sky*smoothstep(1.5,9.,w)*smoothstep(95.,30.,w)+glow*smoothstep(1.5,8.,w); 
   for(int i=0;i<6;i++){ vec4 q=uScar[i]; if(q.w<.01) continue; float r=h(q.x*3.+float(c.x)*.7+float(c.y)*1.3)*.5+.75, d=length(P-q.xyz)/(2.3*r); if(d<1.9){ l*=mix(.06,1.,smoothstep(.45,1.5,d)); l+=1.2*exp(-q.w*.7)*exp(-pow((d-.95)/.3,2.))*step(.3,a.w); } }
   dot_(P,l,edge*mix(.8,1.,smoothstep(3.,12.,w)),a.w);
 }`;
@@ -167,7 +180,7 @@ function rockShape(o, R, rnd) {
   } else if (o.kind === 'boulder') {
     lathe(m, [0, -1.38, 0], [0, 1.38, 0], 9, 12, k => [k, Math.max(.05, Math.sin(k * Math.PI) * 1.38)], bump);
   } else {
-    lathe(m, o.a, o.b, o.kind === 'spike' ? 8 : 12, 10, k => [k, k === 1 ? .02 : o.r0 + (o.r1 - o.r0) * k], bump);
+    lathe(m, o.a, o.b, o.kind === 'spike' || o.kind === 'jaw' ? 8 : 12, 10, k => [k, k === 1 ? .02 : o.r0 + (o.r1 - o.r0) * k], bump);
   }
   return m;
 }
@@ -216,7 +229,7 @@ class Renderer {
     for (let i = 0; i < H - 1; i++) for (let j = 0; j < SEG; j++) { const q = (a, b) => { const k = (a * SEG + b % SEG) * 4; sol[o++] = g[k]; sol[o++] = g[k + 1]; sol[o++] = g[k + 2]; }; q(i, j); q(i, j + 1); q(i + 1, j); q(i + 1, j + 1); q(i + 1, j); q(i, j + 1); }
     this.owned.push(this.solid = this.vao(sol, [3]));
     const add = (m, n) => { const r = { dots: this.vao(scatter(m, n, rnd), [3, 3, 1]), solid: this.vao(flat(m), [3]) }; this.owned.push(r.dots, r.solid); return r; };
-    this.rocks = L.obs.map(ob => { const m = rockShape(ob, L.r, rnd); if (ob.kind !== 'gate' && ob.kind !== 'roller' && ob.kind !== 'frame') fixWinding(m, ob.kind === 'boulder' ? () => [0, 0, 0] : axisPoint(ob.a, ob.b)); return { ob, ...add(m, ob.kind === 'gate' ? N_ROCK * 1.6 | 0 : ob.kind === 'roller' ? 8200 : ob.kind === 'frame' ? 3000 : ob.kind === 'trunk' ? 2600 : N_ROCK) }; });
+    this.rocks = L.obs.map(ob => { const m = rockShape(ob, L.r, rnd); if (ob.kind !== 'gate' && ob.kind !== 'roller' && ob.kind !== 'frame') fixWinding(m, ob.kind === 'boulder' ? () => [0, 0, 0] : axisPoint(ob.a, ob.b)); return { ob, ...add(m, ob.kind === 'gate' ? N_ROCK * 1.6 | 0 : ob.kind === 'roller' ? 8200 : ob.kind === 'frame' ? 3000 : ob.kind === 'trunk' || ob.kind === 'fall' ? 2600 : ob.kind === 'drip' ? 700 : N_ROCK) }; });
     const cap = shape(), S = 20; for (let i = 0; i < 5; i++) for (let j = 0; j < S; j++) { const t = j / S * 6.2832, r = i * L.r * .36; cap.v.push([Math.cos(t) * r, Math.sin(t) * r, rnd() * .7 - .9]); }
     for (let i = 0; i < 4; i++) for (let j = 0; j < S; j++) { const p = i * S + j, q = i * S + (j + 1) % S; cap.t.push([p, p + S, q], [q, p + S, q + S]); }
     this.cap = add(cap, 1000);
@@ -245,14 +258,14 @@ class Renderer {
     for (const r of near) if (r.ob.s > S.s - .6) solid(r.solid, M.get(r)); // rock already passed must not hide the missile
     if (S.body && !S.boom) solid(this.bodySolid, S.body);
     if (S.cat && !S.catBoom) solid(this.cat.solid, ID);
-    const [ex, ey] = L.mid(L.len), capM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ex, ey, -L.len, 1]), far = L.len - S.camS < VIEW; if (far) solid(this.cap.solid, capM);
+    const [ex, ey] = L.mid(L.len), capM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ex, ey, -L.len, 1]), far = L.len - S.camS < VIEW && !L.endless; if (far) solid(this.cap.solid, capM);
     gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(false);
     // Dots.
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uS, S.camS + .4); gl.uniform1f(u.uEnd, L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uS, S.camS + .4); gl.uniform1f(u.uEnd, L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hell || L.skin ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
     if (this.post.level) { u = this.use('mote', S); gl.uniform1f(u.uTime, S.t); gl.bindVertexArray(this.cave.v); const n = this.post.level > 1 ? 2200 : 1200; gl.drawArrays(gl.POINTS, 0, n); count += n; }
     u = this.use('obj', S);
     const dots = (o, m, n, self, alb, size, boom, lift) => { gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1i(u.uSelf, self); gl.uniform1f(u.uAlb, alb); gl.uniform1f(u.uSize, size); gl.uniform1f(u.uBoom, boom || 0); gl.uniform1f(u.uLift, lift || 0); gl.bindVertexArray(o.v); gl.drawArrays(gl.POINTS, 0, n); count += n; };
-    for (const r of near) { const d = r.ob.s - S.camS; dots(r.dots, M.get(r), Math.floor(r.dots.n * Math.max(.16, Math.min(1, 15 / Math.max(d, 1)))), r.i, r.ob.kind === 'roller' ? .85 : r.ob.kind === 'frame' ? 1.1 : 1.7, Math.min(1, (VIEW * .75 - d) / 12, Math.max(0, (r.ob.s - S.s + 2.4) / 1.8)), 0, L.jungle ? .2 : .06); }
+    for (const r of near) { const d = r.ob.s - S.camS; dots(r.dots, M.get(r), Math.floor(r.dots.n * Math.max(.16, Math.min(1, 15 / Math.max(d, 1)))), r.i, r.ob.kind === 'roller' ? .85 : r.ob.kind === 'frame' ? 1.1 : 1.7, Math.min(1, (VIEW * .75 - d) / 12, Math.max(0, (r.ob.s - S.s + 2.4) / 1.8)), 0, r.ob.kind === 'drip' || r.ob.kind === 'fall' ? 1.15 : L.skin ? .95 : L.jungle ? .2 : .06); }
     if (far) dots(this.cap.dots, capM, this.cap.dots.n, -1, 1, 1);
     if (S.body) { gl.uniform3fv(u.uL1, S.bodyLight); gl.uniform1f(u.uI1, S.i1 * .85); gl.uniform1i(u.uRods, 0); gl.uniform1f(u.uGateR, 0); gl.uniform3f(u.uFin, 0, 0, 0); gl.uniform1f(u.uReach, 9); gl.uniform1f(u.uNear, .06); dots(this.body, S.body, N_BODY, -1, 1.1, .62, S.boom, .3 * S.i1); }
     if (S.cat) { const n = this.jag.n; u = this.use('cat', S); gl.uniform1f(u.uNear, .1); gl.uniform1f(u.uTime, S.t); gl.uniform1f(u.uAlb, .32); gl.uniform1f(u.uLift, 1 + Math.min(.7, Math.max(0, S.cat - 14) / 40)); gl.uniform1f(u.uSize, Math.max(.35, Math.min(1, 24 / S.cat))); gl.uniform1f(u.uBoom, S.catBoom); gl.bindVertexArray(this.cat.dots.v); gl.drawArrays(gl.POINTS, 0, n); count += n; }
