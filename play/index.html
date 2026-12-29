@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="3dfca108">
+<meta name="version" content="a5ec763c">
 <title>Missile Crisis</title>
 <meta name="description" content="Guide one rocket through the dark. A 3D missile game drawn entirely in dots of light, playable in the browser.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -58,6 +58,7 @@ nav .now{background:#fff;color:#000}nav .bonus{grid-column:span 2}
 #hull{height:4px;margin:6px auto 5px;width:84px}#hull i.on{background:#fff}#hull.weak i.on{background:var(--red)}#rockets{color:#C9C6BF;font-weight:500;font-size:12.5px}
 [data-screen=play] #said{left:0;right:0;margin:auto;width:fit-content;max-width:min(calc(100% - 40px),640px);top:36%;background:#000000c8;border-left:3px solid var(--sig);padding:7px 12px;font-size:16px;font-weight:500;line-height:1.25;opacity:0;transition:opacity .12s}
 #list{left:20px;top:62px;font-size:13px;font-weight:500;line-height:1.25;max-width:32vw;color:#E9E6E0;text-shadow:0 0 5px #000}#list p{display:grid;grid-template-columns:6px 1fr;gap:7px;margin-bottom:4px}#list p::before{content:"";width:6px;height:6px;margin-top:5px;background:var(--red)}#list .hidden::before{background:var(--sig)}#list .done{color:var(--dim);text-decoration:line-through}#list .done::before{background:var(--off)}
+#down,#tap{display:none}.shot #tap{display:block;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim);text-shadow:0 0 6px #000,0 0 2px #000}.shot.tell #down{display:block;left:0;right:0;top:11%;padding:0 max(22px,5vw);text-shadow:0 0 8px #000,0 0 2px #000}#down h2{font-size:clamp(34px,10.4vw,72px);font-weight:900;line-height:1;margin:0}#down .sub{color:#fff;font-weight:600;font-size:18px;margin:10px 0 2px}#fate{font-size:15px;margin:0;max-width:34ch}.shot #intro,.shot #said,.shot #list,.shot #done{opacity:0!important;pointer-events:none}@media(max-height:520px){.shot.tell #down{top:7%;padding-left:64px}#down h2{font-size:34px}#down h2 br{display:none}}
 .cut #aim,.cut #watch,.cut #said,.cut #stick,.cut #flare,.cut #boost,.cut #gauges,.cut #list,.spent #aim,.spent #stick,.spent #flare,.spent #boost,.spent #gauges,.spent #watch{opacity:0;pointer-events:none}
 #btext{font-size:15px;line-height:1.35;color:#DADAD6;margin:4px 0 6px;max-width:min(100%,400px)}
 #chart{display:none;flex:1;width:100%;min-height:90px}[data-screen=brief] #chart{display:block}#tags{position:fixed;inset:0;pointer-events:none}#tags span{position:absolute;left:0;top:0;min-width:26px;padding:3px 6px;text-align:center;font-size:17px;font-weight:900;line-height:20px;background:var(--red);color:#000}#tags .hidden{background:var(--sig)}#tags .you{background:#fff;font-size:14px}
@@ -99,6 +100,7 @@ nav .now{background:#fff;color:#000}nav .bonus{grid-column:span 2}
 <div class="hud" id="watch"><span id="sight">Unseen</span><div id="hull"></div><small id="rockets"></small></div>
 <div class="hud" id="list"></div>
 <p class="hud" id="said"></p>
+<div class="hud" id="down" role="status"><h2>Target <br>eliminated</h2><p class="sub" id="whom"></p><p id="fate"></p></div><p class="hud" id="tap">Tap to skip</p>
 <button class="hud" id="done">Finish mission</button>
 <div class="hud" id="stick"><div id="ringed"></div><div id="knob"></div></div>
 <canvas id="threat" aria-hidden="true"></canvas>
@@ -120,14 +122,16 @@ nav .now{background:#fff;color:#000}nav .bonus{grid-column:span 2}
 <script src="jaguar.js?v=c5898cd3"></script>
 <script src="render.js?v=631004d3"></script>
 <script src="debris.js?v=07493914"></script>
-<script src="world.js?v=cc67a4d5"></script>
+<script src="world.js?v=ac1fb8b7"></script>
+<script src="wreck.js?v=7ee09b03"></script>
 <script src="people.js?v=b6951e15"></script>
 <script src="missions.js?v=a3abbbe3"></script>
-<script src="world-render.js?v=2eecb3ea"></script>
+<script src="world-render.js?v=9305d8ea"></script>
 <script src="briefing.js?v=7180e3d0"></script>
 <script src="music.js?v=32579c09"></script>
-<script src="sign.js?v=e817be3d"></script>
-<script src="game.js?v=e080c322"></script>
+<script src="voice.js?v=dcaca57c"></script>
+<script src="sign.js?v=c738f074"></script>
+<script src="game.js?v=86dc2a22"></script>
 <script src="../fresh.js?v=fa94a563"></script>
 </body>
 </html>

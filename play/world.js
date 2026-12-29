@@ -176,13 +176,16 @@ class World {
     const m = this.m; this.why = why; this.between = AFTER; this.rocketsLeft = this.rockets_ - this.fired;
     for (const a of this.aims) if (a.carry) { a.carry = false; a.item = this.settle(m.x, m.z) || a.first; this.say(a.dropped); }
     if (why === 'lost') { this.end = this.cleared ? 'won' : why; this.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; return; }
-    this.blastAt(m.x, Math.max(m.y, ground(m.x, m.z) + .4), m.z, this.power || 9, true);
+    this.blastAt(m.x, Math.max(m.y, ground(m.x, m.z) + .4), m.z, this.power || 9, true); this.linger();
+  }
+  linger() { // a target that has just gone is worth a longer look
+    const a = this.aims.find(a => a.done && !a.shown && !a.errand); if (!a || !this.blast || this.blast.quiet) return; for (const b of this.aims) if (b.done) b.shown = true; this.scene ||= new Wreck(this, a.name);
   }
   aftermath(dt) {
-    const left = this.todo().length; this.between -= dt; if (!left && this.blast.t > .9) { this.end = 'won'; this.between = 0; return; }
+    this.linger(); if (this.scene) { this.scene.step(dt); if (this.scene.on && !this.scene.over) return; } const left = this.todo().length; this.between -= dt; if (!left && (this.blast.t > .9 || this.scene?.over)) { this.end = 'won'; this.between = 0; return; }
     if (this.between > 0) return; this.between = 0;
     if (this.rocketsLeft >= Math.max(1, this.todo().filter(a => a.role !== 'hidden').length)) { // the next rocket is already in the air
-      this.fired++; Object.assign(this.m, this.home, { v: 44, roll: 0, sx: 0, sy: 0, pitch: 0 }, typeof this.again === 'function' ? this.again(this) : this.again || {}); this.m.y = this.again?.y ?? ground(this.m.x, this.m.z) + 16; const g = this.goal(); if (this.again?.yaw === undefined) this.m.yaw = yawOf(g[0] - this.m.x, g[2] - this.m.z); this.hull = HULL; this.fuel = 1; this.full = 0; if (!this.muted) this.radio = 0; for (const g of this.guns) g.order = undefined; this.boost = Math.max(2, this.boost); this.burn = this.m.b = 0; this.boosts.forEach(q => q.got = false); this.near = Infinity; this.launched = true; this.slow = 0; this.say((this.fired === 2 ? 'Second rocket. ' : 'Last rocket. ') + (this.known().length ? this.known().map(a => a.name).join(', ') + '.' : 'Find the hidden one.'));
+      this.scene?.clear(); this.fired++; Object.assign(this.m, this.home, { v: 44, roll: 0, sx: 0, sy: 0, pitch: 0 }, typeof this.again === 'function' ? this.again(this) : this.again || {}); this.m.y = this.again?.y ?? ground(this.m.x, this.m.z) + 16; const g = this.goal(); if (this.again?.yaw === undefined) this.m.yaw = yawOf(g[0] - this.m.x, g[2] - this.m.z); this.hull = HULL; this.fuel = 1; this.full = 0; if (!this.muted) this.radio = 0; for (const g of this.guns) g.order = undefined; this.boost = Math.max(2, this.boost); this.burn = this.m.b = 0; this.boosts.forEach(q => q.got = false); this.near = Infinity; this.launched = true; this.slow = 0; this.say((this.fired === 2 ? 'Second rocket. ' : 'Last rocket. ') + (this.known().length ? this.known().map(a => a.name).join(', ') + '.' : 'Find the hidden one.'));
     } else this.end = this.cleared ? 'won' : 'short';
   }
 
@@ -289,7 +292,9 @@ class World {
         const f = p.clerk.fell; p.yaw = turnTo(p.yaw, f ? yawOf(f.x - p.x, f.z - p.z) : toM, dt * 4); arms = f ? (Math.sin(this.clock * 6 + p.id) > 0 ? 1 : .6) : p.clerk.carry ? .9 : 0; p.talk = f ? 0 : 1; if (f && Math.hypot(f.x - p.x, f.z - p.z) > 3.5) { want = [f.x - p.x, f.z - p.z]; speed = 5; }
       } else if (p.on) { // standing on a vehicle, or manning its gun
         const c = p.on, [hx, hz] = heading(c.yaw); p.x = c.x + hx * p.off[1] - hz * p.off[0]; p.z = c.z + hz * p.off[1] + hx * p.off[0]; p.y = c.y + p.up;
-        if (p.know === 0) { p.yaw = turnTo(p.yaw, toM, dt * 8); aim = 1; p.shaking = c.v * .01; if (seeM()) shoot(p.rate || .11, p.wild || 1); } else p.yaw = c.yaw + (p.face || 0);
+        if (p.sky !== undefined) { p.yaw = turnTo(p.yaw, yawOf(Math.sin(p.sky), Math.cos(p.sky)), dt * 8); aim = 1; } else if (p.know === 0) { p.yaw = turnTo(p.yaw, toM, dt * 8); aim = 1; p.shaking = c.v * .01; if (seeM()) shoot(p.rate || .11, p.wild || 1); } else p.yaw = c.yaw + (p.face || 0);
+      } else if (p.state === 'storm') { // called to a wreck: sprint in, take a place in the ring, face out and fire at the sky
+        want = [p.post2[0] - p.x, p.post2[1] - p.z]; speed = 8.2; lean = .4; arms = 0; aim = .35; p.late = (p.late || 0) + dt; if (Math.hypot(...want) < (p.near || 1.5) || p.late > 5) p.there = true; if (p.there) { want = null; lean = .2; p.yaw = turnTo(p.yaw, yawOf(Math.sin(p.arc), Math.cos(p.arc)), dt * 8); if (p.job === 'lead') { aim = 0; arms = .6 + .4 * Math.sin(this.clock * 6 + p.id); eyes = Math.sin(this.clock * 3) * .9; } else { aim = 1; shiver = .2; sit = p.job === 'kneel' ? .55 : 0; } }
       } else if (p.state === 'still') { fall = 1; if (p.air > 0) { p.vy -= 20 * dt; p.air = Math.max(0, p.air + p.vy * dt); } else { p.vx *= Math.exp(-dt * 6); p.vz *= Math.exp(-dt * 6); } p.x += p.vx * dt; p.z += p.vz * dt; }
       else if (p.state === 'idle') {
         if (p.act === 'sit') { sit = 1; p.talk = .25; }
