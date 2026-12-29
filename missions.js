@@ -14,7 +14,7 @@
     ['The last name', 1, 'One name is left on the list. You have been listening to it.', 'The great door', 'The generator', 'Four hundred boots. All of them left.', 'A rocket facing a vast door in a mountain, with guards on every side'],
     ['The black cat', 1, 'Take every ring of light. If you dare, go through the eye of the stone.', 'The General\u2019s jaguar', '', '', 'A rocket flying through a jungle at night, straight at a great rolling stone wheel with a hole in its middle'],
   ];
-  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i + 1}</i><span>${d[0]}</span></button></li>`).join('');
+  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i === 10 && small ? 'Bonus' : i + 1}</i><span>${d[0]}${i === 10 ? ', bonus' : ''}</span></button></li>`).join('');
   const buttons = [...$('list').querySelectorAll('button')], cache = {};
   const grab = i => cache[i] ||= new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = `img/${i + 1}.webp`; });
 
@@ -36,14 +36,24 @@
     const e = Math.min(1, k * 9, (1 - k) * 7); canvas.style.opacity = e; img.style.opacity = k < .5 ? 1 - Math.min(1, k * 9) : 1 - Math.min(1, (1 - k) * 7);
   }) : () => { };
 
+  // The game keeps its progress in this browser, so the page can say what is open and what comes next.
+  const saved = () => { try { return JSON.parse(localStorage.getItem('cave-navigator')) || {}; } catch { return {}; } }, label = i => i === 10 ? 'the bonus' : 'mission ' + (i + 1);
+  function offer() {
+    const s = saved(), open = Math.max(1, s.open || 1), next = Math.min(open, 11) - 1, ready = i => i < open || (i === 10 && s.bonus), on = ready(now), to = on ? now : next;
+    buttons.forEach((b, i) => { b.classList.toggle('shut', !ready(i)); b.setAttribute('aria-label', `${i === 10 ? 'Bonus' : 'Mission ' + (i + 1)}, ${DATA[i][0]}${ready(i) ? '' : ', locked'}`); });
+    $('fly').textContent = 'Play ' + label(to); $('fly').href = 'play/?mission=' + (to + 1); $('lock').textContent = on ? '' : `${now === 10 ? 'The bonus' : 'Mission ' + (now + 1)} is locked. Finish ${label(now - 1)} to open it.`;
+    for (const a of document.querySelectorAll('.go')) { a.textContent = open > 1 ? 'Continue ' + label(next) : 'Play the game'; a.href = open > 1 ? 'play/?mission=' + (next + 1) : 'play/'; }
+  }
+  addEventListener('pageshow', offer); document.addEventListener('visibilitychange', () => { if (!document.hidden) offer(); });
+
   async function choose(i, still) {
     if (i === now) return; const from = now, mine = ++ask, d = DATA[i]; now = i;
-    buttons.forEach((b, j) => j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); buttons.forEach((b, j) => b.firstChild.classList.toggle('now', j === i)); $('mname').textContent = d[0]; $('mbrief').textContent = d[2];
+    buttons.forEach((b, j) => j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); buttons.forEach((b, j) => b.firstChild.classList.toggle('now', j === i)); $('mname').textContent = d[0]; $('mbrief').textContent = d[2]; offer();
     $('orders').replaceChildren(...[['Primary', d[3]], ['Secondary', d[4]], ['Hidden', d[5]]].filter(q => q[1]).map(([role, text]) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); li.className = role.toLowerCase(); a.textContent = role; b.textContent = text; li.append(a, b); return li; }));
     let next, last; try { [next, last] = await Promise.all([grab(i), from >= 0 ? grab(from) : null]); } catch { return; } if (mine !== ask) return;
     stage.dataset.light = i === 10 ? 'green' : d[1] ? 'cold' : 'warm'; if (paint && last && !still) { dim = fit(canvas, 1.5); load(0, last); load(1, next); k = 0; } img.src = next.src; img.alt = d[6]; if (!paint || !last || still) img.style.opacity = 1; wake(); grab((i + 1) % DATA.length).catch(() => { });
   }
   buttons.forEach((b, i) => b.onclick = () => { if (i !== now) tell('mission', i + 1); choose(i); });
   stage.addEventListener('keydown', e => { const s = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!s) return; e.preventDefault(); const i = (now + s + DATA.length) % DATA.length; buttons[i].focus({ preventScroll: true }); tell('mission', i + 1); choose(i); });
-  choose(2, true);
+  choose(Math.min(11, Math.max(1, saved().open || 1)) - 1, true);
 }

@@ -4,7 +4,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
   const $ = id => document.getElementById(id), hero = document.querySelector('.hero'), view = $('cave');
   const PAL = ['#0B0908', '#4D0D05', '#FF781F', '#FFE8B3'].flatMap(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
   const pilot = { x: 0, y: 0, on: 0 }; // where the visitor is pulling
-  $('steer').textContent = matchMedia('(hover: hover)').matches ? 'Move to steer' : 'Drag to steer';
+  $('steer').textContent = matchMedia('(hover: hover)').matches ? 'Move to steer the rocket' : 'Drag to steer the rocket';
 
   let R = null, L, f, W = 1, H = 1, dpr = 1; const size = () => { dpr = Math.min(small ? 1.75 : 2, devicePixelRatio || 1); W = hero.clientWidth; H = hero.clientHeight; view.width = Math.round(W * dpr); view.height = Math.round(H * dpr); };
   const begin = () => { L = new Level(1, { ...LEVELS[0], len: 1500, kinds: ['gate'], gap: 74, reach: 30 }); f = newFlight(L); f.s = 6; f.v = 15; R.setLevel(L); };

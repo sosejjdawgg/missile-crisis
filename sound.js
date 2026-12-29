@@ -8,8 +8,9 @@
   };
   const feel = (state, seconds) => { mood = state; until = now() + seconds; };
   setInterval(run, 60);
+  const show = () => { button.setAttribute('aria-pressed', on); button.textContent = on ? 'Music on' : 'Music off'; };
   button.onclick = async () => {
-    try { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)(); tune = new Music(A, A.destination); } on = !on; button.setAttribute('aria-pressed', on); on ? await A.resume() : await A.suspend(); } catch (e) { console.warn(e); on = false; button.setAttribute('aria-pressed', false); }
+    try { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)(); tune = new Music(A, A.destination); } on = !on; show(); on ? await A.resume() : await A.suspend(); } catch (e) { console.warn(e); on = false; show(); }
   };
   document.addEventListener('visibilitychange', () => { if (A && on) document.hidden ? A.suspend() : A.resume(); });
   // The page tells the music what just happened.
