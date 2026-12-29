@@ -45,7 +45,9 @@
   function start(k, spec) { inside = !!spec; if (again !== -1 || n !== k || spec) load(k, spec); again = 0; const retry = fell; if (fell) f.safe = SAFE; fell = false; screen('play'); body.classList.remove('spent'); $('hint').textContent = spec ? 'Three rockets. No one is speaking now.' : HINTS[L.id ?? k] || ''; $('lname').textContent = L.name; $('lname').style.fontSize = ''; body.classList.remove('intro'); if (spec || !lift(retry)) { void body.offsetWidth; body.classList.add('intro'); } sound.on(); }
   // The launch film comes before the flight: whole the first time, only the barrel and the blast when trying again.
   let film = null; function lift(retry) { if (window.__manual && !window.__film) return false; film ||= new Launch(R); film.begin(retry ? FILM.bore + .5 : 0); body.classList.add('film'); return true; }
-  function lifted() { film.end(); body.classList.remove('film', 'intro'); void body.offsetWidth; body.classList.add('intro'); }
+  function lifted() { film.end(); // straight into flight, at the speed the barrel gave it: no pause, no second start
+    f.safe = Math.max(f.safe || 0, 1.8); if (D) { D.intro = 0; Object.assign(D.m, { v: L.speed * 1.7, b: 1 }); D.burn = Math.max(D.burn, 1.1); } else { f.v = L.speed * 1.6; f.b = 1; f.burn = 1.1; if (f.prey && f.prey.wait > 0) { f.hot = true; f.prey.s = L.chase.lead + L.speed * 1.45 * WAIT; } } parts.forEach(p => { p.life = 0; p.wait = Math.random() * .08; }); shake = Math.max(shake, .7);
+    body.classList.remove('film', 'intro'); void body.offsetWidth; body.classList.add('intro'); }
   // The title and the briefing are one screen: picking a mission puts its map and orders in place.
   const called = k => LEVELS[k - 1]?.bonus ? 'bonus mission' : 'mission ' + k, Called = k => { const s = called(k); return s[0].toUpperCase() + s.slice(1); };
   let pickEndless = false;

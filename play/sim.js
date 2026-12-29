@@ -244,7 +244,7 @@ function fly(L, f, input, dt) {
   if (L.chase && f.t < WAIT + .25) input.boost = false;
   if (input.boost) { input.boost = false; if (f.boost > 0 && f.burn < .2) { f.boost--; f.burn = BOOST; f.fired = true; } }
   f.burn = Math.max(0, f.burn - dt); f.b += ((f.burn > 0 ? 1 : 0) - f.b) * Math.min(1, dt * 8);
-  f.v += (L.speed * (1 + .6 * f.b) - f.v) * Math.min(1, dt * (2.5 + 3 * f.b)); if (L.chase && f.t < WAIT + .25) f.v = Math.min(f.v, 5); // it waits on its flame while the jaguar stares back
+  f.v += (L.speed * (1 + .6 * f.b) - f.v) * Math.min(1, dt * (2.5 + 3 * f.b)); if (L.chase && !f.hot && f.t < WAIT + .25) f.v = Math.min(f.v, 5); // it waits on its flame while the jaguar stares back
   const m = Math.hypot(input.x, input.y), k = m > 1 ? 1 / m : 1, e = Math.min(1, dt * 7);
   f.vx += (input.x * k * L.lat - f.vx) * e; f.vy += (input.y * k * L.lat - f.vy) * e;
   const c = L.slope(f.s), w = L.windAt(f.t);
