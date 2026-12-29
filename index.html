@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Missile Crisis</title>
+<meta name="description" content="Guide one rocket through the dark. A 3D missile game drawn entirely in dots of light, playable in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Missile Crisis">
+<meta property="og:description" content="Guide one rocket through the dark. A 3D missile game drawn entirely in dots of light, playable in the browser.">
+<meta property="og:url" content="https://sosejjdawgg.github.io/missile-crisis/">
+<meta property="og:image" content="https://sosejjdawgg.github.io/missile-crisis/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0908">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <a class="mark" href="#top">Missile Crisis</a>
+  <nav><a href="#missions">Missions</a><a href="#city">Destruction</a><a href="#manual">Controls</a><button id="sound" aria-pressed="false">Sound</button></nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <canvas id="cave" aria-label="A rocket flying through a dark cave, drawn in dots of light"></canvas>
+  <div class="words">
+    <h1 id="title"><span>Missile</span> <span>Crisis</span></h1>
+    <p>One rocket, one small flame, and a target somewhere in the dark.</p>
+    <a class="start" href="play/">Press start</a>
+  </div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <p class="steer" id="steer"></p>
+</section>
+
+<section class="stage" id="missions" tabindex="-1">
+  <div class="screen"><img id="shot" src="img/3.webp" alt=""><canvas id="morph" aria-hidden="true"></canvas></div>
+  <div class="file">
+    <h2>Choose a mission</h2>
+    <ol id="list"></ol>
+    <div class="brief" aria-live="polite"><h3 id="mname"></h3><p id="mbrief"></p><ul id="orders"></ul></div>
+  </div>
+</section>
+
+<section class="city" id="city">
+  <div class="top"><div><h2>Nothing has to stay standing</h2><p>Walls break, floors fall, and the rubble stays where it lands. Tap the city to send a rocket.</p></div><button id="rebuild">Put it back</button></div>
+  <canvas id="blast" aria-label="A city drawn in dots. Tapping it fires a rocket that knocks part of it down."></canvas>
+</section>
+
+<section class="manual" id="manual">
+  <h2>Everything you need to know</h2>
+  <canvas id="print" aria-label="The rocket, printed in black dots"></canvas>
+  <dl>
+    <div><dt>Steer</dt><dd>Drag anywhere on the screen. On a keyboard, use the arrows or W A S D.</dd></div>
+    <div><dt>Focus</dt><dd>Hold it to slow time and see what is hidden. On a keyboard, hold Space.</dd></div>
+    <div><dt>Boost</dt><dd>Tap for a surge of speed. Fly through a ring of light to earn another. On a keyboard, press Shift.</dd></div>
+  </dl>
+</section>
+
+<section class="errands">
+  <img src="img/4.webp" alt="A rocket low over a blue airbase at night. Guards have spotted it, and white exclamation marks stand over their heads." loading="lazy">
+  <div>
+    <h2>Other duties</h2>
+    <p class="lead">Every open mission has a primary target, a secondary target and something hidden. Now and then the hidden thing is paperwork.</p>
+    <dl>
+      <div><dt>The cake</dt><dd>For the Morale Tent. The cake is unharmed. It is always unharmed.</dd></div>
+      <div><dt>Form 27</dt><dd>A request for more request forms. It must reach the Office of Forms.</dd></div>
+      <div><dt>Left boots</dt><dd>Four hundred of them. The right ones are due next spring.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="cat">
+  <canvas id="eyes" aria-hidden="true"></canvas><canvas id="run" aria-hidden="true"></canvas>
+  <div><h2>The black cat</h2><p>The General is gone. The General’s jaguar is not, and it has eaten our tapes.</p><p class="note">The bonus level, after the tenth mission. It has already seen you.</p></div>
+</section>
+</main>
+
+<footer>
+  <img src="img/hit.webp" alt="" loading="lazy">
+  <div><h2>Follow the light</h2><a class="start" href="play/">Press start</a><p>Plays in the browser, on a phone or a computer. No install.</p></div>
+  <nav><a href="#top">Top</a><a href="#missions">Missions</a><a href="#city">Destruction</a><a href="#manual">Controls</a></nav>
+</footer>
+
+<script src="sim.js"></script>
+<script src="post.js"></script>
+<script src="jaguar.js"></script>
+<script src="render.js"></script>
+<script src="dots.js"></script>
+<script src="hero.js"></script>
+<script src="missions.js"></script>
+<script src="blast.js"></script>
+<script src="extras.js"></script>
+<script src="music.js"></script>
+<script src="sound.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+// The layout of each open-air mission. W is the World being built; see its building blocks in world.js.
+const startAt = (W, x, z, up, yaw = 0) => Object.assign(W.m, { x, z, y: ground(x, z) + up, yaw });
+const flockAt = (W, x, z, k) => { for (let i = 0; i < k; i++) { const a = x + W.R(-14, 14), b = z + W.R(-12, 12); W.birds.push({ x: a, z: b, y: ground(a, b) + .3, vx: 0, vy: 0, vz: 0, up: false, ph: W.R(0, 6), i }); } };
+const MESAS = [[-430, -520, 170, 150], [380, -760, 230, 200], [-900, -300, 260, 230], [700, -200, 150, 120], [60, -1250, 420, 170], [560, 700, 140, 130], [-620, 620, 170, 160]];
+const technical = (W, x, z, yaw, o = {}) => { const c = W.car('truck', x, z, yaw, { parked: true, ...o }); W.rider(c, 0, -1.4, 1.4, { long: 330, rate: .085, wild: .95, rest: .8 }); return c; };
+
+const MISSIONS = {
+  desert(W) {
+    const R = W.R, thing = W.thing.bind(W); startAt(W, 0, 1300, 16); W.fire = [6, 4];
+    MESAS.forEach(([x, z, r, h], i) => thing('mesa', x, z, r, h, 0, i));
+    for (let i = 0; i < 26; i++) { const z = 1130 - i * 33, side = i % 3 === 0 ? 0 : i % 2 ? 1 : -1, x = side * R(38, 120) + R(-22, 22), r = R(4, 10); if (z > 590 && z < 665) continue; if (z < 330 && Math.abs(x) < 30) continue; thing('spire', x, z, r, R(24, 62), R(0, 6), i); }
+    thing('spire', -31, 628, 11, 47, 0, 91); thing('spire', 31, 628, 12, 47, 0, 92); W.arch = { a: [-34, ground(-31, 628) + 40, 628], b: [34, ground(31, 628) + 40, 628], r: 6.5 };
+    [[-24, -10, 7], [-34, 14, 6], [-12, -34, 9], [16, -30, 6], [30, -8, 7], [36, 18, 5], [-8, 30, 5], [20, 36, 6], [-44, -30, 6], [44, -34, 6], [-52, 2, 5]].forEach(([x, z, r], i) => thing('tent', x, z, r, r * .95, R(0, 3), i));
+    [[-58, 44], [60, 40], [4, -66]].forEach(([x, z], i) => thing('tower', x, z, 2.6, 15, 0, i));
+    for (let i = 0; i < 16; i++) { const a = R(0, 6.28), d = R(12, 52); thing('crate', Math.cos(a) * d, Math.sin(a) * d, 1.3, 1.6, a, i); }
+    thing('fuel', 50, -63, 1.6, 3); thing('fuel', 41, -52, 1.6, 3, 0, 1); thing('fuel', 24, -34, 1.6, 3, 0, 2); thing('spire', -27, -27, 4.6, 37, 0, 5);
+    const away = W.car('truck', 46, -58, 2.5); W.car('truck', 56, -52, 2.4); W.car('truck', -60, -48, -2.2); technical(W, -40, 52, .4); technical(W, 74, 6, -.6);
+    W.route = [[90, -110], [150, -200], [170, -330], [120, -480], [140, -640], [200, -820], [260, -1100]];
+    W.circle(6, 4, 3.6, 7, { sit: 1, act: 'sit' }); W.circle(-16, 20, 1.8, 4, { act: 'talk' }); W.circle(26, 8, 1.6, 3, { act: 'talk' }); W.circle(-32, -18, 1.8, 4, { act: 'talk' }); W.circle(6, 44, 1.6, 3, { act: 'talk' });
+    W.wander(18, -50, 50, -45, 48); W.patrol(10, 0, 0, 72, 62);
+    W.target = W.person(2, 0, -14, { act: 'walk', way: [[0, -14], [12, -10], [6, -20], [-6, -12]], leg: 0, size: 1.12, escape: { car: away } });
+    for (let i = 0; i < 3; i++) W.person(1, 2, -16, { act: 'follow', off: [Math.cos(i * 2.1) * 3.4, Math.sin(i * 2.1) * 3.4], close: true, rank: i });
+    for (let i = 0; i < 4; i++) W.person(1, 36 + i * 3, 590 + (i % 2) * 5, { act: i < 2 ? 'talk' : 'walk', way: [[36 + i * 3, 590], [14 - i * 6, 604]], leg: 0, post: true });
+    for (let i = 0; i < 6; i++) { const w = [[-60 + i * 8, 850 + i * 1.5], [160 + i * 8, 838 + i * 1.5]]; W.person(3, w[0][0], w[0][1], { act: 'walk', way: w, leg: 1, far: true, slow: 1.7, size: 1.15 }); if (i % 2 === 0) W.person(0, w[0][0] + 2, w[0][1] - 3, { act: 'walk', way: w.map(q => [q[0] + 2, q[1] - 3]), leg: 1, far: true, slow: 1.7 }); }
+    const mast = [58, ground(58, 584) + 7, 584]; thing('tower', 58, 584, 2.6, 15, 0, 5); const spy = W.people.filter(p => p.far && p.kind === 0)[1]; W.again = { x: 0, z: 700 };
+    W.aims = [W.aim('primary', 'The Courier', W.target), W.aim('secondary', 'The radio mast', mast, { r: 9, then: w => { w.radio = -1; w.say('The outpost can no longer call the camp.'); } }), W.aim('hidden', 'The Guide', spy, { zone: [40, 850, 150], clue: 'Walks with the camels.' })]; W.rocketCount = 4; W.spread = 1.7;
+    for (let i = 0; i < 5; i++) W.person(3, -66 + (i % 3) * 5, 18 + i * 4, { act: 'stand', size: 1.1 });
+    flockAt(W, 22, 392, 44);
+  },
+
+  // An airbase that is ready for you.
+  airbase(W) {
+    const R = W.R, thing = W.thing.bind(W); startAt(W, -40, 1500, 14); W.samMax = 1; W.reachWin = 5.5;
+    MESAS.forEach(([x, z, r, h], i) => thing('mesa', x * 1.1, z - 60, r, h, 0, i));
+    for (let i = 0; i < 20; i++) { const z = 1330 - i * 45, x = (i % 2 ? 1 : -1) * R(30, 150) + R(-20, 20); thing('spire', x, z, R(6, 13), R(22, 48), 0, i + 7); }
+    for (let i = 0; i < 4; i++) { W.box(-88, -60 + i * 34, 13, 12, 9, { style: 'hangar' }); } // hangars
+    const gen = [64, ground(64, -56) + 12, -46]; W.box(64, -56, 15, 9, 7, { style: 'office' }); W.box(-14, -50, 9, 7, 6, { style: 'office' }); W.shelter = [-14, -40]; W.box(64, -56, 4, 4, 22, { style: 'office' }); W.box(72, 10, 9, 12, 6, { style: 'office' });
+    [[-66, 74], [70, 70], [0, -96]].forEach(([x, z], i) => thing('tower', x, z, 2.6, 15, 0, i));
+    for (let i = 0; i < 18; i++) thing('crate', R(-60, 50), R(-60, 60), 1.3, 1.6, R(0, 6), i);
+    W.gun('sam', -30, 96); W.gun('sam', 104, -10, { every: 7 }); W.gun('sam', -118, -8, { every: 8 }); W.gun('flak', 34, 88); W.gun('flak', -62, 40, { every: .5 }); W.gun('flak', 26, -84, { every: .5 });
+    W.gun('light', -66, 74, { up: ground(-66, 74) + 13, face: 0, arc: 1 }); W.gun('light', 70, 70, { up: ground(70, 70) + 13, face: .1, arc: 1, pace: .4 }); W.gun('light', 30, 560, { face: 0, arc: 1.3, pace: .6 });
+    const away = W.car('truck', -48, -84, 3); W.car('truck', -38, -92, 3); technical(W, 10, 74, 0); technical(W, 96, 44, .5); technical(W, -96, 66, -.5);
+    W.route = [[-40, -170], [-20, -300], [60, -430], [60, -600], [-40, -800], [-80, -1100]];
+    for (const [x, z] of [[-52, -74], [-46, -74], [-52, -68], [-46, -68], [-40, -71]]) thing('fuel', x, z, 2, 4.2);
+    W.circle(20, 20, 2, 5, { act: 'talk' }); W.circle(-30, 10, 2, 4, { act: 'talk' }); W.wander(18, -60, 50, -50, 56); W.patrol(12, 0, 0, 92, 84); W.wander(6, -50, 40, -40, 40, { kind: 1 });
+    W.target = W.person(2, 30, -20, { act: 'walk', way: [[30, -20], [14, -30], [2, -14], [20, -8]], leg: 0, size: 1.14, escape: { car: away, load: 34 } });
+    W.rocketCount = 4; W.spread = 1.7;
+    W.aims = [W.aim('primary', 'The General', W.target), W.aim('secondary', 'The generator', gen, { r: 10, then: w => { w.guns.forEach(g => g.kind !== 'flak' && (g.dead = true)); w.say('The lights go out. The interceptors are blind.'); } }), W.errand('The cake', [96, 300], 'The Morale Tent', [-84, 168], { zone: [70, 320, 80], clue: 'The General turns sixty today.', got: 'You have the birthday cake. Take it to the Morale Tent.', thanks: 'Cake delivered. The war is paused for seven seconds.', dropped: 'The cake is unharmed. It is always unharmed.' })]; thing('tent', -84, 180, 7, 7, 0, 3); thing('crate', 96, 300, 1.3, 1.6, 0, 1); W.again = { x: -20, z: 760 };
+    for (let i = 0; i < 4; i++) W.person(1, 30, -18, { act: 'follow', off: [Math.cos(i * 1.6) * 3.4, Math.sin(i * 1.6) * 3.4], close: true, rank: i });
+    for (let i = 0; i < 4; i++) W.person(1, 26 + i * 3, 566 + (i % 2) * 5, { act: 'talk', post: true });
+    W.lines = { radio: 'The whole base is awake.' }; W.cut = { a0: -.9, a1: -1.5, d0: 24, d1: 13, h: 1.4 }; flockAt(W, -30, 760, 30);
+  },
+
+  // Forty-one floors up. The shutters start to close as soon as anyone sees you.
+  highrise(W) {
+    const R = W.R, B = (...a) => W.box(...a), F = 96, H = 7.5; startAt(W, 0, 1180, 52); W.spread = .9; W.reachWin = 7;
+    for (let k = 0; k < 13; k++) for (const s of [-1, 1]) { // the avenue
+      const z = 1010 - k * 78, w = R(17, 24); B(s * (33 + w), z, w, R(26, 33), R(50, 150), { style: 'glass' }); if (k % 2) B(s * (95 + R(0, 30)), z + R(-20, 20), 24, 28, R(70, 190), { style: 'glass' }); }
+    [[-2, 930, 34, 2.4, 40, 7], [0, 790, 34, 2, 74, 6], [0, 640, 34, 2.4, 50, 8], [0, 500, 34, 2, 84, 6], [0, 380, 34, 2.4, 61, 7]].forEach(([x, z, w, d, y, h]) => B(x, z, w, d, h, { y, style: 'bridge' })); // walkways between the towers
+    B(-18, 860, 9, 9, 88, { style: 'glass' }); B(19, 710, 9, 10, 112, { style: 'glass' }); B(-19, 570, 9, 9, 104, { style: 'glass' }); B(18, 440, 9, 9, 92, { style: 'glass' }); B(-20, 300, 8, 9, 78, { style: 'glass' });
+    for (const [x, z] of [[-80, -110], [76, -120], [0, -190], [130, 40], [-135, 20]]) B(x, z, 28, 28, R(90, 210), { style: 'glass' });
+    B(0, 0, 17, 17, F, { style: 'glass' }); B(0, 0, 17, 17, 62, { y: F + H, style: 'glass' }); B(0, -12, 17, 5, H, { y: F }); B(-14, 5, 3, 12, H, { y: F }); B(14, 5, 3, 12, H, { y: F }); // the tower with one room left open
+    W.door = { x: 0, z: 17, w: 11, y: F, h: H, k: 0, time: 26 };
+    B(0, 3, 4, 1.3, 1.1, { y: F, style: 'desk' });
+    const room = [-9.8, 9.8, -5.6, 14.5, F], inn = { room }; W.target = W.person(2, 0, 0, { ...inn, act: 'speech', yaw: 3.14, size: 1.1, escape: { at: [8.6, -5], wait: 44 }, pace: 3 });
+    B(-19, 566, 4, 3, 5, { y: 104, style: 'shed' }); B(20.5, 6, 3, 3, F + 24, { style: 'lift' });
+    W.again = { x: 0, z: 1060, y: 84, yaw: 0 };
+    W.shelter = [-6, -4.5]; 
+    const partner = W.person(0, 22, 712, { room: [12, 26, 702, 718, 112], act: 'stand', yaw: 0, temper: 'cower' }); W.spread = 1.5;
+    W.aims = [W.aim('primary', 'The Broker', W.target), W.aim('secondary', 'The power house', [-19, 107, 566], { r: 8, then: w => { w.door.stuck = true; w.target.escape.blocked = true; w.guns.forEach(g => g.dead = true); w.say('The shutters stop. The lift stops.'); } }), W.aim('hidden', 'The Partner', partner, { zone: [0, 700, 110], clue: 'Watches from a rooftop.' })];
+    for (let i = 0; i < 6; i++) W.person(0, -5 + i * 2, 5.6, { ...inn, act: i % 2 ? 'talk' : 'listen', yaw: 0 }); for (const x of [-7.5, 7.5]) W.person(1, x, -2, { ...inn, act: 'stand', yaw: 3.14, temper: 'stand' });
+    for (const [x, z, h] of [[-18, 860, 88], [19, 710, 112], [-19, 570, 104], [18, 440, 92], [-20, 300, 78]]) for (let i = 0; i < 2; i++) W.person(1, x - 4 + i * 8, x === 19 ? z - 7 : z + 6, { room: [x - 7, x + 7, z - 7, z + 7, h], act: 'walk', way: x === 19 ? [[x - 6, z - 7], [x + 6, z - 7]] : [[x - 6, z + 6], [x + 6, z + 6]], leg: i, temper: i ? 'kneel' : 'stand' }); // rooftop guards
+    W.car('heli', 60, 300, 0, { home: [0, 118, 150, 46] }); W.car('heli', -60, 620, 0, { home: [0, 104, 610, 26] });
+    W.gun('sam', -60, 830, { up: 152, floor: 118, every: 5 }); W.gun('sam', 62, 520, { up: 152, floor: 118, every: 5 }); W.gun('light', 18, 440, { up: 93, face: 0, arc: .7 }); W.gun('light', -19, 570, { up: 105, face: 0, arc: .7, pace: .7 });
+    W.wander(16, -28, 28, 20, 420, { far: false }); W.traffic = [[-9, 1], [-14, 1], [9, -1], [14, -1]];
+    W.lines = { seen: 'They have seen you. The shutters are closing.', bolt: W.who + ' is calling the lift.', radio: 'Every window is watching.' }; W.cut = { a0: .3, a1: -.05, d0: 44, d1: 21, h: 1.5 }; W.range = 1500;
+  },
+
+  // Three cars, three red lights. Only one is true.
+  motorcade(W) {
+    const R = W.R; startAt(W, roadX(1350), 1350, 13); W.range = 2300; W.reachWin = 4;
+    for (let i = 0; i < 34; i++) { const z = 1220 - i * 92, s = i % 2 ? 1 : -1; W.thing('spire', roadX(z) + s * R(20, 62), z, R(5, 11), R(18, 52), 0, i); }
+    for (let i = 0; i < 5; i++) { const z = 760 - i * 560, x = roadX(z); W.thing('spire', x - 21, z, 8, 30, 0, i); W.thing('spire', x + 21, z, 8, 30, 0, i + 5); W.box(x, z, 22, 3, 5, { y: ground(x, z) + 17, style: 'bridge' }); }
+    const way = []; for (let z = 700; z > -2700; z -= 60) way.push([roadX(z), z]); const car = (model, k, o) => W.car(model, roadX(820 - k * 15), 820 - k * 15, 0, { route: way, lane: 0, go: true, v: 24, vmax: 27, panic: 37, ...o });
+    const lead = car('truck', 6, {}); W.rider(lead, 0, -1.4, 1.4, { long: 300, rate: .13 }); const a = car('car', 5, { double: true }), b = car('car', 3.6, {}), c = car('car', 2.2, { double: true }); const tail = car('truck', .6, {}); W.rider(tail, 0, -1.4, 1.4, { long: 300, rate: .13, face: 3.14 }); const tail2 = car('truck', -.7, {}); W.rider(tail2, 0, -1.4, 1.4, { long: 300, rate: .14, face: 3.14 });
+    const order = [a, b, c], pick = Math.floor(Math.random() * 3); order.forEach((q, i) => q.double = i !== pick); W.doubles = order.filter(q => q.double);
+    W.target = W.person(2, b.x, b.z, { state: 'ride', seat: order[pick], escape: { car: order[pick] } }); W.gone = q => q.z < -2450;
+    W.car('heli', 0, 500, 0, { home: [0, 40, 0, 30] }); W.script = w => { const h = w.trucks.find(q => q.model === 'heli'), t = w.target.seat; h.home = [t.x, ground(t.x, t.z) + 36, t.z - 40, 26]; };
+    for (let i = 0; i < 7; i++) { const z = 420 - i * 360, x = roadX(z) + (i % 2 ? 13 : -13); W.gun(i % 3 === 2 ? 'sam' : 'flak', x + (i % 2 ? 9 : -9), z - 12, { every: i % 3 === 2 ? 7 : .55 }); for (let k = 0; k < 4; k++) W.person(1, x + k * 1.6, z + k * 3, { act: 'talk', hold: true, temper: ['stand', 'rocket', 'kneel', 'stand'][k] }); if (i % 2) W.wander(5, x + 6, x + 20, z - 40, z - 10); }
+    W.rocketCount = 4; W.spread = 2.5; W.again = w => { const t = w.goal(), z = t[2] + 380; return { x: roadX(z), z }; };
+    W.aims = [W.aim('primary', 'The Judge', W.target), W.aim('secondary', 'The radio truck', lead, { then: w => { w.trucks.forEach(c => c.panic = 24); w.say('The cars have lost contact. They are slowing.'); } }), W.errand('Form 27', [roadX(150) + 16, 150], 'The Office of Forms', [roadX(-330) - 17, -330], { zone: [roadX(150) + 16, 150, 80], clue: 'A request for more request forms.', got: 'You have Form 27. It must reach the Office of Forms.', thanks: 'Form 27 received. It was the wrong form.', dropped: 'Form 27 is intact. A copy has been filed.' })];
+    W.lines = { seen: 'The motorcade has seen you.', radio: 'All cars are speeding up.' }; W.cut = { a0: -1.9, a1: -2.6, d0: 26, d1: 15, h: 2 };
+  },
+
+  // A train on its way to the border, and a tunnel at the end of the line.
+  train(W) {
+    const R = W.R; startAt(W, 26, 1500, 14); W.range = 2600;
+    for (let i = 0; i < 46; i++) { const z = 1360 - i * 85, s = i % 2 ? 1 : -1; W.thing('spire', s * R(24, 74), z, R(5, 12), R(16, 56), 0, i); }
+    for (let i = 0; i < 26; i++) { const z = 1300 - i * 150; for (const s of [-1, 1]) W.box(s * 6.4, z, .5, .5, 11, { style: 'post' }); W.box(0, z, 7, .6, 1, { y: ground(0, z) + 10.4, style: 'post' }); } // gantries over the line
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) W.box(s * 1.1, 1300 - i * 440, .12, 220, .25, { style: 'rail' });
+    W.thing('mesa', 0, -2650, 330, 210, 0, 3); W.thing('mesa', -420, -1200, 200, 160, 0, 1); W.thing('mesa', 460, -300, 220, 190, 0, 2); W.thing('mesa', 420, -1900, 200, 150, 0, 5);
+    const cars = []; for (let i = 0; i < 9; i++) cars.push(W.car('train', 0, 880 - i * 20.6, 0, { go: true, v: 31, vmax: 31, engine: i === 8, tank: i === 6, fuel: i === 6 }));
+    const seat = cars[5]; W.target = W.person(2, 0, 0, { state: 'ride', seat, escape: { car: seat } }); W.gone = c => c.z < -2290;
+    cars.forEach((c, i) => { if (i < 7) for (let k = 0; k < (i % 2 ? 2 : 1); k++) W.rider(c, 0, -5 + k * 9, 4.2, { long: 230, rate: .16, wild: 1.3, face: 3.14 * k, temper: 'stand' }); });
+    W.car('heli', 60, 700, 0, { home: [0, 40, 0, 30] }); W.script = w => { const h = w.trucks.find(q => q.model === 'heli'); h.home = [0, 34 + ground(0, seat.z), seat.z + 10, 48]; };
+    for (let i = 0; i < 7; i++) { const z = 560 - i * 420, s = i % 2 ? 1 : -1; W.gun(i % 2 ? 'sam' : 'flak', s * 22, z, { every: i % 2 ? 7 : .5 }); for (let k = 0; k < 3; k++) W.person(1, s * (16 + k * 2), z + 8, { act: 'talk', hold: true, temper: ['stand', 'rocket', 'kneel'][k] }); }
+    const stow = W.rider(cars[7], 0, 3, 4.2, { kind: 0, temper: 'cower' }); W.rocketCount = 4; W.flakErr = 30; W.spread = 2.5; W.again = w => ({ x: 20, z: Math.max(...w.trucks.filter(c => c.model === 'train').map(c => c.z)) + 330 });
+    W.aims = [W.aim('primary', 'The Witness', W.target), W.aim('secondary', 'The signal car', cars[2], { then: w => w.say('The train can no longer call ahead.') }), W.aim('hidden', 'The Editor', stow, { zone: [0, 740, 120], clue: 'Rides on the roof, near the engine.', moves: true })];
+    W.lines = { seen: 'The guards on the roof have seen you.', radio: 'The whole train is armed.' }; W.cut = { a0: -1.2, a1: -1.75, d0: 34, d1: 19, h: 1.5 }; W.hitLow = 1.1;
+  },
+
+  // Two on the stage, one in the crowd, three rockets.
+  summit(W) {
+    const R = W.R, B = (...a) => W.box(...a), P = (x, z, r = 1.3, h = 15) => W.thing('pillar', x, z, r, h); startAt(W, 0, 1450, 14);
+    MESAS.forEach(([x, z, r, h], i) => W.thing('mesa', x * 1.15, z - 120, r, h, 0, i)); for (let i = 0; i < 22; i++) { const z = 1290 - i * 44, x = (i % 2 ? 1 : -1) * R(26, 120); W.thing('spire', x, z, R(5, 11), R(20, 52), 0, i); }
+    B(0, -52, 62, 13, 24, { style: 'palace' }); B(0, -52, 16, 16, 36, { style: 'palace' }); B(-72, 0, 11, 48, 15, { style: 'palace' }); B(72, 0, 11, 48, 15, { style: 'palace' }); // the palace round the court
+    for (let i = -5; i <= 5; i++) P(i * 7, -28); B(0, -33, 39, 6.5, 2.4, { y: ground(0, -33) + 15, style: 'slab' }); for (const s of [-1, 1]) { B(s * 40, 52, 20, 1.6, 7, { style: 'wall' }); P(s * 19, 52, 1.8, 13); for (let i = 0; i < 5; i++) P(s * 56, -24 + i * 14, 1, 11); }
+    B(0, 52, 21, 2, 3, { y: ground(0, 52) + 13, style: 'slab' });
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 9; i++) W.person(0, (i - 4) * 4.2 + R(-.8, .8), -4 + r * 5 + R(-.6, .6), { act: 'listen', yaw: R(-.12, .12) });
+    const s = [[-6, -46], [6, 46]].map(([x, to]) => W.person(2, x, -22, { act: 'speech', yaw: 3.14, size: 1.1, escape: { at: [to, -35], wait: 110 }, pace: 4.6 })), ghost = W.people.filter(p => p.act === 'listen')[31]; ghost.temper = 'run';
+    W.target = s[0]; W.spread = 2.4; W.aims = [W.aim('primary', 'The Chairman', s[0]), W.aim('secondary', 'The Treasurer', s[1]), W.aim('hidden', 'The Secretary', ghost, { zone: [0, 8, 46], clue: 'Sits among the guests.' })]; W.again = { x: 0, z: 640 }; W.boxes.filter(b => b.style === 'slab').forEach(b => { b.props = W.things.filter(o => o.kind === 'pillar' && Math.abs(o.z - b.z) < 6 && Math.abs(o.x - b.x) < b.w + 1); b.need = Math.min(3, b.props.length); });
+    for (let i = 0; i < 4; i++) W.person(1, 0, -20, { act: 'follow', off: [(i - 1.5) * 2.6, 3], close: true, rank: i }); W.patrol(12, 0, 0, 96, 92); W.wander(8, -50, 50, 36, 48, { kind: 1 });
+    for (const x of [-72, 72]) { W.gun('flak', x, -20, { up: 15.4, floor: 14 }); W.gun('sam', x, 26, { up: 15.4, floor: 14, every: 6.5 }); W.gun('light', x, 44, { up: 15.4, arc: .9, pace: x > 0 ? .45 : .6 }); } W.gun('sam', 0, -52, { up: 36.4, floor: 14 }); W.gun('light', 0, 640, { arc: 1.3, pace: .7 }); W.gun('flak', 40, 330);
+    technical(W, -34, 74, 0); technical(W, 34, 74, 0); technical(W, 0, 96, 0); W.car('heli', 0, 100, 0, { home: [0, 46, 60, 60] }); for (let i = 0; i < 4; i++) W.person(1, 6 + i * 3, 646, { act: 'talk', post: true });
+    W.samMax = 2; W.lines = { seen: 'They have seen you.', bolt: 'They are running.', radio: 'The speech has stopped.' }; W.cut = { a0: .55, a1: .1, d0: 34, d1: 19, h: 2 }; flockAt(W, 0, 180, 40);
+  },
+
+  // The mountain. Blind it, break the great door, then go in.
+  bunker(W) {
+    const R = W.R, B = (...a) => W.box(...a); startAt(W, roadX(1650), 1650, 13); const X = roadX(0), G = ground(X, 0); W.again = { x: roadX(640), z: 640 };
+    for (let i = 0; i < 38; i++) { const z = 1530 - i * 39, s = i % 2 ? 1 : -1; W.thing('spire', roadX(z) + s * R(15, 58), z, R(5, 12), R(20, 60), 0, i); }
+    for (const z of [1240, 860, 430]) { const x = roadX(z); W.thing('spire', x - 20, z, 8, 28, 0, z); W.thing('spire', x + 20, z, 8, 28, 0, z + 1); B(x, z, 21, 3, 6, { y: ground(x, z) + 13, style: 'bridge' }); }
+    W.thing('mesa', X, -402, 330, 230, 0, 4); W.thing('mesa', X - 330, -120, 220, 170, 0, 1); W.thing('mesa', X + 340, -100, 230, 190, 0, 2);
+    B(X - 28, -8, 17, 14, 30, { y: G - 2, style: 'wall' }); B(X + 28, -8, 17, 14, 30, { y: G - 2, style: 'wall' }); B(X, -8, 11.5, 14, 17, { y: G + 11, style: 'wall' }); B(X, -21, 11, 1, 13, { y: G - 1 });
+    W.door = { x: X, z: 6.5, w: 11, y: G, h: 11, k: 1 }; B(X - 62, 34, 7, 6, 8, { style: 'office' }); for (const [a, b] of [[-52, 46], [-46, 40], [30, 50]]) W.thing('fuel', X + a, b, 2, 4);
+    W.box(roadX(330) - 44, 330, 6, 5, 6, { style: 'office' }); W.spread = 2.2;
+    W.aims = [W.aim('primary', 'The great door', [X, G + 5.5, 6.5], { r: 8, then: w => { w.door.broken ||= { x: X, y: G + 5, z: 8, t: 0 }; w.say('The door is open.'); } }), W.aim('secondary', 'The generator', [X - 62, ground(X - 62, 34) + 5, 38], { r: 9, then: w => { w.guns.forEach(g => g.kind !== 'flak' && (g.dead = true)); w.say('The interceptors are blind.'); } }), W.errand('Left boots', [roadX(900) + 34, 900], 'Quartermaster', [roadX(330) - 30, 330], { zone: [roadX(900) + 34, 900, 80], clue: 'Four hundred boots. All of them left.', got: 'You have four hundred left boots. The Quartermaster is waiting.', thanks: 'Boots delivered. The right ones are due next spring.', dropped: 'All four hundred boots have been recovered.' })];
+    for (const s of [-1, 1]) { W.gun('sam', X + s * 28, -4, { up: G + 28.4, floor: 9, every: 6 }); W.gun('flak', X + s * 20, 44); W.gun('light', X + s * 36, 0, { up: G + 28.4, arc: .7, pace: s > 0 ? .5 : .7 }); technical(W, X + s * 13, 36, 0); technical(W, X + s * 24, 70, 0); }
+    [[1060, 'flak'], [900, 'light'], [700, 'sam'], [560, 'flak'], [330, 'light'], [260, 'flak'], [210, 'sam']].forEach(([z, k], i) => { const x = roadX(z) + (i % 2 ? 17 : -17); W.gun(k, x, z, { arc: 1.3 }); for (let j = 0; j < 3; j++) W.person(1, x + j * 2, z + 6, { act: 'talk', hold: true, temper: ['stand', 'rocket', 'kneel'][j] }); });
+    W.wander(16, X - 26, X + 26, 14, 80, { kind: 1 }); W.wander(12, X - 20, X + 20, 12, 60); W.car('heli', X, 200, 0, { home: [X, G + 40, 150, 50] }); W.car('heli', X, 700, 0, { home: [roadX(720), G + 42, 720, 40] });
+    W.fire = [X + 8, 24]; W.flakErr = 32; W.rocketCount = 4; W.samMax = 2; W.lines = { seen: 'The mountain has seen you.', radio: 'Everyone is firing.' }; W.cut = { a0: .42, a1: .05, d0: 62, d1: 34, h: 9 };
+  },
+};

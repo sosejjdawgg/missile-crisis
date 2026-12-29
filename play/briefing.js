@@ -1,0 +1,53 @@
+// The briefing map: a small model of the mission built from the same data the level is flown in.
+// Everything on it is a dot. Heights and positions are real, squeezed to fit.
+const MAP_VS = `#version 300 es
+precision highp float; layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform mat4 uVP; uniform float uPx,uT,uIn; out float vL; out float vR;
+void main(){ gl_Position=uVP*vec4(a.xyz,1.); float show=smoothstep(0.,.18,uIn*1.25-b.y); vL=a.w*show*(b.x>1.5?.72+.28*sin(uT*4.+a.y*9.):1.); vR=b.x>.5?1.:0.; if(b.x<-.5){ vL*=.35+1.1*pow(max(0.,1.-fract(uT*.32-b.y)*3.),2.); } gl_PointSize=uPx*(1.1+2.1*min(1.4,vL))*2.2/gl_Position.w; if(vL<.03) gl_Position=vec4(2.,2.,2.,1.); }`;
+const MAP_FS = `#version 300 es
+precision highp float; in float vL; in float vR; uniform vec3 uC[4]; out vec4 o;
+void main(){ float d=length(gl_PointCoord-.5)*2.; float k=1.-smoothstep(.72,1.,d); if(k<.02) discard; vec3 c=mix(uC[1],uC[2],smoothstep(.05,.5,vL)); c=mix(c,uC[3],smoothstep(.5,1.1,vL)); c=mix(c,mix(vec3(.5,.02,.02),vec3(1.,.28,.22),smoothstep(.2,1.2,vL)),vR); o=vec4(c*k*min(1.,vL*1.7+.15),k); }`;
+
+class Briefing {
+  constructor(R) { this.R = R; this.p = R.prog(MAP_VS, MAP_FS); this.marks = []; }
+  build(L) { // L is a World or a cave Level
+    if (this.vao) { this.R.gl.deleteVertexArray(this.vao.v); this.R.gl.deleteBuffer(this.vao.b); } const pts = []; this.marks = [];
+    const add = (x, y, z, l, kind = 0, order = 0) => pts.push(x, y, z, l, kind, order); if (L.aims) this.land(L, add); else this.cave(L, add);
+    this.vao = this.R.vao(new Float32Array(pts), [4, 2]); this.t = 0; this.wide = !L.aims;
+  }
+  land(D, add) {
+    const zs = [D.home.z, ...D.aims.map(a => D.spot(a)[2]), ...D.aims.filter(a => a.errand).map(a => a.to[2])], z0 = Math.min(...zs) - 190, z1 = Math.max(...zs) + 60, S = 2.5 / (z1 - z0), zc = (z0 + z1) / 2, hw = Math.min(420, (z1 - z0) * .26), up = 1.5, far = z => (z1 - z) / (z1 - z0) * .8;
+    const xc = z => LAND[3] >= 0 ? roadX(z) * .5 : 0, X = (x, z) => (x - xc(z)) * S * 1.15, Y = y => y * S * up, Z = z => (z - zc) * S, r = rngFrom(D.n * 77 + 5);
+    const step = (z1 - z0) / 128; for (let z = z0; z < z1; z += step) for (let x = -hw; x < hw; x += step) { // the ground, lit from the same low light as the level
+      const gx = x + (r() - .5) * step + xc(z), gz = z + (r() - .5) * step, h = ground(gx, gz), e = step, nx = h - ground(gx + e, gz), nz = h - ground(gx, gz + e), l = Math.max(0, (nx * SUN[0] + e * SUN[1] + nz * SUN[2]) / Math.hypot(nx, e, nz)), edge = 1 - smooth(hw * .72, hw, Math.abs(x)); if (r() < edge) add(X(gx, gz), Y(h), Z(gz), (LAND[0] ? .02 + Math.pow(l, 1.5) * 1.15 : .13) * edge, 0, far(gz)); }
+    const inside = (x, z) => Math.abs(x - xc(z)) < hw * 1.05 && z > z0 && z < z1;
+    for (const b of D.boxes) if (inside(b.x, b.z) && b.style !== 'rail') { const tall = b.h * S > .02, n = Math.min(520, 26 + (b.w + b.d) * b.h * (LAND[0] ? .5 : .055)); for (let i = 0; i < n; i++) { const f = i % 5, u = r() * 2 - 1, v = r(), x = f === 0 ? b.x + u * b.w : f < 3 ? b.x + (f === 1 ? b.w : -b.w) : b.x + u * b.w, z = f === 0 ? b.z + (v * 2 - 1) * b.d : f < 3 ? b.z + u * b.d : b.z + (f === 3 ? b.d : -b.d), y = b.y + (f === 0 ? b.h : v * b.h), l = f === 0 ? .75 : f === 2 ? .62 : f === 3 ? .3 : .1; add(X(x, z), Y(y), Z(z), l * (tall ? 1 : .9), 0, far(z)); } }
+    for (const o of D.things) if (inside(o.x, o.z) && o.h > 6) { const n = Math.min(620, 20 + o.r * o.h * .12); for (let i = 0; i < n; i++) { const a = r() * 6.283, v = r(), w = o.r * (1 - v * (o.kind === 'mesa' ? .42 : .7)), l = Math.max(0, Math.cos(a) * SUN[0] * 1.03 + Math.sin(a) * SUN[2] * 1.03); const x = o.x + Math.cos(a) * w, z = o.z + Math.sin(a) * w; add(X(x, z), Y(o.y + v * o.h), Z(z), .04 + l * .85, 0, far(z)); } }
+    for (const c of D.trucks) for (let i = 0; i < 12; i++) add(X(c.x + (r() - .5) * 5, c.z), Y(c.y + 3), Z(c.z + (r() - .5) * 10), .8, 0, far(c.z));
+    for (const g of D.guns) if (g.kind !== 'light' && inside(g.x, g.z)) { const w = g.kind === 'sam' ? 62 : 38, n = g.kind === 'sam' ? 90 : 56; for (let i = 0; i < n; i++) { const a = i / n * 6.283; if (inside(g.x + Math.cos(a) * w, g.z + Math.sin(a) * w)) add(X(g.x + Math.cos(a) * w, g.z), Y(g.y + 4), Z(g.z + Math.sin(a) * w), .34, 0, far(g.z)); } for (let i = 0; i < 8; i++) add(X(g.x + (r() - .5) * 6, g.z), Y(g.y + 4 + r() * 6), Z(g.z), 1, 0, far(g.z)); }
+    for (const q of D.boosts) if (inside(q.x, q.z)) { const c = [X(q.x, q.z), Y(q.y + 5), Z(q.z)]; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; add(c[0] + Math.cos(a) * .012, c[1] + Math.sin(a) * .012, c[2], .95, 0, far(q.z)); } }
+    const at = (p, up2 = 0) => [X(p[0], p[2]), Y(p[1] + up2), Z(p[2])], seen = D.aims.filter(a => a.role !== 'hidden').map(a => D.spot(a)).sort((a, b) => b[2] - a[2]), way = [[D.home.x, D.home.y + 12, D.home.z], ...seen.map(p => [p[0], p[1] + 16, p[2]])]; let n = 0;
+    for (let k = 1; k < way.length; k++) { const a = way[k - 1], b = way[k], d = Math.hypot(b[0] - a[0], b[2] - a[2]), m = Math.max(4, Math.round(d / 13)); for (let i = 0; i < m; i++) { const q = i / m, z = a[2] + (b[2] - a[2]) * q, x = a[0] + (b[0] - a[0]) * q + (LAND[3] > 0 ? roadX(z) - roadX(a[2]) - (roadX(b[2]) - roadX(a[2])) * q : 0); n++; add(X(x, z), Y(Math.max(a[1] + (b[1] - a[1]) * q, ground(x, z) + 14)), Z(z), 1, -1, q * .5 + (k - 1) * .5); } }
+    const post = (p, kind, l) => { const q = at(p); for (let i = 0; i < 70; i++) { const a = i * 2.399, u = 1 - i / 35, w = Math.sqrt(Math.max(0, 1 - u * u)) * .022; add(q[0] + Math.cos(a) * w, q[1] + u * .022, q[2] + Math.sin(a) * w, l, kind, .9); } for (let i = 0; i < 26; i++) add(q[0], q[1] + .02 + i * .0062, q[2], l * (1 - i / 34), kind, .9); return [q[0], q[1] + .2, q[2]]; };
+    this.marks.push({ at: at([D.home.x, D.home.y + 6, D.home.z]), text: 'You', kind: 'you' });
+    for (const a of D.aims) if (a.role !== 'hidden') { this.marks.push({ at: post(D.spot(a), 2, 1.1), text: a.role === 'primary' ? '1' : '2', kind: a.role }); for (const d of a.role === 'primary' ? D.doubles || [] : []) this.marks.push({ at: post(D.place(d), 2, 1.1), text: '1', kind: 'primary' }); }
+      else { const [x, z, w0] = a.zone, w = Math.max(55, Math.min(110, w0)); let top = 0; for (let k = 0; k < 3; k++) for (let i = 0; i < 100; i++) { const b = i / 100 * 6.283, px = x + Math.cos(b) * w * (1 - k * .06), pz = z + Math.sin(b) * w * (1 - k * .06), y = Math.max(ground(px, pz), LAND[0] ? 0 : 118) + 5; top = Math.max(top, y); add(X(px, pz), Y(y), Z(pz), k ? .3 : .85, 0, .85); } this.marks.push({ at: at([x, top + 34, z]), text: '?', kind: 'hidden' }); }
+  }
+  cave(L, add) { // the passage seen from outside, with its walls as thin as breath
+    const S = 2.3 / L.len, fat = Math.min(9, Math.max(3, L.len / 42)) * S, r = rngFrom(L.n * 13), at = (s, x = 0, y = 0) => { const c = L.mid(s); return [(c[0] * 1.7 + x) * fat, (c[1] * 1.7 + y) * fat, (L.len / 2 - s) * S]; }, far = s => Math.max(0, s / L.len) * .8;
+    for (let i = 0; i < 9500; i++) { const s = (i / 9500) * L.len, a = Math.floor(r() * 32) / 32 * 6.283, w = L.wall(s, a) * (L.duct || L.jungle ? 1 : .96 + r() * .08), p = at(s, Math.cos(a) * w, Math.sin(a) * w), rib = s % (L.duct ? 9.6 : 5.6) < 1.1 ? .5 : 0, l = Math.max(0, Math.cos(a) * -.7 + Math.sin(a) * .7); add(...p, .06 + l * .42 + rib * (.25 + l), 0, far(s)); }
+    for (const o of L.obs) for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, w = o.kind === 'gate' ? o.h : L.r * r(); add(...at(o.s, (o.hx || 0) + Math.cos(a) * w, (o.hy || 0) + Math.sin(a) * w), .75, 0, far(o.s)); }
+    for (let i = 0; i < 130; i++) add(...at(i / 130 * L.len), 1, -1, i / 130);
+    const orb = (p, w, kind) => { for (let i = 0; i < 90; i++) { const a = i * 2.399, u = 1 - i / 45, q = Math.sqrt(Math.max(0, 1 - u * u)) * w; add(p[0] + Math.cos(a) * q, p[1] + u * w, p[2] + Math.sin(a) * q, 1.1, kind, .9); } };
+    for (const q of L.boosts) { const c = L.mid(q.s), p = at(q.s, q.x - c[0], q.y - c[1]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; add(p[0] + Math.cos(a) * .022, p[1] + Math.sin(a) * .022, p[2], 1.1, 0, far(q.s)); } }
+    const end = at(L.len); orb(end, .035, L.red ? 2 : 0); this.marks.push({ at: [end[0], end[1] + .13, end[2]], text: '1', kind: L.red ? 'primary' : 'you' }, { at: at(0), text: 'You', kind: 'you' });
+    L.nodes.forEach(q => { const c = L.mid(q.s), p = at(q.s, q.x - c[0], q.y - c[1]); if (q.hidden) { this.marks.push({ at: [p[0], p[1] + .16, p[2]], text: '?', kind: 'hidden' }); return; } orb(p, .02, 2); this.marks.push({ at: [p[0], p[1] + .13, p[2]], text: '2', kind: 'secondary' }); });
+  }
+  draw(dt, W, H, dpr, pal, box, calm) { // box: the part of the page the map may fill, in CSS pixels
+    const gl = this.R.gl, asp = W / H; this.t += dt; const land = box.w > box.h * 1.25, sway = calm ? .25 : Math.sin(this.t * .22) * .42, yaw = (land ? 1.2 : .18) + sway, el = this.wide ? .5 : .82, d = 4.2, ce = Math.cos(el), se = Math.sin(el), F = [-Math.sin(yaw) * ce, -se, -Math.cos(yaw) * ce], S = V.norm(V.cross(F, [0, 1, 0])), U = V.cross(S, F), e = F.map(v => -v * d);
+    const half = 1.42, k = Math.min(box.h / H / (.86 * (this.wide ? .8 : 1) * (land ? .66 : 1)), box.w / W * asp / (land ? 1.12 : this.wide ? .6 : .62)) * d / half * 1.05, cx = (box.x + box.w / 2) / W * 2 - 1, cy = 1 - (box.y + box.h / 2) / H * 2, zn = 1, zf = 9;
+    const P = new Float32Array([k / asp, 0, 0, 0, 0, k, 0, 0, -cx, -cy, (zf + zn) / (zn - zf), -1, 0, 0, 2 * zf * zn / (zn - zf), 0]), M = mul(P, new Float32Array([S[0], U[0], -F[0], 0, S[1], U[1], -F[1], 0, S[2], U[2], -F[2], 0, -V.dot(S, e), -V.dot(U, e), V.dot(F, e), 1]));
+    this.R.post.begin(); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.clearColor(pal[0], pal[1], pal[2], 1); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const p = this.p; gl.useProgram(p.p); const u = p.u; gl.uniformMatrix4fv(u.uVP, false, M); gl.uniform1f(u.uPx, dpr * Math.min(1.5, Math.max(.95, box.h / 330))); gl.uniform1f(u.uT, this.t); gl.uniform1f(u.uIn, calm ? 2 : Math.min(2, this.t * .75)); gl.uniform3fv(u.uC, pal); gl.bindVertexArray(this.vao.v); gl.drawArrays(gl.POINTS, 0, this.vao.n); gl.bindVertexArray(null); this.R.post.end({ pal, cold: pal[11] > .95, t: this.t, dpr }); gl.enable(gl.DEPTH_TEST);
+    return this.marks.map(m => { const [x, y, z] = m.at, w = M[3] * x + M[7] * y + M[11] * z + M[15]; return [((M[0] * x + M[4] * y + M[8] * z + M[12]) / w + 1) / 2 * W, (1 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w) / 2 * H]; });
+  }
+}

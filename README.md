@@ -1,0 +1,20 @@
+# Missile Crisis
+
+A 3D missile guiding game drawn entirely in dots of light. Ten missions, a bonus level with a jaguar in it, then endless caves.
+
+**Play it: https://sosejjdawgg.github.io/missile-crisis/**
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| `index.html`, `site.css`, `*.js`, `img/` | The website. The cave, the jaguar and the music on it run on the game's own code. |
+| `play/` | The game. |
+
+There is no build step. Serve the folder with any static server, such as `python3 -m http.server`, and open it. The game needs WebGL 2.
+
+## Controls
+
+- **Steer:** drag anywhere, or use the arrows or W A S D
+- **Focus:** hold the button, or Space
+- **Boost:** tap the button, or Shift
