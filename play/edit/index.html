@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Map editor</title>
+<style>html{background:#0B0908;color:#FFE8B3;font:16px system-ui}</style></head><body><p id="m">Opening the map editor</p>
+<script>
+// Opens the real game page from the folder above and adds the editor to it, so the editor always runs the newest game.
+// To remove the editor, delete this folder. Finished maps live in maps.js and need only maps.js and mapkit.js.
+(async () => {
+  try {
+    const r = await fetch('../index.html', { cache: 'no-store' }); if (!r.ok) throw 0; let s = await r.text(); const v = '?e=' + Date.now(), tag = u => '<script src="' + u + v + '"><\/script>';
+    s = s.replace(/<head[^>]*>/i, m => m + '<base href="' + new URL('../', location.href) + '"><meta name="robots" content="noindex">' + tag('edit/before.js')); if (!/<head/i.test(s)) s = s.replace(/<meta charset[^>]*>/i, m => m + '<base href="' + new URL('../', location.href) + '">' + tag('edit/before.js'));
+    const kit = /mapkit\.js/.test(s) ? '' : tag('maps.js') + tag('mapkit.js');
+    s = s.replace(/<script src="game\.js[^>]*><\/script>/, m => kit + tag('edit/ready.js') + m + tag('edit/editor.js')); if (!s.includes('edit/editor.js')) throw 0;
+    document.open(); document.write(s); document.close();
+  } catch (e) { document.getElementById('m').textContent = 'The editor could not load the game. Check the connection and reload.'; }
+})();
+</script></body></html>
