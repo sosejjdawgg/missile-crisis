@@ -19,7 +19,12 @@ const LOW = 14;      // metres above the land around it: at or below this the mi
 const FORGET = 4;    // seconds out of everyone's sight before they lose you
 const AFTER = 3.3;  // seconds to watch what a rocket did before the next one flies
 const SMOKE = 960; // billows of smoke in the air at once
+// An interceptor: two solid hits kill, one leaves you in pieces. It steers hard until it commits, so the way out is a late, hard
+// break (better with a boost), the ground, or something solid in between. One that misses swings round and comes again.
+const SAM = { v: 112, turn: 1.9, commit: 74, late: .12, hit: 10, graze: 5, near: 6.5 };
+const SAFE = 2.5;  // seconds after a relaunch in which nothing can hurt the missile. It blinks for as long.
 const HULL = 14;  // how much the missile can take: a bullet costs 1, flak 2, a rocket 4, an interceptor 5
+const FLESH = [.09, .035, .06, .034, .034, .028, .028, .048, .048, .036, .036, .026, .026]; // how thick each bone in people.js is, for a body of height 1
 const CARS = { truck: { w: 1, l: 2.3, h: 2.1 }, car: { w: 1, l: 2.4, h: 1.5 }, train: { w: 1.7, l: 9.6, h: 4.2 }, heli: { w: 1.2, l: 3.4, h: 2.4 } };
 
 class World {
@@ -135,7 +140,7 @@ class World {
       this.t += dt; const mag = Math.max(1, Math.hypot(input.x, input.y)); this.steer(m, input.x / mag, input.y / mag, dt); this.vx = m.sx; this.vy = m.sy;
       if (this.hull < 6) { m.yaw += Math.sin(this.t * 9) * .035 * (6 - this.hull) * dt; if (r() < dt * (7 - this.hull) * 7) this.sparks(m.x, m.y, m.z, 1, 9, 5); } // a battered missile shudders and sheds sparks
       if (this.door && this.seen && !this.door.stuck && this.door.time) this.door.k = Math.min(1, this.door.k + dt / this.door.time);
-      this.seek(); this.collide();
+      this.seek(); this.shield(dt); this.collide();
     }
     if (this.blast) this.blast.t += dt; for (const b of this.fireballs) b.t += dt; for (const h of this.holes) { h.t += dt; if (h.r > 5 && h.t < 26 && r() < dt * 26 * (1 - h.t / 28)) { const a = r() * 6.28, w = h.r * .5 * r(); this.puff(h.x + Math.cos(a) * w, ground(h.x, h.z) > h.y - h.r ? ground(h.x, h.z) : h.y, h.z + Math.sin(a) * w, 1 + r(), 5 + r() * 4, r() - .5, 2.5 + r() * 2.5, .9, 1.9, r() < .12 ? 1 : 0); } } this.collapse(dt);
     this.truce = Math.max(0, (this.truce || 0) - dt); for (const a of this.aims) if (a.fell) { a.fell.t += dt; a.fell.y = Math.max(ground(a.fell.x, a.fell.z) + .7, a.fell.y - (a.fell.t < .5 ? 2 : 3.2) * dt); }
@@ -147,13 +152,13 @@ class World {
     this.puffs = this.puffs.filter(p => p.life > 0); this.shake *= Math.exp(-dt * 6);
     if (this.script && this.intro <= 0 && !this.end) this.script(this, dt);
   }
-  solid(x, y, z) { // what standing thing is at this point, if any
+  solid(x, y, z) { // roughly what stands at this point: used to plan, place and find a way. What the missile really hits is decided in strike().
     if (y < ground(x, z) + .35) return 'sand';
     for (const o of this.things) {
       if (o.tip || o.broken) continue;
       if (o.kind === 'mesa' || o.kind === 'spire') { const d = Math.hypot(o.x - x, o.z - z), k = (y - o.y) / o.h; if (k < 1 && d < o.r * (1.02 - .42 * Math.max(0, k)) + .3 && !this.holed(x, y, z)) return 'rock'; }
       else if (o.kind === 'pillar') { if (Math.hypot(o.x - x, o.z - z) < o.r + .3 && y < o.y + o.h) return 'wall'; }
-      else if (Math.hypot(o.x - x, o.z - z) < o.r * .75 && y < o.y + o.h * .8 && (o.kind !== 'tower' || y > o.y + 9)) return o.kind === 'crate' ? 'sand' : o.kind;
+      else if (Math.hypot(o.x - x, o.z - z) < o.r * (o.kind === 'tower' || o.kind === 'mast' ? 1 : .75) && y < o.y + o.h && (o.kind !== 'mast' || y < o.y + 8 || Math.hypot(o.x - x, o.z - z) < 1.4)) return o.kind === 'crate' ? 'sand' : o.kind;
     }
     const b = this.inBox(x, y, z, .3); if (b) return b.name || 'wall';
     const D = this.door; if (D && !D.broken && !this.holed(x, y, z) && Math.abs(x - D.x) < D.w && Math.abs(z - D.z) < 1 && y < D.y + D.h && y > D.y + D.h * (1 - D.k) - .3) return 'door';
@@ -161,14 +166,37 @@ class World {
     return null;
   }
   touches(c, x, y, z, e) { const [hx, hz] = heading(c.yaw), dx = x - c.x, dz = z - c.z; return Math.abs(dx * hx + dz * hz) < c.l + e && Math.abs(dx * -hz + dz * hx) < c.w + e && y > c.y - e && y < c.y + c.h + e; }
+  // What the missile touches right now, tested along its whole length against the very shapes that are drawn.
+  strike() {
+    const m = this.m, [hx, hz] = heading(m.yaw), c = Math.cos(m.pitch), d = Math.sin(m.pitch), n = 6, P = this.spine ||= new Float32Array(18), Q = this.spineL ||= new Float32Array(18); this.struck = null;
+    for (let i = 0; i < n; i++) { const k = -.65 + i * .36; P[i * 3] = m.x + hx * c * k; P[i * 3 + 1] = m.y + d * k; P[i * 3 + 2] = m.z + hz * c * k; }
+    if (m.y < ground(m.x, m.z) + .35) return 'sand';
+    const on = (mesh, x, y, z, k, yaw, pit = 0) => { const h = bake(mesh); if (Math.hypot(m.x - x, m.z - z) > h.far * k + 2 || (!pit && (m.y - y > h.hi * k + 2 || m.y - y < h.lo * k - 2))) return false; const i = strikes(mesh, local(P, n, x, y, z, k, axes(yaw, pit), Q), n, REACH / k); return i >= 0 && !(this.holes.length && this.holed(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); };
+    for (const o of this.things) if (!o.tip && !o.broken && on(thingMesh(o), o.x, o.y, o.z, 1, o.kind === 'mesa' ? 0 : o.yaw)) { this.struck = o; return o.kind === 'mesa' || o.kind === 'spire' ? 'rock' : o.kind; }
+    const A = this.arch; if (A && !A.broken && on(archMesh(A), 0, 0, A.a[2], 1, 0)) return 'rock';
+    for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], b = this.inBox(x, y, z, REACH); if (b) return b.name || 'wall'; const D = this.door; if (D && !D.broken && Math.abs(x - D.x) < D.w && Math.abs(z - D.z) < .45 && y < D.y + D.h && y > D.y + D.h * (1 - D.k) - REACH && !this.holed(x, y, z)) return 'door'; }
+    for (const g of this.guns) if (Math.abs(g.x - m.x) < 11 && Math.abs(g.z - m.z) < 11) { const k = (g.kick || 0) * 1.7; if (on(modelMesh('base'), g.x, g.y, g.z, 1.5, 0) || on(modelMesh(g.kind), g.x - Math.sin(g.yaw) * k, g.y, g.z + Math.cos(g.yaw) * k, g.kind === 'light' ? 1.2 : 1.65, g.yaw, g.pitch || .001)) return 'gun'; }
+    for (const c of this.trucks) if (Math.abs(c.x - m.x) < 13 && Math.abs(c.z - m.z) < 13 && !(c.fling && c.fling.h > 0)) {
+      const blades = c.model === 'heli' && !c.wreck && Math.abs(m.y - c.y - 2.9) < .4 && Math.hypot(m.x - c.x, m.z - c.z) < 5.6;
+      if (blades || on(modelMesh(c.tank ? 'tank' : c.model), c.x, c.y, c.z, 1, c.yaw, c.pitch || .001)) return this.todo().some(a => a.car === c || (a.who?.state === 'ride' && a.who.seat === c)) ? 'target' : c.double ? 'double' : c.model === 'heli' ? 'heli' : c.model === 'train' ? 'train' : 'truck'; }
+    for (const p of this.people) if (p.state !== 'ride' && p.state !== 'gone' && Math.abs(p.x - m.x) < 4 && Math.abs(p.z - m.z) < 4 && this.limbs(p, P, n)) return this.todo().some(a => a.who === p) ? 'target' : 'other';
+    return null;
+  }
+  // A person is made of rods: trunk, head, arms, thighs, shins and feet, wherever they are at this moment.
+  limbs(p, P, n) {
+    const S = TALL * p.size, g = p.rig, near = (a, b, r) => { for (let i = 0; i < n * 3; i += 3) if (offRod(P[i], P[i + 1], P[i + 2], ...a, ...b) < r + REACH) return true; return false; };
+    if (g && g.age) { const J = g.J, x = p.x - g.ox, y = p.y - g.oy, z = p.z - g.oz, k = g.rag > 0 ? 0 : 1, at = i => [J[i * 3] + x * k, J[i * 3 + 1] + y * k, J[i * 3 + 2] + z * k]; for (let i = 0; i < BONES.length; i++) if (near(at(BONES[i][0]), at(BONES[i][1]), S * FLESH[i])) return true; return false; }
+    const [hx, hz] = heading(p.yaw), at = (s, y, f) => [p.x + (hx * f - hz * s) * S, p.y + y * S, p.z + (hz * f + hx * s) * S];
+    if (p.kind === 3) { if (near(at(0, .6, -.42), at(0, .62, .4), S * .15) || near(at(0, .62, -.16), at(0, .92, -.02), S * .1) || near(at(0, .6, .36), at(0, .72, .66), S * .07) || near(at(0, .7, .62), at(0, 1.02, .7), S * .055) || near(at(0, 1.03, .66), at(0, .98, .9), S * .045)) return true; for (const s of [-.09, .09]) for (const f of [-.34, .32]) if (near(at(s, .52, f), at(s, 0, f), S * .042)) return true; return false; }
+    if (p.fall > .5) return near(at(0, .06, -.5), at(0, .06, .5), S * .08); const low = p.sit > .5 ? .36 : 0;
+    if (near(at(0, .55 - low, 0), at(0, .84 - low, 0), S * .09) || near(at(0, .9 - low, 0), at(0, .97 - low, 0), S * .06)) return true; for (const s of [-1, 1]) if (near(at(s * .052, .5 - low, 0), at(s * .055, .02, low), S * .04) || near(at(s * .11, .8 - low, 0), at(s * .12, .5 - low, 0), S * .03)) return true; return false;
+  }
   collide() {
     const m = this.m; let hit = null;
     for (const a of this.todo()) if (a.errand && a.found) { const g = this.spot(a), d = Math.hypot(g[0] - m.x, g[1] - m.y, g[2] - m.z);
       if (!a.carry && d < 8) { a.carry = true; this.say(a.got); this.sounds.push('found'); } else if (a.carry && d < 11) { a.carry = false; a.done = true; a.fell = { x: m.x, y: m.y, z: m.z, t: 0 }; this.truce = 7; this.say(a.thanks); this.sounds.push('band'); if (!this.todo().length) { this.end = 'won'; this.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; return; } } }
     for (const a of this.todo()) { if (a.errand) continue; const g = this.spot(a); if (a.who?.state === 'ride' ? this.touches(a.who.seat, m.x, m.y, m.z, .5) : a.car ? this.touches(a.car, m.x, m.y, m.z, .5) : Math.hypot(g[0] - m.x, g[1] - m.y, g[2] - m.z) < (a.at ? Math.min(3, a.r) : 2.2)) hit = 'target'; }
-    hit ||= this.solid(m.x, m.y, m.z);
-    if (!hit) for (const p of this.people) if (p.state !== 'ride' && p.state !== 'gone' && Math.abs(p.x - m.x) < 2 && Math.hypot(p.x - m.x, p.y + 1.6 - m.y, p.z - m.z) < 1.2) hit ||= 'other';
-    if (!hit) for (const c of this.trucks) if (this.touches(c, m.x, m.y, m.z, .4)) hit ||= c.double ? 'double' : c.model === 'heli' ? 'heli' : c.model === 'train' ? 'train' : 'truck';
+    hit ||= this.strike(); if (hit && hit !== 'target' && this.safe > 0) hit = null;
     if (!hit && this.left() > (this.range || 1900) && this.known().every(a => { const g = this.spot(a); return Math.hypot(g[0] - m.x, g[2] - m.z) > (this.range || 1900); })) hit = 'lost';
     if (hit) this.explode(hit);
   }
@@ -185,8 +213,22 @@ class World {
     this.linger(); if (this.scene) { this.scene.step(dt); if (this.scene.on && !this.scene.over) return; } const left = this.todo().length; this.between -= dt; if (!left && (this.blast.t > .9 || this.scene?.over)) { this.end = 'won'; this.between = 0; return; }
     if (this.between > 0) return; this.between = 0;
     if (this.rocketsLeft >= Math.max(1, this.todo().filter(a => a.role !== 'hidden').length)) { // the next rocket is already in the air
-      this.scene?.clear(); this.fired++; Object.assign(this.m, this.home, { v: 44, roll: 0, sx: 0, sy: 0, pitch: 0 }, typeof this.again === 'function' ? this.again(this) : this.again || {}); this.m.y = this.again?.y ?? ground(this.m.x, this.m.z) + 16; const g = this.goal(); if (this.again?.yaw === undefined) this.m.yaw = yawOf(g[0] - this.m.x, g[2] - this.m.z); this.hull = HULL; this.fuel = 1; this.full = 0; if (!this.muted) this.radio = 0; for (const g of this.guns) g.order = undefined; this.boost = Math.max(2, this.boost); this.burn = this.m.b = 0; this.boosts.forEach(q => q.got = false); this.near = Infinity; this.launched = true; this.slow = 0; this.say((this.fired === 2 ? 'Second rocket. ' : 'Last rocket. ') + (this.known().length ? this.known().map(a => a.name).join(', ') + '.' : 'Find the hidden one.'));
+      this.scene?.clear(); this.fired++; Object.assign(this.m, this.home, { v: 44, roll: 0, sx: 0, sy: 0, pitch: 0 }, typeof this.again === 'function' ? this.again(this) : this.again || {}); this.m.y = this.again?.y ?? ground(this.m.x, this.m.z) + 16; const g = this.goal(); if (this.again?.yaw === undefined) this.m.yaw = yawOf(g[0] - this.m.x, g[2] - this.m.z); this.hull = HULL; this.fuel = 1; this.full = 0; if (!this.muted) this.radio = 0; for (const g of this.guns) g.order = undefined; this.boost = Math.max(2, this.boost); this.burn = this.m.b = 0; this.boosts.forEach(q => q.got = false); this.reenter(); this.near = Infinity; this.launched = true; this.slow = 0; this.say((this.fired === 2 ? 'Second rocket. ' : 'Last rocket. ') + (this.known().length ? this.known().map(a => a.name).join(', ') + '.' : 'Find the hidden one.'));
     } else this.end = this.cleared ? 'won' : 'short';
+  }
+
+  // Back in the air after a loss: a stretch of open sky ahead, nothing already on its way, and a moment in which nothing can hurt.
+  reenter() {
+    const m = this.m, x0 = m.x, z0 = m.z, y0 = m.y - ground(m.x, m.z), g = this.goal(), roof = this.again?.y; let best = null, far = -1; this.safe = SAFE; this.bullets = []; this.rockets = []; this.bursts = []; m.b = this.burn = 0;
+    for (const side of [0, 1, -1, 2, -2, 3, -3, 4, -4]) for (const back of [0, 40]) {
+      const [cx, cz] = heading(m.yaw), x = x0 - cz * side * 11 - cx * back, z = z0 + cx * side * 11 - cz * back, yaw = this.again?.yaw ?? yawOf(g[0] - x, g[2] - z), [hx, hz] = heading(yaw), y = roof ?? ground(x, z) + y0; let run = 0;
+      for (let d = 0; d <= 210; d += 3) { const X = x + hx * d, Z = z + hz * d, Y = roof ?? Math.max(y, ground(X, Z) + 9); if ([[0, 0], [2.5, 0], [-2.5, 0], [0, 2], [0, -2]].some(([s, u]) => this.solid(X - hz * s, Y + u, Z + hx * s)) || this.trucks.some(c => Math.hypot(c.x - X, c.z - Z) < c.l + 3 && Y < c.y + c.h + 3 && Y > c.y - 3)) break; run = d; }
+      if (run > far + 6) { far = run; best = { x, z, y, yaw }; } if (far >= 207) break;
+    }
+    Object.assign(m, best);
+  }
+  shield(dt) { // while it lasts, the ground pushes back instead of killing, and it does not run out inside something
+    if (!(this.safe > 0)) return; const m = this.m, g = ground(m.x, m.z) + 2.2; if (m.y < g) { m.y = g; m.pitch = Math.max(m.pitch, 0); } this.safe -= dt; if (this.safe <= 0) this.safe = this.held !== 0 && (this.solid(m.x, m.y, m.z) || this.strike()) && (this.held = (this.held ?? 3) - .2) > 0 ? .2 : 0; if (!this.safe) this.held = undefined;
   }
 
   // ---- destruction. A blast opens a hole in walls and sand, brings down what stood on it, and sets off fuel.
@@ -197,7 +239,7 @@ class World {
     for (const o of this.things) if (!o.tip && !o.broken && o.kind !== 'mesa') {
       const d = Math.hypot(o.x - x, o.z - z) - o.r, tall = o.y + o.h; if (d > R * (o.kind === 'spire' ? .45 : .7) || y > tall + R * .6) continue; const dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
       if (o.kind === 'fuel') { o.broken = { x, y, z, t: 0 }; this.falls.push({ t: .16 + r() * .22, fuel: true, x: o.x, y: o.y + 1.5, z: o.z, R: 15 }); }
-      else if (['spire', 'tower', 'pillar'].includes(o.kind)) { o.tip = { t: 0, yaw: yawOf(dx / l, dz / l), a: 0 }; this.sounds.push('crack'); } else { o.broken = { x, y, z, t: 0 }; this.debris.shatter(o.x, o.y + o.h / 2, o.z, o.r * .8, o.h / 2, o.r * .8, o.kind === 'crate' ? .35 : .9, dx / l * 9, dz / l * 9, 1.1); }
+      else if (['spire', 'tower', 'mast', 'pillar'].includes(o.kind)) { o.tip = { t: 0, yaw: yawOf(dx / l, dz / l), a: 0 }; this.sounds.push('crack'); } else { o.broken = { x, y, z, t: 0 }; this.debris.shatter(o.x, o.y + o.h / 2, o.z, o.r * .8, o.h / 2, o.r * .8, o.kind === 'crate' ? .35 : .9, dx / l * 9, dz / l * 9, 1.1); }
     }
     for (const b of this.boxes) if (!b.broken) { // small structures come down whole, large ones keep their holes
       const d = Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w), Math.max(0, y - b.y - b.h, b.y - y), Math.max(0, Math.abs(z - b.z) - b.d)); if (d < R * .55 && ['bridge', 'slab', 'post', 'desk', 'shed', 'rail'].includes(b.style) && !(b.style === 'rail')) this.bring(b, x, y, z);
@@ -210,7 +252,7 @@ class World {
       if (p.state === 'gone' || p.state === 'ride') continue; const dx = p.x - x, dz = p.z - z, dy = p.y + 1.5 - y, d = Math.hypot(dx, dz, dy);
       if (d < R * (this.aims.some(a => a.who === p) ? .82 : .8)) this.fell(p, x, z, R); else if (d < R * 2.6 && !p.on) { const k = (R * 2.8 - d) * (p.room ? .14 : .5) / (d + .5); p.state = 'down'; p.wait = 2 + r() * 3; p.crawl = r() < .6; p.vx = dx * k; p.vz = dz * k; p.yaw = yawOf(-dx, -dz); this.alert(p, .1); } else if (d < 260) this.alert(p, .1 + d / 300);
     }
-    for (const a of this.aims) if (!a.done && a.at && !a.errand && Math.hypot(a.at[0] - x, a.at[1] - y, a.at[2] - z) < a.r + (main ? 0 : R * .3)) this.fulfil(a);
+    for (const a of this.aims) if (!a.done && a.at && !a.errand && (main && a.thing && a.thing === this.struck || Math.hypot(a.at[0] - x, a.at[1] - y, a.at[2] - z) < a.r + (main ? 0 : R * .3))) this.fulfil(a);
   }
   fulfil(a) { if (a.done) return; a.done = true; a.found = true; if (a.then) a.then(this); else if (this.todo().length) this.say(a.name + ' is gone.'); }
   fell(p, x, z, R = 9) { // someone the blast has reached
@@ -234,7 +276,7 @@ class World {
     for (const c of this.trucks) if (!c.wreck && c.model !== 'heli' && Math.abs(c.x - x) < w + 1 && Math.abs(c.z - z) < d + c.l && c.y < y) { if (c.seated !== false) this.why = this.why === 'target' ? 'fall' : this.why; this.smash(c, x, z); }
   }
   hurt(k, why, x, y, z) { // returns true if that was the end
-    if (this.off) return true; const was = this.hull; this.hull = Math.max(0, this.hull - k); this.flash = Math.min(1.6, this.flash + .5 + k * .2);
+    if (this.off) return true; if (this.safe > 0) return false; const was = this.hull; this.hull = Math.max(0, this.hull - k); this.flash = Math.min(1.6, this.flash + .5 + k * .2);
     if (this.hull <= 0) { this.explode(why); return true; } if (was > 3 && this.hull <= 3) this.say('It is coming apart.'); return false;
   }
 
@@ -392,12 +434,14 @@ class World {
       k.age += dt; k.life -= dt; const sam = k.kind !== 'rocket', d = Math.hypot(k.x - m.x, k.y - m.y, k.z - m.z);
       if (sam && k.age < 2) this.liftoff(k, dt); if (k.rail > 0) { k.rail -= dt; if (!this.off) warn = Math.min(warn, d + 60); continue; }
       if (sam && k.age < 1.25) { const c = k.spin + k.age * 9; k.v = V.norm([k.v[0] + Math.cos(c) * dt * .9, k.v[1] + dt * .4, k.v[2] + Math.sin(c) * dt * .9]); } // it corkscrews on its own thrust until it finds its feet
-      if (sam && !this.off && !k.lost) { k.low = this.skim <= LOW && d > 45 ? (k.low || 0) + dt : 0; if (k.low > .9) { k.lost = true; k.life = Math.min(k.life, 1.6 + Math.random()); if (!(this.clock - this.shook < 5)) { this.shook = this.clock; this.say('Too low. It has lost you.'); } } }
-      if (sam && !this.off) k.s = Math.min(this.samSpeed || 88, k.s + (k.age < 1.1 ? 48 : 74) * dt); if (sam && k.lost) { k.v = V.norm([k.v[0] + Math.sin(k.age * 5 + k.spin) * dt, k.v[1] - dt * .35, k.v[2] + Math.cos(k.age * 4 + k.spin) * dt]); } else if (sam && !this.off) { if (k.age > 1.25) { const v = this.aimAt(k.x, k.y, k.z, k.s, 0), a = Math.acos(Math.max(-1, Math.min(1, V.dot(v, k.v)))), t = Math.min(1, (this.samTurn || 1.25) * (k.loose ? .5 : 1) * dt / (a + 1e-6)); if (a > 1.9 && k.age > 2.3) k.life = Math.min(k.life, 1); k.v = V.norm(k.v.map((q, i) => q + (v[i] - q) * t)); } warn = Math.min(warn, d); }
+      if (sam && k.lost && !this.off && !this.muted && this.skim > LOW + 4 && d < 240 && k.life > .3) { k.lost = false; k.low = 0; k.life = Math.max(k.life, 3.5); this.say('It sees you again.'); }
+      if (sam && !this.off && !k.lost) { k.low = this.skim <= LOW && d > 45 ? (k.low || 0) + dt : 0; if (k.low > 1.5) { k.lost = true; k.life = Math.min(k.life, 1.6 + Math.random()); if (!(this.clock - this.shook < 5)) { this.shook = this.clock; this.say('Too low. It has lost you.'); } } }
+      if (sam && !this.off) k.s = Math.min((this.samSpeed || SAM.v) * (k.twice ? .86 : 1), k.s + (k.age < 1.1 ? 55 : 95) * dt); if (sam && k.lost) { k.v = V.norm([k.v[0] + Math.sin(k.age * 5 + k.spin) * dt, k.v[1] - dt * .35, k.v[2] + Math.cos(k.age * 4 + k.spin) * dt]); } else if (sam && !this.off) { if (k.age > 1.1) { const v = this.aimAt(k.x, k.y, k.z, k.s, 0), a = Math.acos(Math.max(-1, Math.min(1, V.dot(v, k.v)))), late = d < SAM.commit && !k.passed, t = Math.min(1, (this.samTurn || SAM.turn) * (late ? SAM.late : 1) * (k.loose ? .7 : 1) * dt / (a + 1e-6)); if (a > 1.9 && k.age > 2.3) { if (!k.loose && !k.twice) { k.twice = k.passed = true; k.life = Math.max(k.life, 5); } else if (!k.passed) k.life = Math.min(k.life, 1); } if (k.passed && a < .6) k.passed = false; k.v = V.norm(k.v.map((q, i) => q + (v[i] - q) * t)); } warn = Math.min(warn, d); }
       k.x += k.v[0] * k.s * dt; k.y += k.v[1] * k.s * dt; k.z += k.v[2] * k.s * dt;
       for (k.run = (k.run || 0) + k.s * dt; k.run > 0;) { k.run -= sam ? (k.loose ? 5.2 : 3) : 1.6; const b = k.run + (sam ? 4.4 : 2.1), w = () => (Math.random() - .5) * (sam ? .9 : .4); this.billow(k.x - k.v[0] * b + w(), k.y - k.v[1] * b + w(), k.z - k.v[2] * b + w(), sam ? (k.age < 1.6 ? 2.6 : 1.8) + Math.random() * 1.1 + (k.loose ? .5 : 0) : .6 + Math.random() * .35, sam ? 5 + Math.random() * 1.5 : 2.4); }
       if (sam && !this.off) { if (d < 30) k.close = true; else if (k.close && d > 34) { k.close = false; this.sounds.push('pass'); this.shake = Math.max(this.shake, .6); } }
-      const hit = d < (sam ? 2.6 : 2); if (!this.off && hit) { this.burst(k.x, k.y, k.z, 1); this.shake = 1.3; this.hurt(sam ? 4 : 3, sam ? 'sam' : 'shot'); k.life = 0; } else if (k.age > (sam ? 1.1 : .3) && this.solid(k.x, k.y, k.z)) { this.burst(k.x, k.y, k.z, .7); if (this.holes.length < 9) this.holes.push({ x: k.x, y: k.y, z: k.z, r: 2.6, t: 0 }); k.life = 0; } else if (k.life <= 0) this.burst(k.x, k.y, k.z, .6);
+      const e = Math.hypot(k.x - m.x, k.y - m.y, k.z - m.z), hit = Math.min(d, e) < (sam ? 3 : 2.2), fuse = sam && !hit && !k.lost && k.age > 1.4 && e > d && d < SAM.near; // it goes off beside you if it cannot go off against you
+      if (!this.off && (hit || fuse)) { this.burst(k.x, k.y, k.z, 1); this.billow(k.x, k.y, k.z, 2.6, 3, 1.6); this.shake = hit ? 3 : 1.8; if (sam) { const s = Math.sign((k.x - m.x) * Math.cos(m.yaw) + (k.z - m.z) * Math.sin(m.yaw)) || 1; m.yaw -= s * (hit ? .3 : .16); m.pitch += (m.y > k.y ? .2 : -.2); } this.hurt(sam ? (hit ? SAM.hit : SAM.graze) : 4, sam ? 'sam' : 'shot'); k.life = 0; } else if (k.age > (sam ? 1.1 : .3) && this.solid(k.x, k.y, k.z)) { this.burst(k.x, k.y, k.z, .7); if (this.holes.length < 9) this.holes.push({ x: k.x, y: k.y, z: k.z, r: 2.6, t: 0 }); k.life = 0; } else if (k.life <= 0) this.burst(k.x, k.y, k.z, .6);
     }
     this.rockets = this.rockets.filter(k => k.life > 0); this.warn = warn; if (warn < 260 && !this.off) { this.beep = (this.beep || 0) - dt; if (this.beep < 0) { this.beep = .07 + warn / 700; this.sounds.push('beep'); } }
     for (const b of this.bursts) if ((b.t -= dt) <= 0 && !b.done) { b.done = 1; const d = Math.hypot(b.x - m.x, b.y - m.y, b.z - m.z); this.burst(b.x, b.y, b.z, .8); if (!this.off && d < 6.5) { this.shake = 1; this.hurt(1, 'flak'); } else if (d < 22) this.shake = Math.max(this.shake, 1 - d / 30); if (!this.off && d < 22) { const k = .075 * (1 - d / 22), s = Math.sign((b.x - m.x) * Math.cos(m.yaw) + (b.z - m.z) * Math.sin(m.yaw)) || 1; m.yaw -= s * k; m.pitch += (m.y > b.y ? .5 : -.5) * k; } for (let i = 0; i < 5; i++) this.billow(b.x + (Math.random() - .5) * 5, b.y + (Math.random() - .5) * 4, b.z + (Math.random() - .5) * 5, 1.2 + Math.random() * 1.3, 3 + Math.random() * 1.5, 1.4, 1); } // a near miss shoves the rocket off its line

@@ -250,7 +250,11 @@ function fly(L, f, input, dt) {
     const g = L.target(f.t);
     f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit || q.hidden) ? 'won' : 'undone') : 'missed';
   } else {
-    f.end = L.hits(f.x, f.y, f.s, f.t); if (f.end === 'wall' && L.hell && f.y - L.mid(f.s)[1] < -L.r * .74 + .9) f.end = 'lava'; f.rub = Math.max(0, (f.rub || 0) - dt * .4);
+    f.end = L.hits(f.x, f.y, f.s, f.t);
+    if (f.safe > 0) { // just relaunched: walls only turn it aside, and everything else is flown through
+      f.safe = Math.max(0, f.safe - dt); if (f.end === 'wall') { const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .02; f.x -= dx / d * over; f.y -= dy / d * over; } else if (f.end && !f.safe) f.safe = .1; f.end = null; return;
+    }
+    if (f.end === 'wall' && L.hell && f.y - L.mid(f.s)[1] < -L.r * .74 + .9) f.end = 'lava'; f.rub = Math.max(0, (f.rub || 0) - dt * .4);
     if (f.end === 'wall' && (L.duct || L.jungle || L.endless) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
       f.end = null; f.rub += dt * (L.endless ? 1.1 : 1.4); if (L.jungle) f.v *= Math.exp(-dt * 1.1); /* leaves drag */ const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .01; f.x -= dx / d * over; f.y -= dy / d * over;
       const out = Math.max(0, (f.vx * dx + f.vy * dy) / d); f.vx -= dx / d * out * 1.25; f.vy -= dy / d * out * 1.25; f.scrape = [dx / d, dy / d]; if (L.hits(f.x, f.y, f.s, f.t) === 'wall') f.end = 'wall';

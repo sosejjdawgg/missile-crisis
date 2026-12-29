@@ -9,7 +9,7 @@
   const LOST = { wall: 'You touched the wall.', gate: 'You missed the opening.', spike: 'A tooth of rock.', column: 'A standing stone.', swing: 'The pendulum found you.', rotor: 'The mill turned.', boulder: 'A drifting stone.', lava: 'You touched the lava.', drip: 'A drop of lava.', fall: 'Straight into the lava fall.', jaw: 'The jaws closed.', missed: 'You reached the end, but not the target.', undone: 'The alarm was still awake.', roller: 'The stone rolled back.', trunk: 'An old tree.', log: 'A fallen tree.', vine: 'A hanging root.', away: 'The dark closed behind it.', frame: 'A carved post.', river: 'It crossed the river.', escaped: 'The red one got away.', lost: 'You left them all behind.', short: 'No rockets left.' };
   const DUCT = { wall: 'You touched the metal.', spike: 'A broken pipe.', column: 'A pipe across the way.', rotor: 'The fan turned.', gate: 'You missed the grille.', swing: 'A loose cable.' };
   // How a rocket ended, when it did not end on a target.
-  const WASTED = { sand: 'Only sand.', rock: 'You struck the rock.', tent: 'An empty tent.', tower: 'You struck a watchtower.', other: 'Not the red one.', truck: 'The wrong truck.', shot: 'They shot you down.', flak: 'The big guns found you.', sam: 'The interceptor was faster.', double: 'A red lamp, and an empty car.', heli: 'You struck the helicopter.', train: 'The wrong carriage.', wall: 'You struck the wall.', door: 'The door held.', pillar: 'You struck a pillar.', fuel: 'Only fuel.' };
+  const WASTED = { sand: 'Only sand.', rock: 'You struck the rock.', tent: 'An empty tent.', tower: 'You struck a watchtower.', other: 'Not the red one.', truck: 'The wrong truck.', shot: 'They shot you down.', flak: 'The big guns found you.', sam: 'The interceptor was faster.', double: 'A red lamp, and an empty car.', heli: 'You struck the helicopter.', train: 'The wrong carriage.', wall: 'You struck the wall.', door: 'The door held.', pillar: 'You struck a pillar.', fuel: 'Only fuel.', crate: 'Only a crate.', gun: 'One gun fewer.', mast: 'You clipped the mast.' };
 
   let save = { open: 1, best: {}, mute: false }; try { save = Object.assign(save, JSON.parse(localStorage.getItem('cave-navigator') || '{}')); } catch { }
   if (save.v === 3) { const b = {}; for (const [k, t] of Object.entries(save.best)) b[+k > 6 ? +k + 1 : k] = t; delete b[6]; save.best = b; save.open = save.open > 6 ? save.open + 1 : save.open === 6 ? 7 : save.open; save.v = 4; } // the jungle went in as level 7: move what was reached, and let anyone stuck in the vent go on
@@ -27,6 +27,7 @@
 
   let DV, map, D = null, inside = false, tries = 1, again = 0, L, f, n = Math.max(1, save.open), mode = 'title', endT = 0, shake = 0, clock = 0, pal = [], cam = { x: 0, y: 0, tx: 0, ty: 0 }, last = '', roll = 0, tilt = [0, 0], W = 1, H = 1;
   let run = null, base = [], other = null, flash = 0, spin = 0; // the endless run: which world, how far so far
+  let fell = false; // the last flight ended in a loss, so the next one starts protected
   let saidT = 0; const input = { x: 0, y: 0, flare: false }, keys = new Set();
 
   const ducts = () => !D && L.duct;
@@ -38,7 +39,7 @@
     body.classList.remove('free'); reset(); const c = PAL[L.tint || (L.cold ? 'cold' : 'warm')]; pal = c.flatMap(rgb); base = pal; other = L.drift ? PAL[L.drift].flatMap(rgb) : null; body.style.setProperty('--rule', c[2]); body.style.setProperty('--sig', c[3]); body.classList.toggle('cold', !!L.cold); body.classList.toggle('green', L.tint === 'green'); $('bg').content = c[0]; }
   function reset() { cat = null; coals.fresh = null; cam = { x: 0, y: .5, tx: 0, ty: 0 }; roll = 0; tilt = [0, 0]; parts.forEach(p => p.life = 0); endT = 0; shake = 0; }
   function screen(s) { mode = s; body.dataset.screen = s; hold(false); stick(null); }
-  function start(k, spec) { inside = !!spec; if (again !== -1 || n !== k || spec) load(k, spec); again = 0; screen('play'); body.classList.remove('spent'); $('hint').textContent = spec ? 'Three rockets. No one is speaking now.' : HINTS[k] || ''; $('lname').textContent = L.name; $('lname').style.fontSize = ''; body.classList.remove('intro'); void body.offsetWidth; body.classList.add('intro'); sound.on(); }
+  function start(k, spec) { inside = !!spec; if (again !== -1 || n !== k || spec) load(k, spec); again = 0; if (fell) f.safe = SAFE; fell = false; screen('play'); body.classList.remove('spent'); $('hint').textContent = spec ? 'Three rockets. No one is speaking now.' : HINTS[k] || ''; $('lname').textContent = L.name; $('lname').style.fontSize = ''; body.classList.remove('intro'); void body.offsetWidth; body.classList.add('intro'); sound.on(); }
   // The title and the briefing are one screen: picking a mission puts its map and orders in place.
   const called = k => LEVELS[k - 1]?.bonus ? 'bonus mission' : 'mission ' + k, Called = k => { const s = called(k); return s[0].toUpperCase() + s.slice(1); };
   let pickEndless = false;
@@ -70,7 +71,7 @@
   function enter(from) { // the next world. Speed, boosts and the line you were flying carry over.
     const keep = run, spec = endlessWorld(keep.i, keep.seed); load(LEVELS.length + 1, spec); run = keep; run.worlds.push(spec.name); body.classList.add('endless');
     if (from) { const g = from.f, c = from.c, k = Math.min(1, 1.6 / (Math.hypot(g.x - c[0], g.y - c[1]) || 1)); Object.assign(f, { t: g.t, v: g.v, boost: Math.min(3, g.boost + 1), burn: g.burn, b: g.b, fuel: Math.max(.5, g.fuel), flare: g.flare, vx: g.vx, vy: g.vy, x: (g.x - c[0]) * k, y: (g.y - c[1]) * k, s: 1 }); flash = 1; }
-    if (!from) { spin = 0; screen('play'); } body.classList.remove('spent'); $('lname').textContent = spec.name; { const long = Math.max(...spec.name.split(' ').map(q => q.length)); $('lname').style.fontSize = long > 9 ? `min(${(66 / long).toFixed(1)}vw, 54px)` : ''; } $('hint').textContent = run.i ? 'World ' + (run.i + 1) : 'One rocket. How far can you go?'; body.classList.remove('intro'); void body.offsetWidth; body.classList.add('intro');
+    if (!from) { if (fell) f.safe = SAFE; fell = false; spin = 0; screen('play'); } body.classList.remove('spent'); $('lname').textContent = spec.name; { const long = Math.max(...spec.name.split(' ').map(q => q.length)); $('lname').style.fontSize = long > 9 ? `min(${(66 / long).toFixed(1)}vw, 54px)` : ''; } $('hint').textContent = run.i ? 'World ' + (run.i + 1) : 'One rocket. How far can you go?'; body.classList.remove('intro'); void body.offsetWidth; body.classList.add('intro');
   }
   function wreckage() { // the card at the end, made to be kept and sent on
     const d = run.dist + Math.min(f.s, L.len), best = d > (save.far || 0), old = save.far || 0; if (best) save.far = Math.floor(d); save.total = Math.floor((save.total || 0) + d); save.runs = (save.runs || 0) + 1; store();
@@ -140,7 +141,7 @@
       p.life -= dt; const k = 1 - p.life / p.max;
       p.p[0] += (p.v[0] - f.vx * .55) * dt; p.p[1] += (p.v[1] - f.vy * .55 + (p.smoke ? .5 : 0)) * dt; p.p[2] += p.v[2] * dt;
       if (p.smoke) { const w = 1 + k * 1.6; put(tail[0] + p.p[0] * w, tail[1] + p.p[1] * w, tail[2] + p.p[2], Math.max(0, .36 * (1 - k) * (1 - k) + .05) * Math.min(1, k * 6) * lit, .75); }
-      else put(tail[0] + p.p[0] * (1 - k * .5), tail[1] + p.p[1] * (1 - k * .5), tail[2] + p.p[2], (1.25 - k * 1.05) * lit, .85 + fl * .3);
+      else put(tail[0] + p.p[0] * (1 - k * .5), tail[1] + p.p[1] * (1 - k * .5), tail[2] + p.p[2], (1.25 - k * 1.05) * lit * wink(f.safe), .85 + fl * .3);
     }
     rubble.step(dt); for (const q of L.scars) q[3] += dt; if (rubble.dirty) { rubble.dirty = false; shardN = rubble.write(shards, [-.35, .8, .5]); } for (let i = 0; i < shardN; i++) { const o = i * 6, d = -shards[o + 2] - f.s; if (d > -7 && d < 70) put(shards[o], shards[o + 1], shards[o + 2], shards[o + 3], shards[o + 4]); }
     const w = L.windAt(f.t), c = L.mid(f.s), wrap = (v, m) => ((v % m) + m) % m;
@@ -186,7 +187,7 @@
     const ms = onScreen(vp, [f.x, f.y, -f.s]), ts = onScreen(vp, tail.map((v, i) => v + back[i] * 1.2)), fly = !over && !won && mode === 'play';
     S.post = { base: .98 * (1 + 2.6 * flash * (calm ? .3 : 1)), glow: L.hell || L.skin ? .5 : .34, pal, cold: !!L.cold, cool: COOL[L.tint], near: zn, far: zf, t: clock, dpr, sun: sunAt(vp, S.l2, cat ? .3 : smooth(120, 45, L.len - f.s)), mid: ms[2] > 0 ? ms : [.5, .5], focus: fly ? f.flare : 0, smear: fly && !calm ? .8 * f.b * (1 - f.flare) : 0, heat: fly && !calm && ts[2] > .5 ? [ts[0], ts[1], .8 * t / 2 / ts[2], 1 + f.b] : null, ring: over && !calm && endT < 1 && ms[2] > .5 ? [ms[0], ms[1], Math.min(3, (.4 + endT * 14) * t / 2 / ms[2]), .045 * Math.exp(-endT * 3.5)] : null, exp: over ? 1 + .4 * Math.exp(-endT * 9) : 1 };
     if (bang) { const p = cat.p, q = onScreen(vp, p); S.l1 = [p[0], p[1] + 1.5, p[2] + .5]; if (!calm && endT < 1 && q[2] > .5) S.post.ring = [q[0], q[1], Math.min(3, (.4 + endT * 16) * t / 2 / q[2]), .05 * Math.exp(-endT * 3.5)]; S.post.exp = 1 + .4 * Math.exp(-endT * 8); }
-    R.draw(S);
+    S.safe = f.safe; R.draw(S);
   }
 
   // ---- sound: a low burn whose brightness follows the flame
@@ -286,6 +287,7 @@
   const unlock = () => { save.open = Math.max(save.open, n + 1); store(); };
   $('done').onclick = () => { if (D && mode === 'play') D.quit(); }; $('skip').onclick = () => brief(n + 1);
   function finish() {
+    fell = f.end !== 'won';
     if (run) { endT = 0; wreck(); sound.lost(); sound.play('boom'); sound.level(0, 0); wreckage(); screen('over'); return; }
     endT = 0; sound.level(0, 0); body.classList.remove('spent');
     if (f.end === 'won' && D && levelSpec(n).inside) { deeper = 2.6; return; } // the door is down: fly in
@@ -296,7 +298,7 @@
   }
   // In the ducts a lost rocket is followed by the next. Alarm boxes already broken stay broken.
   // It starts again from the last alarm box that fell silent, not from the mouth of the vent.
-  function relaunch() { tries--; const t = f.t, now = f.end, prey = f.prey; f = newFlight(L); f.t = t; if (prey) follow(L, f, prey); let from = 0; for (const q of [...L.nodes].sort((a, b) => a.s - b.s)) { if (!q.hit) break; from = q.s; } if (from) { f.s = from + 2; const c = L.mid(f.s); f.x = c[0]; f.y = c[1]; for (const o of L.obs) if (o.s > f.s && o.s < f.s + 9) { f.s = Math.max(3, f.s - 3); break; } } if (!prey) L.boosts.forEach(q => q.got = false); input.boost = false; reset(); again = 0; last = ''; body.classList.remove('spent'); $('said').textContent = ((L.duct && DUCT[now]) || LOST[now] || '') + (tries > 1 ? ' Two rockets left.' : ' Last rocket.'); saidT = 2.6; }
+  function relaunch() { tries--; const t = f.t, now = f.end, prey = f.prey; f = newFlight(L); f.t = t; f.safe = SAFE; if (prey) follow(L, f, prey); let from = 0; for (const q of [...L.nodes].sort((a, b) => a.s - b.s)) { if (!q.hit) break; from = q.s; } if (from) { f.s = from + 2; const c = L.mid(f.s); f.x = c[0]; f.y = c[1]; for (let i = 0; i < 9 && L.obs.some(o => o.s > f.s - 1 && o.s < f.s + 16); i++) f.s = Math.max(3, f.s - 2); } if (!prey) L.boosts.forEach(q => q.got = false); input.boost = false; reset(); again = 0; last = ''; body.classList.remove('spent'); $('said').textContent = ((L.duct && DUCT[now]) || LOST[now] || '') + (tries > 1 ? ' Two rockets left.' : ' Last rocket.'); saidT = 2.6; }
   const turned = { x: 0, y: 0 }; let deeper = 0, rasp = -1;
   let acc = 0;
   let hitAt = null, since = 0;

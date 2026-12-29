@@ -18,7 +18,7 @@ void main(){ float r=length(gl_PointCoord-.5)*2., a=smoothstep(1.,.6,r)*vA*uFade
 const WARM = ['#0B0908', '#5A2A00', '#FFA51F', '#FFF0C4'];
 const RED = ['#0B0908', '#5A0604', '#FF2B1C', '#FFD9CF'];
 const PARTS = [ // what is drawn from dots on this page, and how: depth in pixels, brightness
-  ['h1 svg', { kind: 'logo', which: 0, deep: 38, step: 1.6, sway: .07 }], ['h1 svg path:last-child', { kind: 'logo', which: 1, deep: 36, step: 1.9, sway: .07 }], ['h2', { kind: 'text', deep: 17, sway: .03 }], ['dt,h3', { kind: 'text', deep: 8, sway: .02 }],
+  ['h1 svg', { kind: 'logo', which: 0, deep: 12, step: 1.6, sway: .07 }], ['h1 svg path:last-child', { kind: 'logo', which: 1, deep: 12, step: 1.9, sway: .07 }], ['h2', { kind: 'text', deep: 17, sway: .03 }], ['dt,h3', { kind: 'text', deep: 8, sway: .02 }],
   ['.main', { kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }], ['#list i', { kind: 'slab', deep: 7, letters: true, face: .26 }], ['#rebuild', { kind: 'slab', deep: 8, face: .24 }],
 ];
 class Sign {
@@ -43,6 +43,14 @@ class Sign {
     }
     return sides;
   }
+  // The body of a letter cut from a thick block: solid sides joined to the face, running back down and to the right.
+  // Only sides that can be seen are laid, from the back edge forward, so nearer ones cover those behind.
+  block(m, w, h, o) {
+    const st = o.step * .92, R = Math.random, rim = [], out = [], ax = .5, ay = .86, dirs = []; for (let i = 0; i < 16; i++) dirs.push([Math.cos(i * .3927), Math.sin(i * .3927)]);
+    for (let y = -2; y < h + 2; y += st * .5) for (let x = -2; x < w + 2; x += st * .5) { if (m(x, y) < .5 || (m(x + 1, y) > .5 && m(x - 1, y) > .5 && m(x, y + 1) > .5 && m(x, y - 1) > .5)) continue; let gx = 0, gy = 0; for (const [c, s] of dirs) { const q = 1 - m(x + c * 3, y + s * 3); gx += c * q; gy += s * q; } const l = Math.hypot(gx, gy) || 1, f = (gx * ax + gy * ay) / l; if (f > -.12) rim.push([x, y, gx / l, gy / l]); }
+    const n = Math.ceil(o.deep / (st * .8)); for (let i = n; i > 0; i--) { const q = i / n, d = q * o.deep, edge = i > n - 2 ? 1.5 : 1; for (const [x, y, u, v] of rim) out.push(x + ax * d + (R() - .5) * .5, y + ay * d + (R() - .5) * .5, o.z - d * .3, u * .5, v * .5, .7, R(), o.lum * (.1 + .4 * Math.max(0, u) + .07 * Math.max(0, v)) * (1.15 - .5 * q) * edge, st * 1.35); }
+    return out;
+  }
   font(cs) { const s = parseFloat(cs.fontStretch) || 100, k = s > 112 ? 'expanded' : s < 80 ? 'condensed' : 'normal'; return `normal normal ${cs.fontWeight} ${k} ${cs.fontSize}/1 ${cs.fontFamily}`; }
   words(e, cs, box) { // where the page has set each word
     const f = this.font(cs), up = cs.textTransform === 'uppercase', list = []; this.ink.font = f; const M = this.ink.measureText('H'), asc = M.fontBoundingBoxAscent, desc = M.fontBoundingBoxDescent, walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t;
@@ -54,9 +62,8 @@ class Sign {
     if (o.kind === 'text') walls = this.relief(face, this.mask(w, h, this.words(e, cs, box)), w, h, { step: Math.max(1.1, Math.min(2, fs / 18)), deep: Math.min(o.deep, fs * .26), lum: fs < 34 ? 1.25 : 1.05 });
     else if (o.kind === 'logo') {
       const v = e.ownerSVGElement || e, B = v.viewBox.baseVal, r = v.getBoundingClientRect(), k = Math.min(r.width / B.width, r.height / B.height), ox = r.left - box.left + (r.width - B.width * k) / 2, oy = r.top - box.top + (r.height - B.height * k) / 2;
-      const cast = []; [v.querySelectorAll('path')[o.which]].forEach(p => { const i = o.which; const d = new Path2D(p.getAttribute('d')); walls = walls.concat(this.relief(face, this.mask(w, h, x => { x.translate(ox, oy); x.scale(k, k); x.translate(-B.x, -B.y); x.fill(d, 'evenodd'); }), w, h, { step: o.step * Math.max(.8, Math.min(1.15, k)), deep: o.deep * Math.min(1.7, k / .57), z: i * 14, lum: i ? 1.2 : .8, wall: i ? .6 : .5, bevel: 2.6 }));
-        const D = o.deep * Math.min(1.7, k / .57); if (!i) { const m = this.mask(w, h, x => { x.translate(ox, oy); x.scale(k, k); x.translate(-B.x, -B.y); x.fill(d, 'evenodd'); }), st = 2.3, q = k / .57; for (let y = 0, j = 0; y < h; y += st * .87, j++) for (let X = (j % 2) * st / 2; X < w; X += st) if (m(X, y) > .5) cast.push(X + 9 * q, y + 10 * q, -D - 22 * q, 0, 0, 1, Math.random(), .13, st * 1.25); } });
-      { const rows = []; for (let i = 0; i < walls.length; i += 9) rows.push(walls.slice(i, i + 9)); rows.sort((a, b) => a[2] - b[2]); walls = cast.concat(rows.flat()); } // the shadow first, then the block from its back edge forward
+      const d = new Path2D(v.querySelectorAll('path')[o.which].getAttribute('d')), m = this.mask(w, h, x => { x.translate(ox, oy); x.scale(k, k); x.translate(-B.x, -B.y); x.fill(d, 'evenodd'); }), i = o.which, st = o.step * Math.max(.8, Math.min(1.15, k));
+      this.relief(face, m, w, h, { step: st, lum: i ? 1.2 : .95, bevel: 2.6, z: i * 14 }); walls = this.block(m, w, h, { step: st, deep: o.deep * Math.min(1.5, k / .57), z: i * 14, lum: i ? 1 : .85 });
     } else if (o.kind === 'slab') {
       const cut = Math.min(o.cut || 5, h / 3), words = this.words(e, cs, box), t = this.mask(w, h, words), near = (x, y) => { for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) if (t(x + a, y + b) > .3) return true; return false; }; const letters = []; let lw = [];
       if (o.letters) lw = this.relief(letters, t, w, h, { step: fine * .95, deep: 4, z: 5, lum: 1.9, wall: .4 });

@@ -112,25 +112,6 @@ layout(location=0) in vec3 p; uniform mat4 uVP,uM; void main(){gl_Position=uVP*u
 const FS_DEPTH = `#version 300 es
 precision lowp float; out vec4 o; void main(){o=vec4(0.);}`;
 
-const V = {
-  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  norm: a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-};
-const mul = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[i * 4 + j] += a[k * 4 + j] * b[i * 4 + k]; return o; };
-const ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-
-// A shape is a list of vertices and triangles; dots are scattered over its area.
-function shape() { return { v: [], t: [] }; }
-function lathe(m, a, b, rows, sides, radius, bump) { // rings of vertices around the line a-b
-  const ax = V.norm(V.sub(b, a)), u = V.norm(V.cross(ax, Math.abs(ax[2]) < .9 ? [0, 0, 1] : [1, 0, 0])), w = V.cross(ax, u), o = m.v.length;
-  for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
-    const [k, r0] = radius(i / rows), r = r0 * bump(), t = j / sides * 2 * Math.PI, c = Math.cos(t) * r, q = Math.sin(t) * r;
-    m.v.push([0, 1, 2].map(d => a[d] + (b[d] - a[d]) * k + u[d] * c + w[d] * q));
-  }
-  for (let i = 0; i < rows; i++) for (let j = 0; j < sides; j++) {
-    const p = o + i * sides + j, q = o + i * sides + (j + 1) % sides; m.t.push([p, q, p + sides], [q, q + sides, p + sides]);
-  }
-}
 function scatter(m, n, rnd, smooth) {
   const acc = []; let sum = 0; const N = m.t.map(([a, b, c]) => V.cross(V.sub(m.v[b], m.v[a]), V.sub(m.v[c], m.v[a])));
   N.forEach(q => acc.push(sum += Math.hypot(...q)));
@@ -144,7 +125,6 @@ function scatter(m, n, rnd, smooth) {
   }
   return out;
 }
-const flat = m => { const o = new Float32Array(m.t.length * 9); m.t.forEach((t, i) => t.forEach((k, j) => o.set(m.v[k], i * 9 + j * 3))); return o; };
 
 function missileShape() { // nose towards -z, tail at z = 1.3
   const m = shape(), prof = z => z < .36 ? .27 * Math.pow(Math.sin(z / .36 * Math.PI / 2), .9) : z > .92 ? .27 - (z - .92) * 1.1 : .27;
@@ -184,10 +164,6 @@ function rockShape(o, R, rnd) {
   }
   return m;
 }
-const fixWinding = (m, inside) => { // make every normal point away from the shape's own axis
-  m.t = m.t.map(t => { const [a, b, c] = t.map(k => m.v[k]), n = V.cross(V.sub(b, a), V.sub(c, a)), g = [0, 1, 2].map(d => (a[d] + b[d] + c[d]) / 3); return V.dot(n, V.sub(g, inside(g))) < 0 ? [t[0], t[2], t[1]] : t; }); return m;
-};
-const axisPoint = (a, b) => g => { const e = V.sub(b, a), u = V.dot(V.sub(g, a), e) / V.dot(e, e); return a.map((x, d) => x + e[d] * Math.max(0, Math.min(1, u))); };
 
 class Renderer {
   constructor(canvas) {
@@ -267,7 +243,7 @@ class Renderer {
     const dots = (o, m, n, self, alb, size, boom, lift) => { gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1i(u.uSelf, self); gl.uniform1f(u.uAlb, alb); gl.uniform1f(u.uSize, size); gl.uniform1f(u.uBoom, boom || 0); gl.uniform1f(u.uLift, lift || 0); gl.bindVertexArray(o.v); gl.drawArrays(gl.POINTS, 0, n); count += n; };
     for (const r of near) { const d = r.ob.s - S.camS; dots(r.dots, M.get(r), Math.floor(r.dots.n * Math.max(.16, Math.min(1, 15 / Math.max(d, 1)))), r.i, r.ob.kind === 'roller' ? .85 : r.ob.kind === 'frame' ? 1.1 : 1.7, Math.min(1, (VIEW * .75 - d) / 12, Math.max(0, (r.ob.s - S.s + 2.4) / 1.8)), 0, r.ob.kind === 'drip' || r.ob.kind === 'fall' ? 1.15 : L.skin ? .95 : L.jungle ? .2 : .06); }
     if (far) dots(this.cap.dots, capM, this.cap.dots.n, -1, 1, 1);
-    if (S.body) { gl.uniform3fv(u.uL1, S.bodyLight); gl.uniform1f(u.uI1, S.i1 * .85); gl.uniform1i(u.uRods, 0); gl.uniform1f(u.uGateR, 0); gl.uniform3f(u.uFin, 0, 0, 0); gl.uniform1f(u.uReach, 9); gl.uniform1f(u.uNear, .06); dots(this.body, S.body, N_BODY, -1, 1.1, .62, S.boom, .3 * S.i1); }
+    if (S.body) { gl.uniform3fv(u.uL1, S.bodyLight); gl.uniform1f(u.uI1, S.i1 * .85); gl.uniform1i(u.uRods, 0); gl.uniform1f(u.uGateR, 0); gl.uniform3f(u.uFin, 0, 0, 0); gl.uniform1f(u.uReach, 9); gl.uniform1f(u.uNear, .06); dots(this.body, S.body, N_BODY, -1, 1.1 * wink(S.safe), .62, S.boom, .3 * S.i1); }
     if (S.cat) { const n = this.jag.n; u = this.use('cat', S); gl.uniform1f(u.uNear, .1); gl.uniform1f(u.uTime, S.t); gl.uniform1f(u.uAlb, .32); gl.uniform1f(u.uLift, 1 + Math.min(.7, Math.max(0, S.cat - 14) / 40)); gl.uniform1f(u.uSize, Math.max(.35, Math.min(1, 24 / S.cat))); gl.uniform1f(u.uBoom, S.catBoom); gl.bindVertexArray(this.cat.dots.v); gl.drawArrays(gl.POINTS, 0, n); count += n; }
     u = this.use('free', S); gl.bindVertexArray(this.freeV.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.freeV.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.free, 0, S.nFree * 5); gl.drawArrays(gl.POINTS, 0, S.nFree); count += S.nFree;
     if (S.nGhost) { gl.depthFunc(gl.GREATER); gl.uniform1f(u.uFade, .42 * S.fade); gl.drawArrays(gl.POINTS, 0, S.nGhost); gl.depthFunc(gl.LEQUAL); count += S.nGhost; } // openings show faintly through whatever stands in front

@@ -22,8 +22,8 @@ const MISSIONS = {
     for (let i = 0; i < 3; i++) W.person(1, 2, -16, { act: 'follow', off: [Math.cos(i * 2.1) * 3.4, Math.sin(i * 2.1) * 3.4], close: true, rank: i });
     for (let i = 0; i < 4; i++) W.person(1, 36 + i * 3, 590 + (i % 2) * 5, { act: i < 2 ? 'talk' : 'walk', way: [[36 + i * 3, 590], [14 - i * 6, 604]], leg: 0, post: true });
     for (let i = 0; i < 6; i++) { const w = [[-60 + i * 8, 850 + i * 1.5], [160 + i * 8, 838 + i * 1.5]]; W.person(3, w[0][0], w[0][1], { act: 'walk', way: w, leg: 1, far: true, slow: 1.7, size: 1.15 }); if (i % 2 === 0) W.person(0, w[0][0] + 2, w[0][1] - 3, { act: 'walk', way: w.map(q => [q[0] + 2, q[1] - 3]), leg: 1, far: true, slow: 1.7 }); }
-    const mast = [58, ground(58, 584) + 7, 584]; thing('tower', 58, 584, 2.6, 15, 0, 5); const spy = W.people.filter(p => p.far && p.kind === 0)[1]; W.again = { x: 0, z: 700 };
-    W.aims = [W.aim('primary', 'The Courier', W.target), W.aim('secondary', 'The radio mast', mast, { r: 9, why: 'Calls for help. Without it, no one comes.', then: w => w.mute('The radio is dead. Nobody can call for help.') }), W.aim('hidden', 'The Guide', spy, { zone: [40, 850, 150], clue: 'Walks with the camels.' })]; W.rocketCount = 4; W.spread = 1.7;
+    const pole = thing('mast', 58, 584, 2.6, 25, .3, 5), mast = [58, ground(58, 584) + 10, 584]; const spy = W.people.filter(p => p.far && p.kind === 0)[1]; W.again = { x: 0, z: 700 };
+    W.aims = [W.aim('primary', 'The Courier', W.target), W.aim('secondary', 'The radio mast', mast, { r: 9, thing: pole, why: 'Calls for help. Without it, no one comes.', then: w => w.mute('The radio is dead. Nobody can call for help.') }), W.aim('hidden', 'The Guide', spy, { zone: [40, 850, 150], clue: 'Walks with the camels.' })]; W.rocketCount = 4; W.spread = 1.7;
     for (let i = 0; i < 5; i++) W.person(3, -66 + (i % 3) * 5, 18 + i * 4, { act: 'stand', size: 1.1 });
     flockAt(W, 22, 392, 44);
   },
