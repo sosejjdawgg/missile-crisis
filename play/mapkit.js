@@ -49,40 +49,49 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
 // ---- things that can be added. Each builds itself from ordinary parts, so it collides, hides and breaks like the rest.
 // q: x, z, up (metres above the land), r, h, w, d, yaw, turn (a quarter turn for boxes, which always stand square)
 {
-  const thing = (kind, r, h) => ({ group: 'land', size: { r, h }, spin: true, make: (W, q) => [W.thing(kind, q.x, q.z, q.r, q.h, q.yaw || 0, q.seed || 0)] });
-  const box = (style, w, d, h) => ({ group: 'build', size: { w, d, h }, turn: true, lift: true, make: (W, q) => [B(W, q, 0, 0, q.w, q.d, q.up || 0, q.h, style)] });
-  const B = (W, q, a, b, w, d, y, h, style) => { const g = ground(q.x, q.z); return q.turn ? W.box(q.x + b, q.z + a, d, w, h, { y: g + y, style }) : W.box(q.x + a, q.z + b, w, d, h, { y: g + y, style }); };
+  const thing = (kind, r, h) => ({ group: 'land', size: { r, h }, spin: true, make: (W, q) => { const o = W.thing(kind, q.x, q.z, q.r, q.h, q.yaw || 0, q.seed || 0); o.y += q.up || 0; o.mesh = thingMesh({ ...o, x: 31 * (q.seed || 0), z: 7 }); return [o]; } }); // its roughness belongs to the piece, not the place, so it keeps its shape when moved
+  const box = (style, w, d, h) => ({ group: 'build', size: { w, d, h }, turn: true, lift: true, make: (W, q) => [B(W, q, 0, 0, q.w, q.d, 0, q.h, style)] });
+  const B = (W, q, a, b, w, d, y, h, style) => { const g = ground(q.x, q.z) + (q.up || 0); return q.turn ? W.box(q.x + b, q.z + a, d, w, h, { y: g + y, style }) : W.box(q.x + a, q.z + b, w, d, h, { y: g + y, style }); };
   const gun = (kind, o) => ({ group: 'enemy', lift: true, make: (W, q) => { W.gun(kind, q.x, q.z, { ...o, ...(q.up > .5 && { up: ground(q.x, q.z) + q.up }) }); return []; } });
   const man = (o, kind = 1) => ({ group: 'enemy', lift: true, spin: true, make: (W, q) => { const y = ground(q.x, q.z) + (q.up || 0); W.person(kind, q.x, q.z, { act: 'stand', yaw: q.yaw || 0, ...o, ...(q.up > .5 && { y, room: [q.x - 5, q.x + 5, q.z - 5, q.z + 5, y] }) }); return []; } });
   MAPKIT.parts = {
     spire: { name: 'Rock spire', ...thing('spire', 9, 42) }, mesa: { name: 'Mesa', ...thing('mesa', 110, 95) },
     tent: { name: 'Tent', ...thing('tent', 7, 6.6) }, tower: { name: 'Watchtower', ...thing('tower', 2.6, 15), size: null }, mast: { name: 'Radio mast', ...thing('mast', 2.6, 25), size: { h: 25 } }, pillar: { name: 'Pillar', ...thing('pillar', 1.4, 15) }, fuel: { name: 'Fuel tank', ...thing('fuel', 2, 4.2) }, crate: { name: 'Crate', ...thing('crate', 1.3, 1.6), size: null },
     ...Object.fromEntries(['office', 'glass', 'wall', 'hangar', 'bridge', 'palace', 'slab', 'plain', 'post', 'shed', 'lift', 'desk'].map(s => ['box-' + s, { name: 'Block', hide: true, ...box(s, 8, 8, 8) }])), // copies of blocks already in a mission
+    cave: { name: 'Hollow rock', ...thing('tunnel', 9, 46), up: 7, hint: 'You can fly through it.' },
     house: { name: 'Building', ...box('office', 12, 10, 14) }, glass: { name: 'Glass tower', ...box('glass', 18, 18, 90) }, wall: { name: 'Wall', ...box('wall', 24, 1.6, 9) }, hangar: { name: 'Hangar', ...box('hangar', 13, 12, 9) },
     bridge: { name: 'Bridge', group: 'build', turn: true, size: { w: 22, d: 4, h: 12 }, hint: 'Height is the gap underneath.', make: (W, q) => [B(W, q, 0, 0, q.w, q.d, q.h, 3, 'bridge'), ...[-1, 1].map(s => B(W, q, s * (q.w - 1.6), 0, 1.6, q.d, 0, q.h, 'wall'))] },
-    tunnel: { name: 'Tunnel', group: 'build', turn: true, lift: true, size: { w: 6, d: 40, h: 11 }, hint: 'Width and height are the space inside.', make: (W, q) => [...[-1, 1].map(s => B(W, q, s * (q.w + 1.5), 0, 1.5, q.d, (q.up || 0) - 1, q.h + 1, 'wall')), B(W, q, 0, 0, q.w + 3, q.d, (q.up || 0) + q.h, 3, 'wall')] },
+    tunnel: { name: 'Tunnel', group: 'build', turn: true, lift: true, size: { w: 6, d: 40, h: 11 }, hint: 'Width and height are the space inside.', make: (W, q) => [...[-1, 1].map(s => B(W, q, s * (q.w + 1.5), 0, 1.5, q.d, -1, q.h + 1, 'wall')), B(W, q, 0, 0, q.w + 3, q.d, q.h, 3, 'wall')] },
     window: { name: 'Window tower', group: 'build', turn: true, size: { w: 16, d: 9, h: 60, sill: 26, gap: 10 }, hint: 'The window goes right through.', make: (W, q) => { const top = q.sill + q.gap, side = Math.max(1.5, q.w * .22); return [B(W, q, 0, 0, q.w, q.d, 0, q.sill, 'glass'), B(W, q, 0, 0, q.w, q.d, top, Math.max(2, q.h - top), 'glass'), ...[-1, 1].map(s => B(W, q, s * (q.w - side), 0, side, q.d, q.sill, q.gap, 'glass'))]; } },
     guard: { name: 'Guard', ...man({ temper: 'stand' }) }, charger: { name: 'Guard who charges', ...man({ temper: 'charge' }) }, rocket: { name: 'Rocket soldier', ...man({ temper: 'rocket' }) },
-    patrol: { name: 'Patrol', group: 'enemy', size: { r: 30, n: 5 }, make: (W, q) => { W.patrol(Math.round(q.n), q.x, q.z, q.r, q.r); return []; } },
-    post: { name: 'Outpost', group: 'enemy', hint: 'Four guards who call for help.', make: (W, q) => { for (let i = 0; i < 4; i++) W.person(1, q.x + i * 3 - 4.5, q.z + (i % 2) * 5, { act: 'talk', post: true }); return []; } },
+    patrol: { name: 'Patrol', land: true, group: 'enemy', size: { r: 30, n: 5 }, make: (W, q) => { W.patrol(Math.round(q.n), q.x, q.z, q.r, q.r); return []; } },
+    post: { name: 'Outpost', group: 'enemy', hint: 'Four guards who call for help.', make: (W, q) => { for (let i = 0; i < 4; i++) W.person(1, q.x + i * 3 - 4.5, q.z + (i % 2) * 5, { act: 'talk', post: true, ...(q.up > .5 && { room: [q.x - 8, q.x + 8, q.z - 4, q.z + 9, ground(q.x, q.z) + q.up] }) }); return []; } },
     flak: { name: 'Flak gun', ...gun('flak', { every: .5 }) }, sam: { name: 'Missile launcher', ...gun('sam', { every: 7 }) }, light: { name: 'Searchlight', ...gun('light', { face: 0, arc: 1.2, pace: .6 }) },
-    truck: { name: 'Gun truck', group: 'enemy', spin: true, make: (W, q) => { technical(W, q.x, q.z, q.yaw || 0); return []; } },
+    ...(World.prototype.laser && { laser: { name: 'Ground laser', group: 'enemy', make: (W, q) => { const y = ground(q.x, q.z) + (q.up || 0); W.box(q.x, q.z, 1.5, 1.5, 5, { y, style: 'shed' }); W.gun('laser', q.x, q.z, { up: y + 4.6, dir: [0, 0, -1], len: 0, heat: 0, fire: 0 }); return []; } } }),
+    truck: { name: 'Gun truck', land: true, group: 'enemy', spin: true, make: (W, q) => { technical(W, q.x, q.z, q.yaw || 0); return []; } },
     heli: { name: 'Helicopter', group: 'enemy', lift: true, up: 42, size: { r: 40 }, make: (W, q) => { const y = ground(q.x, q.z) + q.up; W.car('heli', q.x, q.z, 0, { y, home: [q.x, y, q.z, q.r] }); return []; } },
-    people: { name: 'Bystanders', group: 'enemy', size: { r: 8, n: 5 }, make: (W, q) => { W.wander(Math.round(q.n), q.x - q.r, q.x + q.r, q.z - q.r, q.z + q.r); return []; } },
-    camel: { name: 'Camel', ...man({}, 3), lift: false },
+    people: { name: 'Bystanders', land: true, group: 'enemy', size: { r: 8, n: 5 }, make: (W, q) => { W.wander(Math.round(q.n), q.x - q.r, q.x + q.r, q.z - q.r, q.z + q.r); return []; } },
+    camel: { name: 'Camel', ...man({}, 3), lift: false, land: true },
   };
 }
 
 // ---- laying the changes over a finished mission
 {
   const K = MAPKIT, far = (o, c) => Math.hypot(o.x - c.was[1], o.z - c.was[2]);
+  K.laser = (W, b) => b.style === 'shed' && W.guns.find(g => g.kind === 'laser' && Math.abs(g.x - b.x) < .1 && Math.abs(g.z - b.z) < .1); // the laser on this stand; the two are one piece
+  K.fixed = (list, o) => !!(o.go || o.guard || o.moves); // follows a script of its own, so moving it by hand means nothing
   // How high something stands above the land. Guns are kept at their hinge, 2.2 m up.
   K.up = (list, o) => list === 'people' && !o.room ? 0 : (list === 'people' ? o.room[4] : o.y) - ground(o.x, o.z) - (list === 'guns' ? 2.2 : 0);
   K.aimUp = p => p[1] - ground(p[0], p[2]);
   const inside = (b, x, z, e = 1) => b.w ? Math.abs(x - b.x) < b.w + e && Math.abs(z - b.z) < b.d + e : Math.hypot(x - b.x, z - b.z) < b.r + e;
   const moveAim = (W, a, dx, dy, dz) => { if (a.at) a.at = [a.at[0] + dx, a.at[1] + dy, a.at[2] + dz]; if (a.item) { a.item = [a.item[0] + dx, a.item[1] + dy, a.item[2] + dz]; a.first = [...a.item]; } if (a.zone) a.zone = [a.zone[0] + dx, a.zone[1] + dz, a.zone[2]]; };
+  const flee = (e, dx, dy, dz) => { // every place someone means to run to
+    if (!e || e.codes) return e; const q = { ...e }; if (q.at) q.at = [q.at[0] + dx, q.at[1] + dz]; if (q.next?.at) q.next = flee(q.next, dx, dy, dz);
+    if (q.lift) { const l = q.lift = { ...q.lift }; if (l.at) l.at = [l.at[0] + dx, l.at[1] + dz]; if (l.room) l.room = [l.room[0] + dx, l.room[1] + dx, l.room[2] + dz, l.room[3] + dz, l.room[4] + dy]; } return q;
+  };
+  const moveTruck = (c, dx, dy, dz) => { c.x += dx; c.y += dy; c.z += dz; if (c.home) c.home = [c.home[0] + dx, c.home[1] + dy, c.home[2] + dz, c.home[3]]; if (c.leaves) { c.leaves = { ...c.leaves }; for (const k of ['floor', 'high']) if (c.leaves[k] !== undefined) c.leaves[k] += dy; } };
   const movePerson = (W, p, dx, dy, dz) => {
-    p.x += dx; p.z += dz; if (p.way) p.way = p.way.map(w => [w[0] + dx, w[1] + dz]); if (p.room) { const q = p.room; p.room = [q[0] + dx, q[1] + dx, q[2] + dz, q[3] + dz, q[4] + dy]; } p.y = p.room ? p.room[4] : ground(p.x, p.z); if (p.escape?.at) p.escape = { ...p.escape, at: [p.escape.at[0] + dx, p.escape.at[1] + dz] };
+    p.x += dx; p.z += dz; if (p.way) p.way = p.way.map(w => [w[0] + dx, w[1] + dz]); if (p.room) { const q = p.room; p.room = [q[0] + dx, q[1] + dx, q[2] + dz, q[3] + dz, q[4] + dy]; } p.y = p.room ? p.room[4] : ground(p.x, p.z); p.escape = flee(p.escape, dx, dy, dz);
     for (const a of W.aims) if (a.who === p && a.zone) a.zone = [a.zone[0] + dx, a.zone[1] + dz, a.zone[2]];
   };
   // Whatever stands on, in or is fixed to something goes with it.
@@ -92,21 +101,24 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
     for (const p of W.people) if (p.room && !seen.has(p) && on((p.room[0] + p.room[1]) / 2, (p.room[2] + p.room[3]) / 2, p.room[4], 1)) { seen.add(p); movePerson(W, p, dx, dy, dz); }
     for (const g of W.guns) if (g.up !== undefined && !seen.has(g) && on(g.x, g.z, g.up, 2)) { seen.add(g); g.x += dx; g.z += dz; g.y += dy; g.up += dy; }
     for (const a of W.aims) if (a.at && !seen.has(a) && (a.thing === b || (!a.thing && inside(was, a.at[0], a.at[2], 4) && a.at[1] > was.y - 1 && a.at[1] < top + 7))) { seen.add(a); moveAim(W, a, dx, dy, dz); }
+    for (const c of W.trucks) if (was.w && !c.go && !seen.has(c) && on(c.x, c.z, c.y, 0)) { seen.add(c); moveTruck(c, dx, dy, dz); }
+    const T = W.terminal; if (T && (T.box === b || T.under === b) && !seen.has(T)) { seen.add(T); T.x += dx; T.y += dy; T.z += dz; for (const q of [T.box, T.under]) if (!seen.has(q)) { seen.add(q); q.x += dx; q.y += dy; q.z += dz; } for (const p of W.people) if (p.escape?.codes) p.escape = { ...p.escape, at: [p.escape.at[0] + dx, p.escape.at[1] + dz] }; }
     const D = W.door; if (D && !seen.has(D) && was.w && Math.abs(D.y - top) < 2 && inside(was, D.x, D.z, 2)) { seen.add(D); D.x += dx; D.y += dy; D.z += dz; if (W.shelter) W.shelter = [W.shelter[0] + dx, W.shelter[1] + dz]; }
   }
   // May this be taken away? Not if the mission needs it.
-  K.needed = (W, list, o) => (list === 'people' && (o === W.target || o.clerk || W.aims.some(a => a.who === o))) || (list === 'trucks' && (o.go || W.aims.some(a => a.car === o) || W.people.some(p => p.escape?.car === o || p.seat === o))) || (list === 'things' && W.aims.some(a => a.thing === o)) || (list === 'boxes' && W.aims.some(a => a.at && !a.jewel && inside(o, a.at[0], a.at[2], 1.5) && a.at[1] > o.y - 1 && a.at[1] < o.y + o.h + 7));
+  K.needed = (W, list, o) => (list === 'people' && (o === W.target || o.clerk || W.aims.some(a => a.who === o))) || (list === 'trucks' && (o.go || o.leaves || W.aims.some(a => a.car === o) || W.people.some(p => p.escape?.car === o || p.seat === o))) || (list === 'things' && W.aims.some(a => a.thing === o)) || (list === 'boxes' && W.terminal && (o === W.terminal.box || o === W.terminal.under)) || (list === 'boxes' && W.aims.some(a => a.at && !a.jewel && inside(o, a.at[0], a.at[2], 1.5) && a.at[1] > o.y - 1 && a.at[1] < o.y + o.h + 7));
   function find(W, list, c) { // the thing a change speaks of, even if the mission has been rewritten a little since
     const all = W[list].filter(o => o._k && !o._c && K.kindOf(list, o) === c.was[0]), i = all.find(o => o._k === list + '/' + c.i); if (i && far(i, c) < 2) return i;
     const near = all.sort((a, b) => far(a, c) - far(b, c))[0]; return near && far(near, c) < 2 ? near : i;
   }
   function change(W, list, o, c) {
-    if (c.gone) { if (K.needed(W, list, o)) return; W[list] = W[list].filter(q => q !== o); if (list === 'trucks') W.people = W.people.filter(p => p.on !== o); return; }
+    if (c.gone) { if (K.needed(W, list, o)) return; W[list] = W[list].filter(q => q !== o); if (list === 'boxes') { const l = K.laser(W, o); W.guns = W.guns.filter(g => g !== l); } if (list === 'trucks') W.people = W.people.filter(p => p.on !== o); return; }
     const x = c.x ?? o.x, z = c.z ?? o.z, was = { x: o.x, y: o.y, z: o.z, w: o.w, d: o.d, h: o.h, r: o.r }, dx = x - o.x, dz = z - o.z, up = c.up ?? K.up(list, o), y = ground(x, z) + up;
     if (list === 'people') { if (c.up !== undefined && c.up > .5 && !o.room) o.room = [o.x - 5, o.x + 5, o.z - 5, o.z + 5, o.y]; movePerson(W, o, dx, o.room ? y - o.room[4] : 0, dz); if (c.temper) o.temper = c.temper; if (c.yaw !== undefined) o.yaw = c.yaw; return; }
-    if (list === 'trucks') { o.x = x; o.z = z; if (c.yaw !== undefined) o.yaw = c.yaw; if (o.home) { o.home = [o.home[0] + dx, c.up !== undefined ? y : o.home[1], o.home[2] + dz, o.home[3]]; } o.y = o.home && c.up !== undefined ? y : ground(x, z); return; }
+    if (list === 'trucks') { if (c.yaw !== undefined) o.yaw = c.yaw; moveTruck(o, dx, y - o.y, dz); return; }
     if (list === 'guns') { o.x = x; o.z = z; o.y = y + 2.2; if (up > .5) o.up = y; else delete o.up; if (c.every) o.every = c.every; if (o.home) o.home = [x, y, z]; return; }
-    o.x = x; o.z = z; o.y = y; for (const k of ['r', 'h', 'w', 'd', 'yaw', 'style']) if (c[k] !== undefined) o[k] = c[k]; if (list === 'boxes') o.r = Math.hypot(o.w, o.d); delete o.mesh; delete o.hull;
+    const kept = list === 'things' && c.r === undefined && c.h === undefined ? thingMesh(o) : null;
+    o.x = x; o.z = z; o.y = y; for (const k of ['r', 'h', 'w', 'd', 'yaw', 'style']) if (c[k] !== undefined) o[k] = c[k]; if (list === 'boxes') o.r = Math.hypot(o.w, o.d); if (kept) o.mesh = kept; else delete o.mesh;
     carry(W, o, dx, o.y + o.h - was.y - was.h, dz, was);
   }
   K.apply = (W, E) => {
@@ -116,7 +128,7 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
     for (const list of K.kinds) { const todo = by[list].map(c => [find(W, list, c), c]); for (const [o, c] of todo) if (o) { o._c = true; change(W, list, o, c); } else K.missed++; }
     W.aims.forEach((a, i) => {
       const c = E.set?.['aims/' + i], t = E.set?.['aims/' + i + '/to'], p = a.item || a.at;
-      if (c && p && (!c.name || c.name === a.name)) { const x = c.x ?? p[0], z = c.z ?? p[2], y = ground(x, z) + (c.up ?? K.aimUp(p)), dx = x - p[0], dz = z - p[2]; moveAim(W, a, dx, y - p[1], dz); if (a.jewel && a.zone) { const s = Math.min(a.zone[2], 60); if (Math.hypot(a.zone[0] - x, a.zone[1] - z) > s) a.zone = [x, z, a.zone[2]]; } if (a.thing && (dx || dz)) { a.thing.x += dx; a.thing.z += dz; a.thing.y = ground(a.thing.x, a.thing.z); delete a.thing.mesh; } }
+      if (c && p && (!c.name || c.name === a.name)) { const x = c.x ?? p[0], z = c.z ?? p[2], y = ground(x, z) + (c.up ?? K.aimUp(p)), dx = x - p[0], dz = z - p[2]; moveAim(W, a, dx, y - p[1], dz); if (a.jewel && a.zone) { const s = Math.min(a.zone[2], 60); if (Math.hypot(a.zone[0] - x, a.zone[1] - z) > s) a.zone = [x, z, a.zone[2]]; } if (a.thing && (dx || dz)) { thingMesh(a.thing); a.thing.x += dx; a.thing.z += dz; a.thing.y += a.at[1] - p[1]; } }
       if (t && a.to) { const dx = t.x - a.to[0], dz = t.z - a.to[2]; a.to = [t.x, ground(t.x, t.z) + 6, t.z]; for (const p of W.people) if (p.clerk === a) movePerson(W, p, dx, 0, dz); }
     });
     (E.add || []).forEach((q, i) => { const part = K.parts[q.t]; if (!part) return; const n = K.kinds.map(l => W[l].length); part.make(W, { ...part.size, up: part.up || 0, seed: i, ...q }); K.kinds.forEach((l, j) => W[l].slice(n[j]).forEach(o => { o._a = i; })); });
