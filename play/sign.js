@@ -17,7 +17,7 @@ void main(){ float r=length(gl_PointCoord-.5)*2., a=smoothstep(1.,.6,r)*vA*uFade
 const WARM = ['#0B0908', '#5A2A00', '#FFA51F', '#FFF0C4'];
 const RED = ['#0B0908', '#5A0604', '#FF2B1C', '#FFD9CF'];
 const PARTS = [ // what is drawn from dots, and how: depth in pixels, brightness
-  ['h1 svg', { kind: 'logo', which: 0, deep: 13, step: 1.6, sway: .07 }], ['h1 svg path:last-child', { kind: 'logo', which: 1, deep: 24, step: 1.9, sway: .07 }], ['h2', { kind: 'text', deep: 15, sway: .035 }], ['#dfar', { kind: 'text', deep: 26, sway: .06, step: 2.4 }], ['#aim b,#gauges b', { kind: 'count', deep: 2.6 }],
+  ['h1 svg', { kind: 'logo', which: 0, deep: 38, step: 1.6, sway: .07 }], ['h1 svg path:last-child', { kind: 'logo', which: 1, deep: 36, step: 1.9, sway: .07 }], ['h2', { kind: 'text', deep: 15, sway: .035 }], ['#dfar', { kind: 'text', deep: 26, sway: .06, step: 2.4 }], ['#aim b,#gauges b', { kind: 'count', deep: 2.6 }],
   ['.main', { kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }], ['nav button', { kind: 'slab', deep: 8, letters: true, face: .2 }], ['.row button,#done', { kind: 'slab', deep: 7, face: .2 }],
   ['#flare,#boost', { kind: 'ring', n: 620, tube: 1.7, lum: .72, disc: 1 }], ['#beads,#hull,#boost div', { kind: 'bars', deep: 2.5 }], ['#pause', { kind: 'pause', deep: 4 }], ['#ringed', { kind: 'ring', n: 760, tube: 1.8, lum: .6, ticks: 1 }], ['#knob', { kind: 'ball' }],
   ['#orders i,#tags span', { kind: 'slab', deep: 6, letters: true, face: .34 }],
@@ -55,7 +55,9 @@ class Sign {
     if (o.kind === 'text') walls = this.relief(face, this.mask(w, h, this.words(e, cs, box)), w, h, { step: o.step || fine, deep: o.deep });
     else if (o.kind === 'logo') {
       const v = e.ownerSVGElement || e, B = v.viewBox.baseVal, r = v.getBoundingClientRect(), k = Math.min(r.width / B.width, r.height / B.height), ox = r.left - box.left + (r.width - B.width * k) / 2, oy = r.top - box.top + (r.height - B.height * k) / 2;
-      [v.querySelectorAll('path')[o.which]].forEach(p => { const i = o.which; const d = new Path2D(p.getAttribute('d')); walls = walls.concat(this.relief(face, this.mask(w, h, x => { x.translate(ox, oy); x.scale(k, k); x.translate(-B.x, -B.y); x.fill(d, 'evenodd'); }), w, h, { step: o.step * Math.max(.8, Math.min(1.15, k)), deep: o.deep, z: i * 14, lum: i ? 1.2 : .8, wall: .55, bevel: 2.6 }));  });
+      const cast = []; [v.querySelectorAll('path')[o.which]].forEach(p => { const i = o.which; const d = new Path2D(p.getAttribute('d')); walls = walls.concat(this.relief(face, this.mask(w, h, x => { x.translate(ox, oy); x.scale(k, k); x.translate(-B.x, -B.y); x.fill(d, 'evenodd'); }), w, h, { step: o.step * Math.max(.8, Math.min(1.15, k)), deep: o.deep * Math.min(1.7, k / .57), z: i * 14, lum: i ? 1.2 : .8, wall: i ? .6 : .5, bevel: 2.6 }));
+        const D = o.deep * Math.min(1.7, k / .57); if (!i) { const m = this.mask(w, h, x => { x.translate(ox, oy); x.scale(k, k); x.translate(-B.x, -B.y); x.fill(d, 'evenodd'); }), st = 2.3, q = k / .57; for (let y = 0, j = 0; y < h; y += st * .87, j++) for (let X = (j % 2) * st / 2; X < w; X += st) if (m(X, y) > .5) cast.push(X + 9 * q, y + 10 * q, -D - 22 * q, 0, 0, 1, Math.random(), .13, st * 1.25); } });
+      { const rows = []; for (let i = 0; i < walls.length; i += 9) rows.push(walls.slice(i, i + 9)); rows.sort((a, b) => a[2] - b[2]); walls = cast.concat(rows.flat()); } // the shadow first, then the block from its back edge forward
     } else if (o.kind === 'slab') {
       const cut = Math.min(o.cut || 5, h / 3), words = this.words(e, cs, box), t = this.mask(w, h, words), near = (x, y) => { for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) if (t(x + a, y + b) > .3) return true; return false; }; const letters = []; let lw = [];
       if (o.letters) lw = this.relief(letters, t, w, h, { step: fine * .95, deep: 4, z: 5, lum: 1.9, wall: .4 });

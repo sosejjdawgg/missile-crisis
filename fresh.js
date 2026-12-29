@@ -13,7 +13,7 @@
       sessionStorage.setItem('fresh', live); leaving = true; root.classList.add('wait'); await Promise.race([fetch(location.href, { cache: 'reload' }), wait(4000)]).catch(() => { }); location.reload();
     } catch { }
   };
-  const drawn = new Promise(ok => { const look = () => { const c = document.body?.classList; if (c && (c.contains('dots') || c.contains('plain'))) { let n = 4; const next = () => n-- ? requestAnimationFrame(next) : ok(); next(); } else requestAnimationFrame(look); }; look(); });
+  const drawn = new Promise(ok => { const look = () => { const c = document.body?.classList; if (c && (c.contains('dots') || c.contains('plain') || document.body.dataset.screen === 'broken')) { let n = 4; const next = () => n-- ? requestAnimationFrame(next) : ok(); next(); } else requestAnimationFrame(look); }; look(); });
   const type = new Promise(ok => addEventListener('DOMContentLoaded', () => document.fonts.load('900 expanded 40px Archivo').then(ok, ok)));
   Promise.all([Promise.race([check(true), wait(2500)]), Promise.race([type, wait(3000)]).then(() => Promise.race([drawn, wait(4000)]))]).then(() => { if (!leaving) { shown = true; root.classList.remove('wait'); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && shown) check(); }); addEventListener('pageshow', e => { if (e.persisted) check(); });

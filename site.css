@@ -76,7 +76,7 @@ footer nav{flex-wrap:wrap;padding:8px var(--g) 18px;font-weight:700;font-size:15
 
 @media(max-width:820px){
   .hero{min-height:600px}.hero::after{background:linear-gradient(#0b0908e6 34%,#0b090800 52%,#0b090800 74%,#0b0908d9)}
-  .words{bottom:auto;top:68px;width:auto;right:var(--g)}.words p{margin:18px 0 0}
+  .words{bottom:auto;top:68px;width:auto;right:var(--g)}.words p{margin:30px 0 0}
   .words .start{position:absolute;left:0;top:calc(100svh - 68px - 96px);width:100%}.steer{bottom:106px}
   .stage{display:block}.screen{position:relative;height:38svh}.screen::after{background:none}
   .file{width:auto;margin:0 var(--g);padding:20px 0 44px}.file h2{font-size:min(6.7vw,44px)}#fly{width:100%;order:1;margin:0 0 4px}#lock{order:2;margin:4px 0 8px}.brief{order:3}
