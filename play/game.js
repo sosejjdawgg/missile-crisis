@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // Ties flight, picture, controls, sound and screens together.
 {
   const $ = id => document.getElementById(id), body = document.body, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,7 +37,7 @@
   function load(k, spec) { const t = sound.hold(); build(k, spec); sound.held(t); }
   function build(k, spec) {
     if (!spec?.endless) { run = null; body.classList.remove('endless'); } n = k; const open = !spec && !!levelSpec(k).mission; body.classList.toggle('world', open); body.classList.toggle('gold', open && levelSpec(k).mission === 'train'); body.classList.remove('cut', 'shot', 'tell');
-    if (open) { DV ||= new WorldView(R); D = L = f = new World(k, levelSpec(k)); DV.setLevel(D); } else { D = null; L = new Level(k, spec); R.setLevel(L); f = newFlight(L); rubble = new Debris(1500, 46, () => -1e3, caveWall, .62); shardN = 0; }
+    if (open) { if (!DV) { DV = new WorldView(R); DV.r.q = TIERS[tier][1]; } D = L = f = new World(k, levelSpec(k)); DV.setLevel(D); } else { D = null; L = new Level(k, spec); R.setLevel(L); f = newFlight(L); rubble = new Debris(1500, 46, () => -1e3, caveWall, .62); shardN = 0; }
     $('said').textContent = ''; saidT = 0; last = ''; input.boost = false; tries = L.duct || L.chase ? 3 : 1; again = 0; list();
     body.classList.remove('free'); reset(); const c = PAL[L.tint || (L.cold ? 'cold' : 'warm')]; pal = c.flatMap(rgb); base = pal; other = L.drift ? PAL[L.drift].flatMap(rgb) : null; body.style.setProperty('--rule', c[2]); body.style.setProperty('--sig', c[3]); body.classList.toggle('cold', !!L.cold); body.classList.toggle('green', L.tint === 'green'); $('bg').content = c[0]; }
   function reset() { cat = null; coals.fresh = null; cam = { x: 0, y: .5, tx: 0, ty: 0 }; roll = 0; tilt = [0, 0]; parts.forEach(p => p.life = 0); endT = 0; shake = 0; }
@@ -98,7 +99,7 @@
   }
   const caveWall = (x, y, z) => { const c = L.mid(-z), dx = x - c[0], dy = y - c[1], d = Math.hypot(dx, dy), w = L.wall(-z, Math.atan2(dy, dx)) - .06; return d > w ? [-dx / d, -dy / d, 0, d - w] : null; };
   let nFree = 0, nGhost = 0;
-  const put = (x, y, z, l, s) => { if (nFree < N_FREE) R.free.set([x, y, z, l, s], 5 * nFree++); };
+  const put = (x, y, z, l, s) => { if (nFree >= N_FREE) return; const a = R.free, o = 5 * nFree++; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = l; a[o + 4] = s; };
 
   // The jaguar: its body, the coals it sheds, the earth its paws throw, and the torches beside every stone.
   let coals = [], cat = null, growl = 0, snarl = 0;
@@ -186,12 +187,12 @@
     let i1 = 1.05 * flick * (1 + .45 * f.flare); if (over) i1 = 5 * Math.exp(-endT * 6) + 2 * Math.exp(-endT * 1.7) + .25 * Math.exp(-endT * .4); const bang = won && f.prey; if (bang) i1 = 5 * Math.exp(-endT * 6) + 2.4 * Math.exp(-endT * 1.5) + .4 * Math.exp(-endT * .3); else if (won) i1 *= Math.exp(-endT * 5);
     loose(dt, tail, back, over || won ? Math.exp(-endT * 4) : 1);
     const g = L.target(f.t), S = {
-      scars: new Float32Array(Array.from({ length: 6 }, (_, i) => L.scars[i] || [0, 0, 0, 0]).flat()), vp, cam: e, camS, s: f.s, t: f.t, px: Math.min(W, H * .62) / 430 * dpr, l1: [tail[0] + back[0] * .35, tail[1] + back[1] * .35, tail[2] + back[2] * .35], l2: cat ? [cat.p[0] + cat.F[0] * 3.5, cat.p[1] + 1.2, cat.p[2] + cat.F[2] * 3.5] : [g[0], g[1], -L.len + 1.6], cat: cat ? Math.max(1, f.prey.s - camS) : 0, catBoom: cat && won ? Math.max(.001, endT) : 0, i1, i2: (cat ? 1.5 : L.red ? .4 : .85) * (won ? (1 + endT * 3) * Math.exp(-endT * .9) : 1),
+      scars: new Float32Array(Array.from({ length: 6 }, (_, i) => L.scars[i] || [0, 0, 0, 0]).flat()), vp, cam: e, camS, s: f.s, t: f.t, px: Math.min(W, H * .62) / 430 * fine, l1: [tail[0] + back[0] * .35, tail[1] + back[1] * .35, tail[2] + back[2] * .35], l2: cat ? [cat.p[0] + cat.F[0] * 3.5, cat.p[1] + 1.2, cat.p[2] + cat.F[2] * 3.5] : [g[0], g[1], -L.len + 1.6], cat: cat ? Math.max(1, f.prey.s - camS) : 0, catBoom: cat && won ? Math.max(.001, endT) : 0, i1, i2: (cat ? 1.5 : L.red ? .4 : .85) * (won ? (1 + endT * 3) * Math.exp(-endT * .9) : 1),
       reach: L.reach * (1 + .3 * f.flare), fin: [fw[0], fw[1], over ? 0 : 1], pal, bg: pal.slice(0, 3), fade: 1, body: won ? null : m, boom: over ? Math.max(.001, endT) : 0,
       bodyLight: [0, 1, 2].map(i => tail[i] + back[i] * .9 - rt[i] * .9 + (i === 1 ? .55 : 0)), nFree, nGhost,
     };
     const ms = onScreen(vp, [f.x, f.y, -f.s]), ts = onScreen(vp, tail.map((v, i) => v + back[i] * 1.2)), fly = !over && !won && mode === 'play';
-    S.post = { base: .98 * (1 + 2.6 * flash * (calm ? .3 : 1)), glow: L.hell || L.skin ? .5 : .34, pal, cold: !!L.cold, cool: COOL[L.tint], near: zn, far: zf, t: clock, dpr, sun: sunAt(vp, S.l2, cat ? .3 : smooth(120, 45, L.len - f.s)), mid: ms[2] > 0 ? ms : [.5, .5], focus: fly ? f.flare : 0, smear: fly && !calm ? .8 * f.b * (1 - f.flare) : 0, heat: fly && !calm && ts[2] > .5 ? [ts[0], ts[1], .8 * t / 2 / ts[2], 1 + f.b] : null, ring: over && !calm && endT < 1 && ms[2] > .5 ? [ms[0], ms[1], Math.min(3, (.4 + endT * 14) * t / 2 / ms[2]), .045 * Math.exp(-endT * 3.5)] : null, exp: over ? 1 + .4 * Math.exp(-endT * 9) : 1 };
+    S.post = { base: .98 * (1 + 2.6 * flash * (calm ? .3 : 1)), glow: L.hell || L.skin ? .5 : .34, pal, cold: !!L.cold, cool: COOL[L.tint], near: zn, far: zf, t: clock, dpr: fine, sun: sunAt(vp, S.l2, cat ? .3 : smooth(120, 45, L.len - f.s)), mid: ms[2] > 0 ? ms : [.5, .5], focus: fly ? f.flare : 0, smear: fly && !calm ? .8 * f.b * (1 - f.flare) : 0, heat: fly && !calm && ts[2] > .5 ? [ts[0], ts[1], .8 * t / 2 / ts[2], 1 + f.b] : null, ring: over && !calm && endT < 1 && ms[2] > .5 ? [ms[0], ms[1], Math.min(3, (.4 + endT * 14) * t / 2 / ms[2]), .045 * Math.exp(-endT * 3.5)] : null, exp: over ? 1 + .4 * Math.exp(-endT * 9) : 1 };
     if (bang) { const p = cat.p, q = onScreen(vp, p); S.l1 = [p[0], p[1] + 1.5, p[2] + .5]; if (!calm && endT < 1 && q[2] > .5) S.post.ring = [q[0], q[1], Math.min(3, (.4 + endT * 16) * t / 2 / q[2]), .05 * Math.exp(-endT * 3.5)]; S.post.exp = 1 + .4 * Math.exp(-endT * 8); }
     S.safe = f.safe; R.draw(S);
   }
@@ -308,6 +309,7 @@
   const turned = { x: 0, y: 0 }; let deeper = 0, rasp = -1;
   let acc = 0;
   let hitAt = null, since = 0;
+  const flag = (k, v) => { if (body.classList.contains(k) !== v) body.classList.toggle(k, v); };
   function outdoors(dt) {
     let w = dt; // world time
     if (mode === 'play') {
@@ -318,13 +320,13 @@
     } else if (D.end) { D.flare *= Math.exp(-dt * 5); endT += dt; }
     if (D.off && D.blast && !D.blast.quiet && D.intro <= 0 && mode !== 'title') { if (hitAt !== D.blast) { hitAt = D.blast; since = 0; } since += dt; w = dt * (since < .11 ? .05 : D.slow ? .13 + .87 * smooth(1.9, 3, since) : .3 + .7 * smooth(.35, 1.5, since)); }
     const shot = mode === 'play' && D.scene && !D.end && !D.scene.over ? D.scene : null; if (shot) { if (!shot.on) { shot.on = true; $('whom').textContent = shot.name; sound.play('slow'); } const was = shot.part; w = dt * shot.advance(dt); if (!shot.spoken && (shot.real > .3 || shot.part > 0)) { shot.spoken = true; sound.say(.04); } if (shot.part === 1 && was === 1 && !shot.siren && shot.at > 1.5 && shot.crew.length) { shot.siren = true; sound.play('siren'); } }
-    body.classList.toggle('shot', !!shot && !shot.over); body.classList.toggle('tell', !!shot && shot.part > 0); if (!shot && $('fate').textContent) $('fate').textContent = ''; // the world holds its breath as it hits else if (mode === 'title') D.intro = 9;
+    flag('shot', !!shot && !shot.over); flag('tell', !!shot && shot.part > 0); if (!shot && $('fate').textContent) $('fate').textContent = ''; // the world holds its breath as it hits else if (mode === 'title') D.intro = 9;
     for (let left = w; left > 1e-6 && mode !== 'pause';) { const h = Math.min(left, 1 / 60); D.step(h, input); left -= h; if (D.end && mode === 'play' && !(deeper > 0)) { finish(); break; } }
     D.debris.floor && (D.rich = DV.r.q); D.debris.step(Math.min(.034, w)); if (w > 0) animate(D, w, DV.eye); if (D.debris.landed > 2 && Math.random() < dt * 26) sound.play('patter');
-    if (mode === 'play') { if (D.cleared && !D.banked && !shot) { D.banked = true; unlock(); if (D.todo().length && !levelSpec(n).inside) { D.say('Mission complete. The jewel is a bonus.'); sound.play('found'); } } body.classList.toggle('free', !!D.banked && !levelSpec(n).inside); body.classList.toggle('cut', D.intro > 0); hud(); sound.level(D.intro > 0 ? .1 : D.off ? 0 : .34, D.intro > 0 ? .05 : .5 - .4 * D.flare); }
-    for (const s of D.said.splice(0)) if (mode === 'play' && D.scene && !D.end && !D.scene.over) $('fate').textContent = / is gone\.$|^They |^Full|running|seen you/.test(s) ? $('fate').textContent : s; else if (mode === 'play') { $('said').textContent = s; saidT = 2.8; } body.classList.toggle('spent', mode === 'play' && (D.between > 0 || !!D.end)); speak(dt);
+    if (mode === 'play') { if (D.cleared && !D.banked && !shot) { D.banked = true; unlock(); if (D.todo().length && !levelSpec(n).inside) { D.say('Mission complete. The jewel is a bonus.'); sound.play('found'); } } flag('free', !!D.banked && !levelSpec(n).inside); flag('cut', D.intro > 0); hud(); sound.level(D.intro > 0 ? .1 : D.off ? 0 : .34, D.intro > 0 ? .05 : .5 - .4 * D.flare); }
+    for (const s of D.said.splice(0)) if (mode === 'play' && D.scene && !D.end && !D.scene.over) $('fate').textContent = / is gone\.$|^They |^Full|running|seen you/.test(s) ? $('fate').textContent : s; else if (mode === 'play') { $('said').textContent = s; saidT = 2.8; } flag('spent', mode === 'play' && (D.between > 0 || !!D.end)); speak(dt);
     if (mode !== 'title') { const q = {}; for (const s of D.sounds.splice(0)) if ((q[s] = (q[s] || 0) + 1) < 3) sound.play(s); } else D.sounds.length = 0;
-    DV.draw(dt, mode === 'pause' ? 0 : w, W, H, dpr, mode, pal, calm); threats();
+    DV.draw(dt, mode === 'pause' ? 0 : w, W, H, fine, mode, pal, calm); threats();
   }
   // A rocket in pursuit that is out of the picture leans in from the edge as a red wedge of dots:
   // from below when it is behind, wider and taller the closer it comes.
@@ -343,11 +345,11 @@
     return n;
   }
   function speak(dt) { saidT -= dt; $('said').style.opacity = saidT > 0 && mode === 'play' ? 1 : 0; }
-  function tick(dt) { step(dt); signs?.draw(dt, W, H, dpr, pal, body.dataset.screen, calm); }
+  function tick(dt) { step(dt); signs?.draw(dt, W, H, dpr, pal, body.dataset.screen, calm, window.__manual ? 0 : tier > 2 ? 2 : 1); }
   function step(dt) {
     mood(dt); if (mode === 'pause') dt = 0; clock += dt; const T = 1 / 120;
-    if (film?.on) { if (mode === 'play' || mode === 'pause') { if (dt && !film.step(dt, k => sound.play(k))) lifted(); else { film.draw(dt, W, H, dpr, pal, !!L.cold, COOL[L.tint], calm, Math.max(.45, DV ? DV.r.q : 1)); if (marked) threats(); $('said').style.opacity = 0; return; } } else { film.end(); body.classList.remove('film'); } }
-    if (mode === 'brief') { const b = $('chart').getBoundingClientRect(), at = map.draw(dt, W, H, dpr, pal, { x: b.left, y: b.top, w: b.width, h: b.height }, calm); [...$('tags').children].forEach((s, i) => { s.style.transform = `translate(${at[i][0].toFixed(1)}px,${at[i][1].toFixed(1)}px) translate(-50%,-50%)`; }); return; }
+    if (film?.on) { if (mode === 'play' || mode === 'pause') { if (dt && !film.step(dt, k => sound.play(k))) lifted(); else { film.draw(dt, W, H, fine, pal, !!L.cold, COOL[L.tint], calm, Math.max(.45, DV ? DV.r.q : 1)); if (marked) threats(); $('said').style.opacity = 0; return; } } else { film.end(); body.classList.remove('film'); } }
+    if (mode === 'brief') { const b = $('chart').getBoundingClientRect(), at = map.draw(dt, W, H, fine, pal, { x: b.left, y: b.top, w: b.width, h: b.height }, calm); [...$('tags').children].forEach((s, i) => { s.style.transform = `translate(${at[i][0].toFixed(1)}px,${at[i][1].toFixed(1)}px) translate(-50%,-50%)`; }); return; }
     if (deeper > 0) { deeper -= dt; if (deeper <= 0) { const t = D.t, best = levelSpec(n).inside; start(n, best); f.t = t; return; } }
     if (D) return outdoors(dt); if (marked) threats();
     speak(dt);
@@ -361,12 +363,23 @@
     } else if (mode === 'over' || mode === 'won') { endT += dt; if (mode === 'won') f.t += dt; }
     draw(dt);
   }
-  let dpr = 1; function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; const c = $('view'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); } addEventListener('resize', size); size();
-  let prev = 0; let slow = 16, held = 0; const loop = t => {
+  // How hard the picture may work the phone. Each step gives up what is missed least: first sharpness nobody can see at that size, then the finest dots, last the soft shading.
+  const TIERS = [[2, 1, 2], [1.65, 1, 2], [1.4, .85, 2], [1.4, .75, 1], [1.2, .6, 1], [1, .5, 1], [1, .42, 0]]; let tier = Math.max(0, Math.min(5, save.pace | 0));
+  let dpr = 1, fine = 1; function size() { dpr = Math.min(2, devicePixelRatio || 1); fine = Math.min(dpr, TIERS[tier][0]); W = innerWidth; H = innerHeight; const c = $('view'), w = Math.round(W * fine), h = Math.round(H * fine); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
+  function ease(t) { tier = t; const [, q, p] = TIERS[t]; if (DV) DV.r.q = q; if (R.post.p) R.post.level = p; size(); } addEventListener('resize', size); size();
+  // The pace keeper. It looks at every second of flight, steps down at once when pictures come late, and remembers for next time.
+  // If stepping down does not help, the phone itself is holding the rate (saving battery, say), so the good picture comes back.
+  let prev = 0, sum = 0, seen = 0, rest = 0, calmFor = 0, before = null, capped = false, floor = 0;
+  function keep(raw) {
+    if (raw > 160) { rest = 12; return; } if (rest > 0) { rest--; return; } if (mode !== 'play' && !(film && film.on)) { sum = seen = 0; return; }
+    sum += raw; if (++seen < 32) return; const avg = sum / seen; sum = seen = 0; if (capped) return;
+    if (before && avg > before.avg * .94) { if (++before.vain >= 3) { capped = true; before = null; ease(floor); save.pace = floor; store(); return; } } else if (before && avg <= before.avg * .94) before = null;
+    if (avg > 19.5 && tier < TIERS.length - 1) { if (!before) { before = { avg, vain: 0 }; floor = tier; } ease(tier + 1); rest = 6; calmFor = 0; save.pace = tier; store(); } // late: ease off
+    else if (avg < 17.4) { before = null; if (tier > 0 && (calmFor += 32 * avg) > 40000 * (1 + (keep.tries || 0) * 2) && (keep.tries || 0) < 2) { keep.tries = (keep.tries || 0) + 1; calmFor = 0; ease(tier - 1); rest = 6; save.pace = tier; store(); } }
+  }
+  const loop = t => {
     const raw = t - prev, dt = Math.min(.05, raw / 1000 || 0); prev = t;
-    sound.pace(raw); if (slow < 24) sound.warm(run ? 1 : n, mode === 'play' ? 1 : 3);
-    if (raw < 200) slow += (raw - slow) * .05; // draw fewer dots if the device cannot keep up
-    if (++held > 45 && slow > 23) { held = 0; const q = DV && D ? DV.r.q : 0; if (R.post.level > 1) R.post.level = 1; else if (q > .5) DV.r.q *= .82; else if (R.post.level) R.post.level = 0; else if (q > .4) DV.r.q *= .82; }
+    sound.pace(raw); if (raw < 24) sound.warm(run ? 1 : n, mode === 'play' ? 1 : 3); keep(raw);
     tick(dt); requestAnimationFrame(loop); };
   window.claude?.hot?.snapshot(() => ({ n, playing: mode === 'play' || mode === 'pause' }));
   addEventListener('pointerdown', () => sound.on(), { once: true });

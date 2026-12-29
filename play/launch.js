@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // The launch, seen from inside the launcher: in among the gears, along the striker, through the ignition, up the
 // rifled barrel ahead of the nose, and out of the muzzle with the gas. All dots, like everything else.
 const LAUNCH_VS = `#version 300 es
@@ -54,7 +55,7 @@ class Launch {
   step(dt, play) { this.t += dt; while (this.cues.length && this.cues[0][0] <= this.t) play(this.cues.shift()[1]); if (this.t >= FILM.end) this.on = false; return this.on; }
   // Where the missile is along the barrel (its middle), and how far it has turned.
   shell(t) { const F = FILM; if (t < F.fire) return 0; if (t < F.bore) return -.9 * ((t - F.fire) / (F.bore - F.fire)) ** 2.2; if (t < F.out) { const k = (t - F.bore) / (F.out - F.bore); return -.9 - (BARREL - 3.4) * (k * .35 + k * k * .65); } const s = t - F.out; return MUZZLE + 2.5 - 2.1 * s - 1.7 * s * s - 9 * Math.max(0, s - 1.35) ** 2.4; }
-  put(x, y, z, l, s) { if (this.n < 14000) this.free.set([x, y, z, l, s], 5 * this.n++); }
+  put(x, y, z, l, s) { if (this.n >= 14000) return; const a = this.free, o = 5 * this.n++; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = l; a[o + 4] = s; }
   draw(dt, W, H, dpr, pal, cold, cool, calm, share = 1) { // share: how many of the dots a slow phone can manage
     const gl = this.R.gl, R = this.R, t = this.t, F = FILM, asp = W / H, P = this.parts, C = Math.cos, S = Math.sin, sm = smooth; this.n = 0;
     const mz = this.shell(t), spin = t < F.fire ? .3 : .3 + (mz * -.29), slam = t < F.strike - .1 ? 0 : Math.min(1, ((t - F.strike + .1) / .1) ** 2), rec = t > F.strike ? .16 * Math.exp(-(t - F.strike) * 7) : 0;

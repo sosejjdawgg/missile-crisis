@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // The endless run: one rocket, one world after another. The first three are always the same, in the same order.
 // After hell nothing is promised: each world draws its own shape, light, walls and dangers.
 const MAD = {

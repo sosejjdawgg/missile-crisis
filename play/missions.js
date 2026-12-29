@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // The layout of each open-air mission. W is the World being built; see its building blocks in world.js.
 const startAt = (W, x, z, up, yaw = 0) => Object.assign(W.m, { x, z, y: ground(x, z) + up, yaw });
 const flockAt = (W, x, z, k) => { for (let i = 0; i < k; i++) { const a = x + W.R(-14, 14), b = z + W.R(-12, 12); W.birds.push({ x: a, z: b, y: ground(a, b) + .3, vx: 0, vy: 0, vz: 0, up: false, ph: W.R(0, 6), i }); } };

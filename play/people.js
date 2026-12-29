@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // How people move. world.js decides what someone wants (run, aim, cower, fall); this file turns that into a body.
 // Each frame: gait and gesture targets -> springs that give weight and overlap -> two-bone legs and arms with feet
 // planted on the ground -> 14 bone matrices that carry the dots. A blast or a stumble hands the body to a ragdoll,
@@ -152,6 +153,14 @@ function bodyShape(rnd) {
   const robe = shape(); lathe(robe, [0, .42, 0], [0, .1, 0], 8, 12, k => [k, .1 + .035 * k], () => 1); flatZ(robe, .82); add(fixWinding(robe, axisPoint([0, 1, 0], [0, 0, 0])), 1.1, p => { const i = p[0] < 0 ? 0 : 1; return [7 + i, 9 + i, smooth(.34, .2, p[1]) * .8, 3]; });
   const dots = [], solid = [], all = [], sum = parts.reduce((a, p) => a + p[1], 0); for (const [m, w, skin] of parts) { const k = Math.round(3400 * w / sum), d = scatter(m, k, rnd, true); for (let i = 0; i < k; i++) { const v = [...d.subarray(i * 7, i * 7 + 7)]; all.push([...v, ...skin(v)]); } const f = flat(m); for (let i = 0; i < f.length; i += 3) { const v = [f[i], f[i + 1], f[i + 2]]; solid.push(...v, ...skin(v)); } }
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } all.forEach(a => dots.push(...a)); return [new Float32Array(dots), new Float32Array(solid)];
+}
+// The same body with far fewer corners: nobody sees it, it only casts shadows and hides what stands behind.
+function bodyPlain() {
+  const o = [], put = (m, a, b, k, code) => { const f = flat(m); for (let i = 0; i < f.length; i += 3) o.push(f[i], f[i + 1], f[i + 2], a, b, k, code); }, P = j => REST[j], w = [.088, .095, .04, .034, .034, .025, .025, .052, .052, .034, .034, .026, .026];
+  BONES.forEach(([a, b], i) => { const p = [...P(a)], q = [...P(b)]; if (i === 0) p[1] -= .06; if (i === 1) p[1] -= .02; if (i === 11 || i === 12) p[2] += .04; put(rod(p, q, i === 2 ? .05 : w[i], i === 2 ? .05 : w[i] * .85, 3, 5), i, i, 0, 0); });
+  put(rod([0, .84, 0], [0, .58, 0], .12, .1, 3, 6), 0, 1, 0, 1); put(rod([0, .84, .01], [0, .5, 0], .013, .013, 2, 3), 13, 13, 0, 1);
+  for (const [i, x] of [[7, -.045], [8, .045]]) { put(rod([x, .62, 0], [x, .34, 0], .07, .08, 3, 5), 0, i, .5, 2); put(rod([x, .42, 0], [x, .12, 0], .075, .09, 3, 5), i, i + 2, .5, 3); }
+  return new Float32Array(o);
 }
 // Instance: I = row in the bone table, fade, 1 guard or 2 target, clothes. J.x = a number that stays with the person.
 const SKIN = `

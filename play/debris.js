@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // Rubble. Every blast throws loose grit and tumbling chunks. They fall, bounce, roll, slide downhill, heap up on
 // each other and stay where they come to rest until another blast throws them again.
 const CHUNK_DOTS = 26;

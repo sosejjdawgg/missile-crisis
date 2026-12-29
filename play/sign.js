@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
 // Lettering and controls, built from dense dots standing in space and lit by one moving lamp.
 // The page keeps its real text and buttons for layout, touch and screen readers; this draws them.
 const SIGN_VS = `#version 300 es
@@ -92,7 +93,8 @@ class Sign {
     const seen = new Set(); for (const [sel, o] of PARTS) for (const e of document.querySelectorAll(sel)) { if (!e.getClientRects().length) continue; let op = 1; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden') op = 0; if (q.id !== 'intro') op *= +c.opacity; } if (op < .05) continue; seen.add(e); const it = this.items.get(e); if (!it) this.items.set(e, { e, o, born: this.t, key: '', op }); else it.op = op; }
     for (const [e, it] of this.items) if (!seen.has(e)) { if (it.v) { this.gl.deleteVertexArray(it.v); this.gl.deleteBuffer(it.b); } this.items.delete(e); }
   }
-  draw(dt, W, H, dpr, pal, screen, calm) {
+  draw(dt, W, H, dpr, pal, screen, calm, skip = 1) { // in flight the lettering is redrawn on every other picture: it hardly moves, and asking the page where it stands is slow
+    this.owed = (this.owed || 0) + dt; if (screen === 'play' && this.was === screen && ++this.turn_ % (1 + skip)) return; this.was = screen; this.turn_ = 0; dt = this.owed; this.owed = 0;
     const gl = this.gl, c = this.canvas, u = this.u; this.t += Math.min(.05, dt); const w = Math.round(W * dpr), h = Math.round(H * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this.key = ''; }
     const key = screen + document.body.className; if (key !== this.key || ++this.beat > 9) { this.key = key; this.beat = 0; this.gather(); }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const t = this.t, still = calm ? 0 : 1; gl.useProgram(this.p); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uEye, W / 2, H * .5); gl.uniform1f(u.uPx, dpr);

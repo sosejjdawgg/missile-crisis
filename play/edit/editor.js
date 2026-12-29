@@ -1,3 +1,4 @@
+// Missile Crisis. © 2026 James Scott. All rights reserved.
 // The map editor. Runs on top of the real game and changes nothing in it: every edit is a line in a draft that mapkit.js lays over the mission.
 // The world fills the screen. What you touch is what you change; the controls for a thing sit around the thing.
 // Delete the edit folder to remove it.
@@ -124,10 +125,11 @@ body.editing>:not(#view):not(#ed){display:none!important}body:not(.editing)>#ed{
   let vw = 1, vh = 1, dpr = 1; const size = () => { dpr = Math.min(2, devicePixelRatio || 1); vw = innerWidth; vh = innerHeight; cv.width = vw * dpr; cv.height = vh * dpr; dirty = true; }; addEventListener('resize', size); size();
   const lowTop = () => low.getBoundingClientRect().top + 24, mid = () => [vw / 2, vh * .42], scale = () => Math.min(vw, vh) / cam.d;
   const paint = WorldView.prototype.draw; WorldView.prototype.draw = function (dt, wdt, w, h, d, mode, pal, calm) {
-    if (!body.classList.contains('editing')) return paint.call(this, dt, wdt, w, h, d, mode, pal, calm); if (!solid || !open) return; SCULPT.upload(this.r); view3 = this;
+    if (!body.classList.contains('editing')) return paint.call(this, dt, wdt, w, h, d, mode, pal, calm); if (!solid || !open) return; SCULPT.upload(this.r); view3 = this; const now = performance.now(), landKey = SCULPT.stamp + '|' + LAND.join();
     const D = this.D, FAKE = { done: true, found: true, role: 'x', name: '' }, y = ground(cam.x, cam.z), P = Object.create(D), sink = vw > vh ? 0 : cam.d * .16 / Math.max(.5, Math.cos(cam.p)); // the game's own opening shot, with our camera in it
     P.aims = [FAKE, ...D.aims]; P.spot = a => a === FAKE ? [cam.x, y - sink, cam.z] : D.spot(a); P.intro = 2; P.cut = { a0: cam.a, a1: cam.a, d0: cam.d * Math.cos(cam.p), d1: cam.d * Math.cos(cam.p), h: cam.d * Math.sin(cam.p) + sink };
     const r = this.r, real = r.draw; r.draw = (Q, S) => { const l = Math.hypot(S.fwd[0], S.fwd[2]) || 1; r.draw = real; return real.call(r, Q, { ...S, fwd: [S.fwd[0] / l, 0, S.fwd[2] / l], span: Math.max(60, Math.min(260, cam.d * .8)), fade: 1, post: { ...S.post, exp: 1.5 }, fl: [cam.x + Math.sin(cam.a + .7) * cam.d * .8, y + cam.d * .8 + 20, cam.z + Math.cos(cam.a + .7) * cam.d * .8], i: .62, flr: cam.d * 2 + 60 }); }; // a lamp over the scene, so that nothing hides in the dark while editing
+    if (r.baked !== undefined) { if (r.bakedFor === D && (r.bakedKey === landKey || now - r.bakedAt < 160)) r.baked = P; else { r.baked = null; r.bakedFor = D; r.bakedKey = landKey; r.bakedAt = now; } } // dune shadows are worked out again only when the land has changed, and not on every frame of a brush stroke
     D.clock += dt; this.D = P; try { paint.call(this, dt, 0, w, h, d, 'pause', pal, true); } finally { r.draw = real; this.D = D; } dirty = true;
   };
   function proj(x, y, z) { if (!solid) { const s = scale(), [a, b] = mid(); return [(x - cam.x) * s + a, (z - cam.z) * s + b, 1]; } if (!view3?.axes) return [0, 0, -1]; const q = onScreen(view3.axes[4], [x, y, z]); return [q[0] * vw, (1 - q[1]) * vh, q[2]]; }
@@ -196,6 +198,7 @@ body.editing>:not(#view):not(#ed){display:none!important}body:not(.editing)>#ed{
   function shift(it, x, y, z) { // carry an item, live
     const dx = x - (it.x0 ??= it.x), dy = y - (it.y0 ??= it.y), dz = z - (it.z0 ??= it.z), mine = o => o === it.o || (it.a !== undefined && o._a === it.a); it.x = x; it.y = y; it.z = z; it.up = y - ground(x, z); if (it.flag) { dirty = true; return; }
     if (solid) for (const o of view3?.r.objs || []) if (o.src && mine(o.src)) { const p = o.p0 ||= [o.x, o.y, o.z]; o.x = o.M[12] = p[0] + dx; o.y = o.M[13] = p[1] + dy; o.z = o.M[14] = p[2] + dz; }
+    if (solid) for (const g of view3?.r.rows || []) if (!g.torn && g.all.some(o => mine(o.src))) g.torn = true; // posts in a row are drawn as one until one of them moves
     for (const k of MAPKIT.kinds) for (const o of W[k]) if (mine(o) || (o.on && mine(o.on))) { const p = o.p0 ||= [o.x, o.y, o.z]; o.x = p[0] + dx; o.y = p[1] + dy; o.z = p[2] + dz; }
     for (const a of W.aims) if (a.at && a.thing && mine(a.thing)) { const p = a.p0 ||= [...a.at]; a.at = [p[0] + dx, p[1] + dy, p[2] + dz]; }
     if (it.list === 'aims') { const p = [x, y, z]; if (it.kind === 'drop') it.o.to = p; else if (it.o.item) it.o.item = p; else it.o.at = p; } if (it.kind === 'ring' || it.kind === 'start') Object.assign(it.o, { x, y, z }); if (it.kind === 'fire') W.fire = [x, z]; dirty = true;
