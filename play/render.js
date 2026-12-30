@@ -49,18 +49,18 @@ void main(){ float r=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.62,r)*v
   vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); c=mix(c,e,vRed); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
 const VS_CAVE = COMMON + `
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; // s,theta,rand,rand2 ; period,layer
-uniform sampler2D uGrid; uniform float uS, uEnd, uDuct, uTwin; uniform vec4 uScar[6]; const float SEG=${SEG}.;
+uniform sampler2D uGrid; uniform float uS, uEnd, uDuct, uTwin, uBack; uniform vec4 uScar[6]; const float SEG=${SEG}.;
 float h(float n){return fract(sin(n*127.1)*43758.5453);}
 vec3 g(ivec2 p){p.x=p.x%${SEG}; return texelFetch(uGrid,p,0).xyz;}
 void main(){
-  float k=floor(uS/b.x-a.x)+1.; float s=(a.x+k)*b.x, th=fract(a.y+h(k*3.7+a.z*91.));
+  float k=floor(uS/b.x-a.x)+1.-uBack; float s=(a.x+k)*b.x, th=fract(a.y+h(k*3.7+a.z*91.));
   float grow=0., bl=0., up=0.; vec3 lean=vec3(0.); th=fract(th+uTwin*.37); s+=uTwin*.31;
   if(uDuct>1.5&&uDuct<2.5&&a.z<.78){ // ferns and broad leaves: each dot belongs to a blade of some plant rooted in the wall
     float row=floor(s/1.9), n=floor(th*24.), id=row*57.+n; s=(row+h(id))*1.9; th=(n+h(id+3.))/24.; bl=fract(a.w*7.31+uTwin*.5); float k=floor(fract(a.z*37.7+uTwin*.3)*7.)*.898+h(id+9.)*6.28; float path=smoothstep(-.42,-.2,sin(th*6.283)); grow=(.7+2.1*h(id+5.)*h(id+6.))*path; lean=vec3(cos(k),sin(k),h(id+k)); }
   if(uDuct>.5&&uDuct<1.5){ if(a.z<.26) s=floor(s/2.4)*2.4+.06; else if(a.z<.36) th=(floor(th*4.)+.5)/4.; } // seams and corners of the sheet metal
   if(uDuct>4.5&&uDuct<5.5){ if(a.z<.42) s=floor(s/3.)*3.; else if(a.z<.8) th=floor(th*20.)/20.; }
   if(uDuct>5.5&&uDuct<6.5&&a.z<.5) s=floor(s/7.)*7.;
-  if(s>uEnd){gl_Position=vec4(2.);gl_PointSize=0.;return;}
+  if(s>uEnd||s<-10.){gl_Position=vec4(2.);gl_PointSize=0.;return;}
   vec2 u=vec2(th*SEG,(s+${BACK}.)/${RING}); ivec2 c=ivec2(floor(u)); vec2 f=fract(u);
   vec3 A,B,C,P; if(f.x+f.y<1.){A=g(c);B=g(c+ivec2(1,0));C=g(c+ivec2(0,1));P=A+(B-A)*f.x+(C-A)*f.y;}
   else{A=g(c+ivec2(1,1));B=g(c+ivec2(0,1));C=g(c+ivec2(1,0));P=A+(B-A)*(1.-f.x)+(C-A)*(1.-f.y);}
@@ -82,7 +82,7 @@ void main(){
     else if(uDuct<8.5) glow=1.05*pow(.5+.5*sin(z*.55+uTime*5.+2.*sin(th*6.2832*2.)),5.)+.07;
     else { float c2=mod(floor(th*12.)+floor(z/2.6),2.); glow=c2*(.6+.2*sin(uTime*2.+z*.2)); alb*=.25+c2; }
     if(uDuct>3.5) glow=min(glow*.62,.5); glow*=near; }
-  float edge=smoothstep(b.x,b.x*.72,s-uS); if(b.y>2.5)edge=smoothstep(b.x,b.x*.5,s-uS);
+  float ds=abs(s-uS), edge=smoothstep(b.x,b.x*.72,ds); if(b.y>2.5)edge=smoothstep(b.x,b.x*.5,ds);
   float l=light(P,N,alb), w=(uVP*vec4(P,1.)).w; l=1.2*l/(1.+l)*smoothstep(1.5,10.,w)+sky*smoothstep(1.5,9.,w)*smoothstep(95.,30.,w)+glow*smoothstep(1.5,8.,w); 
   for(int i=0;i<6;i++){ vec4 q=uScar[i]; if(q.w<.01) continue; float r=h(q.x*3.+float(c.x)*.7+float(c.y)*1.3)*.5+.75, d=length(P-q.xyz)/(2.3*r); if(d<1.9){ l*=mix(.06,1.,smoothstep(.45,1.5,d)); l+=1.2*exp(-q.w*.7)*exp(-pow((d-.95)/.3,2.))*step(.3,a.w); } }
   dot_(P,l,edge*mix(.8,1.,smoothstep(3.,12.,w)),a.w);
@@ -198,7 +198,7 @@ class Renderer {
   }
   setLevel(L) {
     const gl = this.gl; this.L = L; this.owned.forEach(o => { gl.deleteBuffer(o.b); gl.deleteVertexArray(o.v); }); this.owned = [];
-    const rnd = rngFrom((L.id ?? L.n) * 31 + 3), H = L.rings, g = new Float32Array(H * SEG * 4);
+    if (L.den) (this.den ||= new Den(this)).set(L); const rnd = rngFrom((L.id ?? L.n) * 31 + 3), H = L.rings, g = new Float32Array(H * SEG * 4);
     for (let i = 0; i < H; i++) { const s = i * RING - BACK, [cx, cy] = L.mid(s); for (let j = 0; j < SEG; j++) { const t = j / SEG * 2 * Math.PI, r = L.rad[i * SEG + j]; g.set([cx + Math.cos(t) * r, cy + Math.sin(t) * r, -s, 1], (i * SEG + j) * 4); } }
     gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SEG, H, 0, gl.RGBA, gl.FLOAT, g);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
@@ -226,26 +226,28 @@ class Renderer {
       if (o.kind === 'gate') { r.i = 99; if (!S.gateR && -o.s < S.l1[2]) { S.gateR = o.h; S.gate = [x + o.hx, y + o.hy, -o.s, 0]; } }
       else if (o.kind !== 'frame' && k < 4 && -o.s < S.l1[2] + 3) { const [a, b] = L.rod(o, S.t); A.set([...a, o.r0], k * 4); B.set([...b, o.r1], k * 4); r.i = k++; }
     }
-    S.rods = k; S.A = A; S.B = B;
+    if (L.den) k = this.den.pick(S, A, B, k); S.rods = k; S.A = A; S.B = B;
     if (S.cat && !S.catBoom) for (const k of ['dots', 'solid']) { gl.bindBuffer(gl.ARRAY_BUFFER, this.cat[k].b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.jag[k]); }
     // Invisible solids.
     gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 24); u = this.use('depth', S);
     const solid = (o, m, a, n) => { gl.uniformMatrix4fv(u.uM, false, m); gl.bindVertexArray(o.v); gl.drawArrays(gl.TRIANGLES, a || 0, n || o.n); };
-    const i0 = Math.max(0, Math.floor((S.camS + BACK) / RING) - 1), i1 = Math.min(L.rings - 1, i0 + Math.ceil(VIEW / RING)); if (i1 > i0) solid(this.solid, ID, i0 * SEG * 6, (i1 - i0) * SEG * 6);
+    const i0 = Math.max(0, Math.floor((S.camS + BACK - (S.back ? VIEW : 0)) / RING) - 1), i1 = Math.min(L.rings - 1, i0 + Math.ceil(VIEW / RING) + (S.back ? 2 : 0)); if (L.den) this.den.solids(S, solid); if (i1 > i0) solid(this.solid, ID, i0 * SEG * 6, (i1 - i0) * SEG * 6);
     for (const r of near) if (r.ob.s > S.s - .6) solid(r.solid, M.get(r)); // rock already passed must not hide the missile
     if (S.body && !S.boom) solid(this.bodySolid, S.body);
     if (S.cat && !S.catBoom) solid(this.cat.solid, ID);
-    const [ex, ey] = L.mid(L.len), capM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ex, ey, -L.len, 1]), far = L.len - S.camS < VIEW && !L.endless; if (far) solid(this.cap.solid, capM);
+    const [ex, ey] = L.mid(L.len), capM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ex, ey, -L.len, 1]), far = L.len - S.camS < VIEW && !L.endless && !S.back; if (far) solid(this.cap.solid, capM);
     gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(false);
     // Dots.
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uS, S.camS + .4); gl.uniform1f(u.uEnd, L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hell || L.skin ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uBack, S.back ? 1 : 0); gl.uniform1f(u.uS, S.camS + (S.back ? -.4 : .4)); gl.uniform1f(u.uEnd, L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hell || L.skin ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
     if (this.post.level) { u = this.use('mote', S); gl.uniform1f(u.uTime, S.t); gl.bindVertexArray(this.cave.v); const n = this.post.level > 1 ? 2200 : 1200; gl.drawArrays(gl.POINTS, 0, n); count += n; }
     u = this.use('obj', S);
     const dots = (o, m, n, self, alb, size, boom, lift) => { gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1i(u.uSelf, self); gl.uniform1f(u.uAlb, alb); gl.uniform1f(u.uSize, size); gl.uniform1f(u.uBoom, boom || 0); gl.uniform1f(u.uLift, lift || 0); gl.bindVertexArray(o.v); gl.drawArrays(gl.POINTS, 0, n); count += n; };
     for (const r of near) { const d = r.ob.s - S.camS; dots(r.dots, M.get(r), Math.floor(r.dots.n * Math.max(.16, Math.min(1, 15 / Math.max(d, 1)))), r.i, r.ob.kind === 'roller' ? .85 : r.ob.kind === 'frame' ? 1.1 : 1.7, Math.min(1, (VIEW * .75 - d) / 12, Math.max(0, (r.ob.s - S.s + 2.4) / 1.8)), 0, r.ob.kind === 'drip' || r.ob.kind === 'fall' ? 1.15 : L.skin ? .95 : L.jungle ? .2 : .06); }
+    if (L.den) this.den.dots(S, dots);
     if (far) dots(this.cap.dots, capM, this.cap.dots.n, -1, 1, 1);
     if (S.body) { gl.uniform3fv(u.uL1, S.bodyLight); gl.uniform1f(u.uI1, S.i1 * .85); gl.uniform1i(u.uRods, 0); gl.uniform1f(u.uGateR, 0); gl.uniform3f(u.uFin, 0, 0, 0); gl.uniform1f(u.uReach, 9); gl.uniform1f(u.uNear, .06); dots(this.body, S.body, N_BODY, -1, 1.1 * wink(S.safe), .62, S.boom, .3 * S.i1); }
     if (S.cat) { const n = this.jag.n; u = this.use('cat', S); gl.uniform1f(u.uNear, .1); gl.uniform1f(u.uTime, S.t); gl.uniform1f(u.uAlb, .32); gl.uniform1f(u.uLift, 1 + Math.min(.7, Math.max(0, S.cat - 14) / 40)); gl.uniform1f(u.uSize, Math.max(.35, Math.min(1, 24 / S.cat))); gl.uniform1f(u.uBoom, S.catBoom); gl.bindVertexArray(this.cat.dots.v); gl.drawArrays(gl.POINTS, 0, n); count += n; }
+    if (L.den) count += this.den.man(S);
     u = this.use('free', S); gl.bindVertexArray(this.freeV.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.freeV.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.free, 0, S.nFree * 5); gl.drawArrays(gl.POINTS, 0, S.nFree); count += S.nFree;
     if (S.nGhost) { gl.depthFunc(gl.GREATER); gl.uniform1f(u.uFade, .42 * S.fade); gl.drawArrays(gl.POINTS, 0, S.nGhost); gl.depthFunc(gl.LEQUAL); count += S.nGhost; } // openings show faintly through whatever stands in front
     this.count = count; this.post.end(S.post);

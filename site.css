@@ -81,8 +81,8 @@ footer nav{flex-wrap:wrap;padding:8px var(--g) 18px;font-weight:700;font-size:15
   .words .start{position:absolute;left:0;top:calc(100svh - 68px - 96px);width:100%}.steer{bottom:106px}
   .stage{display:block}.screen{position:relative;height:38svh}.screen::after{background:none}
   .file{width:auto;margin:0 var(--g);padding:20px 0 44px}.file h2{font-size:min(6.7vw,44px)}#fly{width:100%;order:1;margin:0 0 4px}#lock{order:2;margin:4px 0 8px}.brief{order:3}
-  #list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border:0;margin:14px 0 14px}#list button,#list i{display:grid;place-items:center;grid-template-columns:1fr;width:100%;height:46px}#list i{font-size:20px}#list span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  #list li:nth-child(n+9){grid-column:span 2}
+  #list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;border:0;margin:14px 0 14px}#list button,#list i{display:grid;place-items:center;grid-template-columns:1fr;width:100%;height:46px}#list i{font-size:20px}#list span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #list li:nth-child(10){grid-column:span 3}#list li:nth-child(11){grid-column:1/-1}
   .brief{padding-top:18px}.brief::before{display:block}.brief h3{display:block;font-size:23px;margin-bottom:8px}.brief p{min-height:4.2em}
   .manual dl,.errands{grid-template-columns:minmax(0,1fr)}.errands>img{min-height:0;height:56svh}.errands>div{padding:36px var(--g) 56px}.errands{}
 }

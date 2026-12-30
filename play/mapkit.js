@@ -1,4 +1,5 @@
 // Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+'use strict'; // also keeps the names in here from replacing the game's own
 // Lays the changes in maps.js over the missions: moved, resized, removed and added things, sculpted land, light and difficulty.
 // Everything here works from outside. With an empty MAPS the game behaves exactly as if this file were not loaded.
 const MAPKIT = {
@@ -116,7 +117,9 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
     if (c.gone) { if (K.needed(W, list, o)) return; W[list] = W[list].filter(q => q !== o); if (list === 'boxes') { const l = K.laser(W, o); W.guns = W.guns.filter(g => g !== l); } if (list === 'trucks') W.people = W.people.filter(p => p.on !== o); return; }
     const x = c.x ?? o.x, z = c.z ?? o.z, was = { x: o.x, y: o.y, z: o.z, w: o.w, d: o.d, h: o.h, r: o.r }, dx = x - o.x, dz = z - o.z, up = c.up ?? K.up(list, o), y = ground(x, z) + up;
     if (list === 'people') { if (c.up !== undefined && c.up > .5 && !o.room) o.room = [o.x - 5, o.x + 5, o.z - 5, o.z + 5, o.y]; movePerson(W, o, dx, o.room ? y - o.room[4] : 0, dz); if (c.temper) o.temper = c.temper; if (c.yaw !== undefined) o.yaw = c.yaw; return; }
-    if (list === 'trucks') { if (c.yaw !== undefined) o.yaw = c.yaw; moveTruck(o, dx, y - o.y, dz); return; }
+    if (list === 'trucks') { const was0 = o.yaw, foot = o.steps && W.beside ? W.beside(o, o.steps.foot) : null; if (c.yaw !== undefined) o.yaw = c.yaw; moveTruck(o, dx, y - o.y, dz);
+      if (foot) { const a = o.yaw - was0, C = Math.cos(a), S = Math.sin(a), px = o.x - dx, pz = o.z - dz, turn = q => { const X = q.x - px, Z = q.z - pz, up = q.y - ground(q.x, q.z); q.x = o.x + X * C - Z * S; q.z = o.z + X * S + Z * C; q.y = ground(q.x, q.z) + up; }; W.boxes.filter(b => !b._c && b.style === 'post' && b.w > .4 && b.w < .5 && Math.hypot(b.x - px, b.z - pz) < 12).forEach(turn); W.guns.filter(g => g.wakes && !g._c).forEach(turn); } // its boarding steps, and the guns that guard its way out, go with it
+      return; }
     if (list === 'guns') { o.x = x; o.z = z; o.y = y + 2.2; if (up > .5) o.up = y; else delete o.up; if (c.every) o.every = c.every; if (o.home) o.home = [x, y, z]; return; }
     const kept = list === 'things' && c.r === undefined && c.h === undefined ? thingMesh(o) : null;
     o.x = x; o.z = z; o.y = y; for (const k of ['r', 'h', 'w', 'd', 'yaw', 'style']) if (c[k] !== undefined) o[k] = c[k]; if (list === 'boxes') o.r = Math.hypot(o.w, o.d); if (kept) o.mesh = kept; else delete o.mesh;

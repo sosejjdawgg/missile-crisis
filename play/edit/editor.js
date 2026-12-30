@@ -1,4 +1,5 @@
 // Missile Crisis. © 2026 James Scott. All rights reserved.
+'use strict'; // also keeps the names in here from replacing the game's own
 // The map editor. Runs on top of the real game and changes nothing in it: every edit is a line in a draft that mapkit.js lays over the mission.
 // The world fills the screen. What you touch is what you change; the controls for a thing sit around the thing.
 // Delete the edit folder to remove it.

@@ -23,6 +23,7 @@ const LEVELS = [
   { name: 'First light', jewel: .72,    brief: 'A test flight. Follow the light, and get used to my voice.', len: 160, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
   { name: 'Teeth', jewel: .55,          brief: 'Again, through the rock this time. Then we begin.', len: 300, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
   { id: 4, name: 'Open skies', mission: 'airbase', speed: 56, cold: true, who: 'The General', brief: 'There is a list of names, and the General is first. The base has been told to expect you. We do not know by whom.', after: 'The General had orders too. They came on our own frequency.' },
+  { id: 40, name: 'Home comforts', jewel: .42, den: true, chase: { lead: 17, v: 27.6, lost: 150 }, len: 1260, r: 4.3, speed: 24, bend: .2, reach: 27, assist: .62, kinds: ['lounge', 'chairs', 'door', 'dining', 'slalom', 'bath', 'door', 'pile', 'arch', 'kitchen', 'door', 'bedroom', 'piano', 'slalom', 'door', 'chairs'], gap: 27, goal: 2, red: true, quarry: { name: 'The Lodger', clue: 'Behind the furniture, off his path.', won: 'The Lodger has moved out', behind: ' m behind the Lodger', loose: 'You are losing the Lodger.' }, brief: 'The Lodger is wanted in nine countries, and by one furniture shop. The cave is full of things nobody ever paid for. Mind the chairs. Mind the grenades. If a door slams, go through the little window.', after: 'The shop thanks you for your help. Every chair has been returned, in several thousand pieces.' },
   { id: 5, name: 'The forty-first floor', mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'The Broker paid for the war twice, once on each side.', after: 'The Broker kept receipts. One is made out to us.' },
   { id: 6, name: 'The vent', duct: true, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'The Minister has locked every door in the building. Nobody has locked the air.', after: 'The Minister was writing a letter. It begins: they are using a voice.' },
   { id: 8, name: 'The night train', mission: 'train', speed: 60, land: [1.4, 14, 90, 0], cold: true, who: 'The Witness', brief: 'The Witness rides in the engine with a story for the border. Nobody gets near it while the train can still fight.', after: 'The pages blow along the track. Every one of them is about you.' },
@@ -69,14 +70,15 @@ class Level {
       const q = s / 5.6 + .22 * Math.sin(2 * th + a1) + .16 * Math.sin(3 * th + a2), step = q - Math.floor(q), ledge = step < .78 ? step / .78 : (1 - step) / .22;
       if (p.jungle) { // a trodden path between green walls: flat floor, steep sides, a low roof of leaves
         const c = Math.cos(th), q = Math.sin(th), tight = .5 + .5 * Math.sin(s * .031 + a1), w = p.r * (.86 + .3 * tight) + .35 * Math.sin(s * .21 + a2 + (c > 0 ? 2 : 0)); this.rad[i * SEG + j] = q < 0 ? Math.min(w / Math.max(.01, Math.abs(c)), FLOOR / -q) : 1 / Math.pow(Math.pow(Math.abs(c) / w, 3) + Math.pow(q / (p.r * 1.12 + slow * 6), 3), 1 / 3) * (1 + (rnd() - .5) * .06); continue; }
+      if (p.den) { const c = Math.abs(Math.cos(th)), q = Math.sin(th), w = p.r * (1 + slow * .5 + (rnd() - .5) * .07); this.rad[i * SEG + j] = q < 0 ? Math.min(w / Math.max(.01, c), FLOOR / -q) : 1 / Math.pow(Math.pow(c / w, 4) + Math.pow(q / (p.r * .8 * (1 + slow * .6 + (rnd() - .5) * .08)), 4), .25); continue; } // a cave with a floor somebody has swept
       if (p.duct) { const seam = Math.abs((i % 4) - 0) < .5 ? .95 : 1; this.rad[i * SEG + j] = p.r / Math.max(Math.abs(Math.cos(th)), Math.abs(Math.sin(th))) * seam; continue; } // sheet metal: square, with a rib every few metres
       if (p.hell) { const c = Math.sin(th), w = p.r * (1 + slow * 1.3 + ledge * .12 + (rnd() - .5) * .16); this.rad[i * SEG + j] = c < 0 ? Math.min(w, p.r * .74 / -c) : w; continue; } // a lake of lava lies along the bottom
       if (p.form) { this.rad[i * SEG + j] = p.r * MAD.form[p.form](th, s, p.twist) * (1 + slow * .35); continue; }
       this.rad[i * SEG + j] = p.r * (.98 + slow + ledge * .17 + (rnd() - .5) * .2);
     }
-    const boxes = p.nodes || 0; this.scars = []; this.nodes = []; this.obs = [];
-    if (p.kinds.length) for (let s = p.duct ? 62 : p.chase ? 110 : 34, i = 0; s < p.len - 24; s += p.gap * (.85 + rnd() * .3), i++) { const k = p.kinds[i % p.kinds.length], pad = k === 'trio' ? 19 : k === 'rollers' ? 9.5 : 0; s += pad; this.addObstacle(k, s); s += pad; }
-    if (p.jungle) this.dig();
+    const boxes = p.nodes || 0; this.scars = []; this.nodes = []; this.obs = []; if (p.den) Object.assign(this, { home: [], doors: [], lane: [[0, 0]], trips: [], loose: [], bombs: [], ev: [] });
+    if (p.kinds.length) for (let s = p.duct ? 62 : p.den ? 70 : p.chase ? 110 : 34, i = 0; s < p.len - (p.den ? 78 : 24); s += p.gap * (.85 + rnd() * .3), i++) { const k = p.kinds[i % p.kinds.length], pad = k === 'trio' ? 19 : k === 'rollers' ? 9.5 : 0; s += pad; this.addObstacle(k, s); s += pad; }
+    if (p.jungle) this.dig(); if (p.den) { this.trips.sort((a, b) => a.s - b.s); this.lane.sort((a, b) => a[0] - b[0]); }
     this.addNodes(boxes); if (this.jewel) this.addJewel(this.jewel);
     // Boost rings: fly through one for another burst. They keep clear of rock, and use their own dice so the caves stay as they were.
     this.boosts = []; const dice = rngFrom(53 * id + 7); if (p.chase) this.fuelLine(dice); else for (let s = 78; s < p.len - 40; s += 105 + dice() * 40) { let q = s; for (const o of this.obs) if (Math.abs(o.s - q) < 5) q = o.s + 6; const [x, y] = this.mid(q), a = dice() * 6.28, d = this.r * .34; this.boosts.push({ s: q, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, got: false }); }
@@ -90,7 +92,7 @@ class Level {
     this.jumps.sort((a, b) => a.s - b.s);
   }
   // The chase: a ring of light every hundred metres or so, set in the clear line, always between two obstacles.
-  fuelLine(dice) { let last = 0; for (let s = 62; s < this.len - 60; s += 4) { if (s - last < (last ? 90 : 60) || this.obs.some(o => Math.abs(o.s - s) < 13)) continue; last = s; const [x, y] = this.mid(s), side = dice() < .5 ? -1 : 1; this.boosts.push({ s, x: x + side * (.5 + dice() * 1.3), y: y - .6 + dice() * 1.1, got: false }); } }
+  fuelLine(dice) { let last = 0; for (let s = 62; s < this.len - 60; s += 4) { if (s - last < (last ? 90 : 60) || (this.den ? nearHome(this, s, 7).some(o => !o.h.light && !o.h.hang) || this.doors.some(o => Math.abs(o.s - s) < 7) : this.obs.some(o => Math.abs(o.s - s) < 13))) continue; last = s; const [x, y] = this.mid(s), side = dice() < .5 ? -1 : 1; this.boosts.push({ s, x: x + side * (.5 + dice() * 1.3), y: y - .6 + dice() * 1.1, got: false }); } }
   // A jewel, tucked against the wall where the line you want to fly does not go.
   addJewel(k) {
     const q = rngFrom((this.id ?? this.n) * 57 + 5); let best = null; for (let i = 0; i < 400; i++) { const s = this.len * (k + q() * .3), a = q() * 6.28318, [mx, my] = this.mid(s), w = this.wall(s, a) - 1.05, x = mx + Math.cos(a) * w, y = my + Math.sin(a) * w; let free = true; for (const d of [-2.4, -1.2, 0, 1.2, 2.4]) if (this.hits(x, y, s + d, 0, HIT + .1)) free = false; if (!free || this.nodes.some(o => Math.abs(o.s - s) < 9)) continue; const o = this.obs.filter(o => o.s < s).at(-1), gap = o ? s - o.s : 9, next = this.obs.find(o => o.s > s), left = next ? next.s - s : 9; if (left < (this.jungle ? 13 : 6)) continue; const v = Math.abs(gap - (this.jungle ? 9 : 4)) + q(); if (!best || v < best.v) best = { s, x, y, v }; } this.gem = best && { ...best, got: false };
@@ -115,6 +117,7 @@ class Level {
   }
   // Every solid is a tapered rod between a and b (local to its pivot), except gates, which are a wall with a hole.
   addObstacle(kind, s) {
+    if (this.den) return furnish(this, kind, s);
     if (kind === 'rollers' || kind === 'trio') { // several in a row, each a beat behind the last
       const m = kind === 'trio' ? 3 : 2; let first; for (let i = 0; i < m; i++) { const z = s + (i - (m - 1) / 2) * 19; this.addObstacle('roller', z); const a = this.obs[this.obs.length - 1]; first ||= a; a.w = first.w; a.ph = first.ph + i * .85; } return; }
     if (kind === 'fan') { this.addObstacle('rotor', s); const a = this.obs[this.obs.length - 1]; a.w *= this.duct ? .42 : .8; this.fans = (this.fans || 0) + 1; if (this.duct && this.fans < 5) return; this.obs.push({ ...a, ph: a.ph + Math.PI / 2 }); return; }
@@ -188,6 +191,7 @@ class Level {
   hits(x, y, s, t, m = HIT) {
     const [cx, cy] = this.mid(s), dx = x - cx, dy = y - cy;
     if (Math.hypot(dx, dy) + m > this.wall(s, Math.atan2(dy, dx))) return 'wall';
+    if (this.den) return homeHit(this, x, y, s, m);
     for (const o of this.obs) {
       if (Math.abs(o.s - s) > 2.6) continue;
       if (o.kind === 'gate') {
@@ -227,10 +231,11 @@ function flee(L, f, dt) {
   if (!f.end && gap > C.lost) f.end = 'away'; if (!f.end && c.s >= L.len) f.end = 'river';
 }
 const BOOST = 1.5; // seconds one boost lasts; three can be carried
-const newFlight = L => ({ ...(L.chase && { prey: { s: L.chase.lead, v: 0, x: 0, vx: 0, ax: 0, leap: 0, jump: null, eye: null, want: 0, wait: WAIT } }), x: 0, y: 0, s: 0, vx: 0, vy: 0, v: L.speed * .5, t: 0, fuel: 1, flare: 0, boost: L.chase ? 1 : 2, burn: 0, b: 0, end: null });
+const newFlight = L => ({ ...(L.chase && { prey: { s: L.chase.lead, v: 0, x: 0, vx: 0, ax: 0, leap: 0, jump: null, eye: null, want: 0, wait: WAIT, next: 0, nextDoor: 0 } }), x: 0, y: 0, s: 0, vx: 0, vy: 0, v: L.speed * .5, t: 0, fuel: 1, flare: 0, boost: L.chase ? 1 : 2, burn: 0, b: 0, end: null });
 
 // The next rocket of a chase takes over where the last one fell, a little way behind the jaguar, which is as tired as it was.
 function follow(L, f, prey) {
+  if (L.den) { let s = Math.max(3, prey.s - 25); for (let k = 0; k < 14 && (L.doors.some(o => o.s > s - 1 && o.s < s + 9) || nearHome(L, s + 5, 6).some(o => !o.h.light && !o.h.hang)); k++) s = Math.max(3, s - 2); Object.assign(f, { s, prey, v: L.speed }); if (prey.st === 'peek') prey.st = 'run'; Object.assign(prey, { leap: 0, arm: Math.max(prey.arm || 0, 2.5) }); [f.x, f.y] = L.mid(s); return; }
   let s = Math.max(3, prey.s - 27); for (let k = 0; k < 9 && L.obs.some(o => o.s > s - 1 && o.s < s + 12); k++) s = Math.max(3, s - 3);
   Object.assign(f, { s, prey, v: L.speed }); Object.assign(prey, { leap: 0, run: 0 }); [f.x, f.y] = L.mid(s);
 }
@@ -255,7 +260,7 @@ function fly(L, f, input, dt) {
   for (const q of L.nodes) if (!q.hit && Math.abs(q.s - f.s) < .6 && Math.hypot(q.x - f.x, q.y - f.y) < 2.2) { q.hit = true; f.got = q; }
   { const q = L.gem; if (q && !q.got && Math.abs(q.s - f.s) < .8 && Math.hypot(q.x - f.x, q.y - f.y) < (L.jungle ? 1.6 : 1.15)) { q.got = true; q.t = 0; f.gem = true; } }
   if (L.chase) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - o.py) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
-  if (f.prey) flee(L, f, dt); if (f.end) return;
+  if (f.prey) (L.den ? bolt : flee)(L, f, dt); if (f.end || f.kill) return; if (L.den) brush(L, f);
   if (L.endless && f.s >= L.len - .8) f.end = 'through'; else if (f.s >= L.len - .8) {
     const g = L.target(f.t);
     f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit || q.hidden) ? 'won' : 'undone') : 'missed';
@@ -265,7 +270,7 @@ function fly(L, f, input, dt) {
       f.safe = Math.max(0, f.safe - dt); if (f.end === 'wall') { const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .02; f.x -= dx / d * over; f.y -= dy / d * over; } else if (f.end && !f.safe) f.safe = .1; f.end = null; return;
     }
     if (f.end === 'wall' && L.hell && f.y - L.mid(f.s)[1] < -L.r * .74 + .9) f.end = 'lava'; f.rub = Math.max(0, (f.rub || 0) - dt * .4);
-    if (f.end === 'wall' && (L.duct || L.jungle || L.endless) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
+    if (f.end === 'wall' && (L.duct || L.jungle || L.den || L.endless) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
       f.end = null; f.rub += dt * (L.endless ? 1.1 : 1.4); if (L.jungle) f.v *= Math.exp(-dt * 1.1); /* leaves drag */ const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .01; f.x -= dx / d * over; f.y -= dy / d * over;
       const out = Math.max(0, (f.vx * dx + f.vy * dy) / d); f.vx -= dx / d * out * 1.25; f.vy -= dy / d * out * 1.25; f.scrape = [dx / d, dy / d]; if (L.hits(f.x, f.y, f.s, f.t) === 'wall') f.end = 'wall';
     }

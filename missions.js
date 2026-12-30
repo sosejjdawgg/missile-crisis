@@ -6,6 +6,7 @@
     ['first-light', 'First light', 0, 'A test flight. Follow the light, and get used to my voice.', 'The light at the end', '', 'Something shines by the wall.', 'A rocket in a cave of amber dots, close to a ring of light'],
     ['teeth', 'Teeth', 0, 'Again, through the rock this time. Then we begin.', 'The light at the end', '', 'Something shines by the wall.', 'A rocket slipping past a great tooth of rock'],
     ['open-skies', 'Open skies', 1, 'There is a list of names, and the General is first. The base has been told to expect you. We do not know by whom.', 'The General', 'The generator', 'The General turns sixty today.', 'A rocket low over an airbase, with one figure glowing red among the guards'],
+    ['home-comforts', 'Home comforts', 0, 'The Lodger is wanted in nine countries, and by one furniture shop. Mind the chairs. If a door slams, go through the little window.', 'The Lodger', '', 'Behind the furniture, off his path.', 'A rocket chasing a figure glowing red through the window of a slammed door, in a cave with a standard lamp in it'],
     ['forty-first-floor', 'The forty-first floor', 0, 'The Broker paid for the war twice, once on each side.', 'The Broker', 'The power house', 'Behind an open window, above the avenue.', 'A rocket heading for one lit window high in a tower'],
     ['vent', 'The vent', 1, 'The Minister has locked every door in the building. Nobody has locked the air.', 'The Minister', 'Two alarm boxes', 'Only Focus will show it.', 'A rocket inside a square metal duct, with a red alarm box ahead'],
     ['night-train', 'The night train', 1, 'The Witness rides in the engine with a story for the border. Nobody gets near it while the train can still fight.', 'The Witness', 'The gun, missile and signal cars', 'Hangs from a helicopter.', 'A rocket following a long armed train under the moon'],
@@ -13,7 +14,7 @@
     ['last-name', 'The last name', 1, 'One name is left on the list. You have been listening to it.', 'The great door', 'The generator', 'Four hundred boots. All of them left.', 'A rocket facing a vast door in a mountain, with guards on every side'],
     ['black-cat', 'The black cat', 1, 'Take every ring of light. If you dare, go through the eye of the stone.', 'The General\u2019s jaguar', '', 'Among the leaves, off the path.', 'A rocket flying through a jungle at night, straight at a great rolling stone wheel with a hole in its middle'],
     ['endless', 'Endless', 0, 'One rocket and no last page. A cave, the jungle, hell, and then worlds nobody planned.', '', '', '', 'A rocket flying through a burning tunnel, with lava dripping from the roof'],
-  ], END = DATA.length - 1, CAT = END - 1, TUNE_OF = [1, 2, 4, 5, 6, 8, 9, 10, 11, 1]; // the music keeps its own numbers
+  ], END = DATA.length - 1, CAT = END - 1, TUNE_OF = [1, 2, 4, 11, 5, 6, 8, 9, 10, 11, 1]; // the music keeps its own numbers
   $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i === END ? (small ? 'Endless' : '\u221e') : i === CAT && small ? 'Bonus' : i + 1}</i><span>${d[1]}${i === CAT ? ', bonus' : ''}</span></button></li>`).join('');
   const buttons = [...$('list').querySelectorAll('button')], cache = {};
   const grab = i => cache[i] ||= new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = `img/${DATA[i][0]}.webp`; });
@@ -37,8 +38,8 @@
   }) : () => { };
 
   // The game keeps its progress in this browser, so the page can say what is open and what comes next.
-  const saved = () => { try { return JSON.parse(localStorage.getItem('cave-navigator')) || {}; } catch { return {}; } }, // two missions were taken out: progress saved before that is counted the way the game will count it
-    reached = s => { const o = Math.max(1, s.open || 1); return (s.v || 0) >= 6 ? o : o > 11 ? 10 : o > 7 ? o - 2 : o > 3 ? o - 1 : o; }, label = i => i === END ? 'endless' : i === CAT ? 'the bonus' : 'mission ' + (i + 1), link = i => 'play/?mission=' + (i === END ? 'endless' : i + 1);
+  const saved = () => { try { return JSON.parse(localStorage.getItem('cave-navigator')) || {}; } catch { return {}; } }, // missions have come and gone: progress saved before that is counted the way the game will count it
+    reached = s => { const v = s.v || 0; let o = Math.max(1, s.open || 1); if (v < 6) o = o > 11 ? 10 : o > 7 ? o - 2 : o > 3 ? o - 1 : o; return v < 7 && o > 3 ? o + 1 : o; }, label = i => i === END ? 'endless' : i === CAT ? 'the bonus' : 'mission ' + (i + 1), link = i => 'play/?mission=' + (i === END ? 'endless' : i + 1);
   function offer() {
     const s = saved(), open = reached(s), next = Math.min(open, DATA.length) - 1, ready = i => i < open || i === END || (i === CAT && s.bonus), on = ready(now), to = on ? now : next;
     buttons.forEach((b, i) => { b.classList.toggle('shut', !ready(i)); b.setAttribute('aria-label', `${i === END ? 'Endless mode' : (i === CAT ? 'Bonus' : 'Mission ' + (i + 1)) + ', ' + DATA[i][1]}${ready(i) ? '' : ', locked'}`); });
