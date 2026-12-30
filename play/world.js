@@ -330,7 +330,7 @@ class World {
   }
   hurt(k, why, x, y, z) { // returns true if that was the end
     if (this.off) return true; if (this.safe > 0) return false; const was = this.hull; this.hull = Math.max(0, this.hull - k); this.flash = Math.min(1.6, this.flash + .5 + k * .2);
-    if (this.hull <= 0) { this.explode(why); return true; } if (was > 3 && this.hull <= 3) this.say('It is coming apart.'); return false;
+    if (this.hull <= 0) { this.explode(why); return true; } if (was > 3 && this.hull <= 3) this.say('Badly damaged.'); return false;
   }
 
   // ---- how the place answers. While its secondary target stands, one sighting brings everything at once.

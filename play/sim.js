@@ -40,8 +40,8 @@ const LEVELS = [
 
 // Two finished missions that are out of the running order. To bring one back, move its line into LEVELS.
 const SHELVED = [
-  { id: 3, name: 'The red one', mission: 'desert', speed: 56, who: 'The Courier', brief: 'The Courier carries a list of nine names. We would like it back.', after: 'The list had ten names. One had been cut out.' },
-  { id: 7, name: 'Three red cars', mission: 'motorcade', speed: 60, land: [1.5, 16, 100, 40], who: 'The Judge', brief: 'The Judge has ruled that none of this happened. One red car holds the Judge. Two hold red lamps.', after: 'The ruling is overturned. So is the car.' },
+  { id: 3, name: 'The red one', mission: 'desert', speed: 56, who: 'The Courier', brief: 'Strike the Courier.', after: 'The Courier is eliminated.' },
+  { id: 7, name: 'Three red cars', mission: 'motorcade', speed: 60, land: [1.5, 16, 100, 40], who: 'The Judge', brief: 'Strike the Judge. Two of the three red cars are decoys.', after: 'The Judge is eliminated.' },
 ];
 
 function levelSpec(n) {
@@ -86,13 +86,13 @@ function hallFill(L) {
   L.pods = plan.pods.flatMap(([d, on]) => on.map((a, i) => { const s = at + d + i * 2.5, [x, y] = spot(s, a, .4); return { s, x, y, a, hot: plan.hot + (1 - plan.hot) * d / plan.end, out: false }; }));
 }
 const rayAim = (b, t) => b.spin ? b.a + b.spin * t : b.a + Math.PI + b.swing * Math.sin(b.w * t + b.ph); // which way a beam points just now
-function scorch(L, f, n, how) { if (f.safe > 0 || f.end || f.sore > 0) return; f.dents = (f.dents || 0) + n; f.sore = .7; f.jolt = Math.max(f.jolt || 0, .7 * n); L.ev.push([how === 'laser' ? 'sizzle' : 'boom', .7]); if (f.dents >= BURNS) f.end = how; else f.said = f.dents > 1 ? 'Badly burnt. One more ends it.' : 'You are burnt. Do not touch the red.'; }
+function scorch(L, f, n, how) { if (f.safe > 0 || f.end || f.sore > 0) return; f.dents = (f.dents || 0) + n; f.sore = .7; f.jolt = Math.max(f.jolt || 0, .7 * n); L.ev.push([how === 'laser' ? 'sizzle' : 'boom', .7]); if (f.dents >= BURNS) f.end = how; else f.said = f.dents > 1 ? 'Badly damaged. One more hit destroys you.' : 'You are damaged. Avoid the red.'; }
 function hallStep(L, f, dt) {
-  if (f.s < L.hall.from - 20) return; f.sore = Math.max(0, (f.sore || 0) - dt); if (!f.wide_ && f.s > L.hall.from - 14) { f.wide_ = true; f.said = 'It opens out here. Do not touch the red.'; }
+  if (f.s < L.hall.from - 20) return; f.sore = Math.max(0, (f.sore || 0) - dt); if (!f.wide_ && f.s > L.hall.from - 14) { f.wide_ = true; f.said = 'Lasers ahead. Avoid the red.'; }
   { const c = L.mid(f.s), k = Math.max(0, Math.min(1, (f.s - L.hall.to + 88) / 70)) * 2.4; f.x -= (f.x - c[0]) * k * dt; f.y -= (f.y - c[1]) * k * dt; } // the way out draws you in a little
   for (const b of L.rays) { const d = b.s - f.s; if (Math.abs(d) < f.v * dt * .5 + .25) { const a = rayAim(b, f.t), dx = f.x - b.x, dy = f.y - b.y, u = dx * Math.cos(a) + dy * Math.sin(a), w = Math.abs(dx * Math.sin(a) - dy * Math.cos(a)); if (u > -.3 && w < HIT + .16) scorch(L, f, 1, 'laser'); else if (w < 1.6 && !b.by) { b.by = true; f.whisk = true; } } }
-  if (f.dents && f.sore <= 0 && (f.calm_ = (f.calm_ || 0) + dt) > 6) { f.dents--; f.calm_ = 0; f.said = 'Cooling down.'; } if (f.sore > 0) f.calm_ = 0; // left alone for a while, it mends a little
-  { const q = (f.s - L.hall.from) / (L.hall.to - L.hall.from), n = q > .63 ? 2 : q > .36 ? 1 : 0; if (n > (f.stage_ || 0)) { f.stage_ = n; f.said = n > 1 ? 'Everything they have. Hold on.' : 'They know you are here.'; L.ev.push(['alarm', .6]); } }
+  if (f.dents && f.sore <= 0 && (f.calm_ = (f.calm_ || 0) + dt) > 6) { f.dents--; f.calm_ = 0; f.said = 'Damage repaired.'; } if (f.sore > 0) f.calm_ = 0; // left alone for a while, it mends a little
+  { const q = (f.s - L.hall.from) / (L.hall.to - L.hall.from), n = q > .63 ? 2 : q > .36 ? 1 : 0; if (n > (f.stage_ || 0)) { f.stage_ = n; f.said = n > 1 ? 'More missiles ahead.' : 'Missiles ahead.'; L.ev.push(['alarm', .6]); } }
   for (const p of L.pods) if (!p.out && p.s - f.s < 3.9 * f.v && p.s > f.s + 20 && f.s > L.hall.from + 12) { p.out = true; const c = L.mid(p.s); L.warm.push({ x: p.x, y: p.y, s: p.s, vx: (c[0] - p.x) * .5, vy: (c[1] - p.y) * .5, t: 0, beep: 0, hot: p.hot || 0 }); L.ev.push(['sam', .5 + .4 * (p.hot || 0)]); if (!L.told_) { L.told_ = true; f.said = 'It follows your heat. Turn away late.'; } }
   for (const h of L.warm) { h.t += dt; const d = h.s - f.s, off = Math.hypot(h.x - f.x, h.y - f.y), cap = 7.6 + 1.2 * (h.hot || 0) + Math.max(0, off - 7) * .55, g = Math.min(1, dt * 3.2); if (d > 8.5 - 2 * (h.hot || 0)) { const c = L.slope(f.s), lead = Math.min(.9, d / 24) * .8, X = f.x + (f.vx + c[0] * f.v * L.assist) * lead, Y = f.y + (f.vy + c[1] * f.v * L.assist) * lead; h.vx += (Math.max(-cap, Math.min(cap, (X - h.x) * 1.9)) - h.vx) * g; h.vy += (Math.max(-cap, Math.min(cap, (Y - h.y) * 1.9)) - h.vy) * g; } h.x += h.vx * dt; h.y += h.vy * dt; h.s -= (5 + 3 * (h.hot || 0)) * dt; if ((h.beep -= dt) < 0 && d > 0) { h.beep = .09 + d / 120; L.ev.push(['beep', .8]); }
     if (d < .5 && !h.gone) { h.gone = true; const l = Math.hypot(h.x - f.x, h.y - f.y); if (l < 1.2) { h.dead = true; h.hit = !(f.safe > 0); scorch(L, f, h.hot > .75 ? 2 : 1, 'seeker'); } else if (l < 3) f.whisk = true; } if (d < -30) h.dead = true; }
@@ -327,7 +327,7 @@ function fly(L, f, input, dt) {
   for (const q of L.nodes) if (!q.hit && Math.abs(q.s - f.s) < .6 && Math.hypot(q.x - f.x, q.y - f.y) < 2.2) { q.hit = true; f.got = q; }
   { const q = L.gem; if (q && !q.got && Math.abs(q.s - f.s) < .8 && Math.hypot(q.x - f.x, q.y - f.y) < 2) { q.got = true; q.t = 0; f.gem = true; } }
   if (L.chase || L.course) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - L.pose(o, f.t)[1]) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
-  if (L.course && !f.told_ && f.s > 22) { f.told_ = true; f.said = 'Thread the needle for a boost, or fly over it.'; } if (L.rush && !f.tight_ && f.s > 126) { f.tight_ = true; f.said = 'It gets tighter from here.'; }
+  if (L.course && !f.told_ && f.s > 22) { f.told_ = true; f.said = 'Thread the needle for a boost, or fly over it.'; } if (L.rush && !f.tight_ && f.s > 126) { f.tight_ = true; f.said = 'The tunnel narrows here.'; }
   if (L.hall) { hallStep(L, f, dt); if (f.end) return; }
   if (f.prey) (L.den ? bolt : flee)(L, f, dt); if (f.end || f.kill) return; if (L.den) { brush(L, f); gang(L, f, dt); if (L.vault) vaultStep(L, f, dt); if (f.end) return; }
   if (L.endless && f.s >= L.len - .8) f.end = 'through'; else if (f.s >= L.len - .8) {
