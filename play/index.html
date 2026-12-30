@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="255e8e44">
+<meta name="version" content="c240a24f">
 <script src="../fresh.js?v=b34aa934"></script>
 <title>Missile Crisis</title>
 <meta name="description" content="A 3D missile game drawn entirely in dots of light, playable in the browser.">
@@ -61,7 +61,7 @@ nav .bonus{grid-column:span 2}
 #down,#tap{display:none}.shot #tap{display:block;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim);text-shadow:0 0 6px #000,0 0 2px #000}.shot.tell #down{display:block;left:0;right:0;top:11%;padding:0 max(22px,5vw);text-shadow:0 0 8px #000,0 0 2px #000}#down h2{font-size:clamp(34px,10.4vw,72px);font-weight:900;line-height:1;margin:0}#down .sub{color:#fff;font-weight:600;font-size:18px;margin:10px 0 2px}#fate{font-size:15px;margin:0;max-width:34ch}.shot #intro,.shot #said,.shot #list,.shot #done{opacity:0!important;pointer-events:none}@media(max-height:520px){.shot.tell #down{top:7%;padding-left:64px}#down h2{font-size:34px}#down h2 br{display:none}}
 .film .hud{opacity:0!important;animation:none!important;pointer-events:none}body[data-screen=pause] #tap{visibility:hidden}.film #tap{display:block;opacity:.8!important;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim)}
 .legal{font-size:12px;line-height:1.35;font-weight:500;color:#A8A59E;margin:10px 0 0;max-width:min(100%,440px)}.legal p{margin:0 0 6px}.legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}#title .legal{margin:4px 0 0}@media(max-height:520px){[data-screen=brief] #title .legal{display:none}.legal{margin:2px 0 0}#title{padding-bottom:5px!important}#title .legal{margin:0;font-size:11px}}
-.gold #list .primary::before{background:#FFC23A!important}
+#list .primary:not(.done)::before{background:#FFC23A}#list .hidden:not(.done)::before{background:#FF4FC8}
 .cut #aim,.cut #watch,.cut #said,.cut #stick,.cut #flare,.cut #boost,.cut #gauges,.cut #list,.spent #aim,.spent #stick,.spent #flare,.spent #boost,.spent #gauges,.spent #watch{opacity:0;pointer-events:none}
 #btext{font-size:15px;line-height:1.35;color:#DADAD6;margin:4px 0 6px;max-width:min(100%,400px)}
 #chart{display:none;flex:1;width:100%;min-height:90px}[data-screen=brief] #chart{display:block}#tags{position:fixed;inset:0;pointer-events:none}#tags span{position:absolute;left:0;top:0;min-width:26px;padding:3px 6px;text-align:center;font-size:17px;font-weight:900;line-height:20px;color:transparent}#tags .you{font-size:14px}
@@ -92,7 +92,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 #dfar{font-weight:900;font-stretch:100%;font-size:clamp(72px,27vw,150px);line-height:.95;letter-spacing:0;margin-top:3vh}#card .big{font-size:22px;font-weight:700}#card p{margin-top:8px;max-width:30em}#dend{font-size:19px;font-weight:600}#dtotal{color:var(--dim)}
 #dare{font-size:19px;font-weight:700;margin:0 0 12px!important;color:var(--sig)}
 @media(max-height:520px){#dfar{font-size:84px;margin-top:0}#card h1{position:absolute;right:5vw;top:14px;width:38%}#card h1 svg{width:100%}#card p{margin-top:3px}}
-#levels button{position:relative}#levels .jw{position:absolute;top:4.5px;right:5.5px;width:11px;height:14px;pointer-events:none;background:rgba(255,232,179,.75);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 14%,14% 50%,50% 86%,86% 50%,50% 14%)}#levels .gem .jw{background:#FFE8B3;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);filter:none}#levels .gem::after{content:"";position:absolute;top:-3px;right:-2px;width:25px;height:28px;pointer-events:none;background:radial-gradient(closest-side,rgba(255,232,179,.4),transparent)}#levels button:disabled .jw{display:none}
+#levels button{position:relative}#levels .jw{position:absolute;top:4.5px;right:5.5px;width:11px;height:14px;pointer-events:none;background:rgba(255,150,224,.8);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 14%,14% 50%,50% 86%,86% 50%,50% 14%)}#levels .gem .jw{background:#FF5CCB;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);filter:none}#levels .gem::after{content:"";position:absolute;top:-3px;right:-2px;width:25px;height:28px;pointer-events:none;background:radial-gradient(closest-side,rgba(255,70,200,.5),transparent)}#levels button:disabled .jw{display:none}
 </style>
 </head>
 <body data-screen="title">
@@ -126,21 +126,21 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="hull.js?v=333a5d8d"></script>
 <script src="post.js?v=4bc469f7"></script>
 <script src="jaguar.js?v=4a93976c"></script>
-<script src="render.js?v=a54f6fc6"></script>
+<script src="render.js?v=a9c7ec4c"></script>
 <script src="debris.js?v=712e7295"></script>
 <script src="world.js?v=5d9f803a"></script>
 <script src="wreck.js?v=f3c7c9e7"></script>
-<script src="people.js?v=7b6ca0f2"></script>
+<script src="people.js?v=d10afeca"></script>
 <script src="missions.js?v=49daab0d"></script>
-<script src="world-render.js?v=660d49d0"></script>
+<script src="world-render.js?v=08a07172"></script>
 <script src="launch.js?v=ffe84a54"></script>
-<script src="den.js?v=ef9e20e5"></script>
-<script src="briefing.js?v=d2bab06f"></script>
+<script src="den.js?v=b6170291"></script>
+<script src="briefing.js?v=c5f9975f"></script>
 <script src="music.js?v=d544d13b"></script>
 <script src="voice.js?v=baaac17b"></script>
-<script src="sign.js?v=c73deb1c"></script>
+<script src="sign.js?v=4c5ede99"></script>
 <script src="maps.js?v=1ca51a3f"></script>
 <script src="mapkit.js?v=f01c86aa"></script>
-<script src="game.js?v=1f04fb30"></script>
+<script src="game.js?v=33eb27f8"></script>
 </body>
 </html>

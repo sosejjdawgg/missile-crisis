@@ -30,7 +30,7 @@ class Briefing {
     for (let k = 1; k < way.length; k++) { const a = way[k - 1], b = way[k], d = Math.hypot(b[0] - a[0], b[2] - a[2]), m = Math.max(4, Math.round(d / 13)); for (let i = 0; i < m; i++) { const q = i / m, z = a[2] + (b[2] - a[2]) * q, x = a[0] + (b[0] - a[0]) * q + (LAND[3] > 0 ? roadX(z) - roadX(a[2]) - (roadX(b[2]) - roadX(a[2])) * q : 0); n++; add(X(x, z), Y(Math.max(a[1] + (b[1] - a[1]) * q, ground(x, z) + 14)), Z(z), 1, -1, q * .5 + (k - 1) * .5); } }
     const post = (p, kind, l) => { const q = at(p); for (let i = 0; i < 70; i++) { const a = i * 2.399, u = 1 - i / 35, w = Math.sqrt(Math.max(0, 1 - u * u)) * .022; add(q[0] + Math.cos(a) * w, q[1] + u * .022, q[2] + Math.sin(a) * w, l, kind, .9); } for (let i = 0; i < 26; i++) add(q[0], q[1] + .02 + i * .0062, q[2], l * (1 - i / 34), kind, .9); return [q[0], q[1] + .2, q[2]]; };
     this.marks.push({ at: at([D.home.x, D.home.y + 6, D.home.z]), text: 'You', kind: 'you' });
-    for (const a of D.aims) if (a.role !== 'hidden') { this.marks.push({ at: post(D.spot(a), D.gold && a.role === 'primary' ? 3 : 2, 1.1), text: a.role === 'primary' ? '1' : '2', kind: a.role }); for (const d of a.role === 'primary' ? D.doubles || [] : []) this.marks.push({ at: post(D.place(d), 2, 1.1), text: '1', kind: 'primary' }); }
+    for (const a of D.aims) if (a.role !== 'hidden') { this.marks.push({ at: post(D.spot(a), a.role === 'primary' ? 3 : 2, 1.1), text: a.role === 'primary' ? '1' : '2', kind: a.role }); for (const d of a.role === 'primary' ? D.doubles || [] : []) this.marks.push({ at: post(D.place(d), 3, 1.1), text: '1', kind: 'primary' }); }
       else { const [x, z, w0] = a.zone, w = Math.max(55, Math.min(110, w0)); let top = 0; for (let k = 0; k < 3; k++) for (let i = 0; i < 100; i++) { const b = i / 100 * 6.283, px = x + Math.cos(b) * w * (1 - k * .06), pz = z + Math.sin(b) * w * (1 - k * .06), y = Math.max(ground(px, pz), LAND[0] ? 0 : 118) + 5; top = Math.max(top, y); add(X(px, pz), Y(y), Z(pz), k ? .3 : .85, 0, .85); } this.marks.push({ at: at([x, top + 34, z]), text: '?', kind: 'hidden' }); }
   }
   cave(L, add) { // the passage seen from outside, with its walls as thin as breath
@@ -40,7 +40,7 @@ class Briefing {
     for (let i = 0; i < 130; i++) add(...at(i / 130 * L.len), 1, -1, i / 130);
     const orb = (p, w, kind) => { for (let i = 0; i < 90; i++) { const a = i * 2.399, u = 1 - i / 45, q = Math.sqrt(Math.max(0, 1 - u * u)) * w; add(p[0] + Math.cos(a) * q, p[1] + u * w, p[2] + Math.sin(a) * q, 1.1, kind, .9); } };
     for (const q of L.boosts) { const c = L.mid(q.s), p = at(q.s, q.x - c[0], q.y - c[1]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; add(p[0] + Math.cos(a) * .022, p[1] + Math.sin(a) * .022, p[2], 1.1, 0, far(q.s)); } }
-    const end = at(L.len); orb(end, .035, L.red ? 2 : 0); this.marks.push({ at: [end[0], end[1] + .13, end[2]], text: '1', kind: L.red ? 'primary' : 'you' }, { at: at(0), text: 'You', kind: 'you' });
+    const end = at(L.len); orb(end, .035, 3); this.marks.push({ at: [end[0], end[1] + .13, end[2]], text: '1', kind: 'primary' }, { at: at(0), text: 'You', kind: 'you' });
     L.nodes.forEach(q => { const c = L.mid(q.s), p = at(q.s, q.x - c[0], q.y - c[1]); if (q.hidden) { this.marks.push({ at: [p[0], p[1] + .16, p[2]], text: '?', kind: 'hidden' }); return; } orb(p, .02, 2); this.marks.push({ at: [p[0], p[1] + .13, p[2]], text: '2', kind: 'secondary' }); });
   }
   draw(dt, W, H, dpr, pal, box, calm) { // box: the part of the page the map may fill, in CSS pixels

@@ -46,7 +46,7 @@ const FRAG = `#version 300 es
 precision highp float; in float vLum; in float vA; in float vRed; uniform vec3 uC[4]; uniform float uFade; out vec4 o;
 void main(){ float r=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.62,r)*vA;
   vec3 c=mix(uC[0],uC[1],smoothstep(.0,.16,vLum)); c=mix(c,uC[2],smoothstep(.12,.5,vLum)); c=mix(c,uC[3],smoothstep(.5,1.05,vLum));
-  vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); c=mix(c,e,vRed); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
+  vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); vec3 au=mix(vec3(.36,.17,.0),vec3(1.,.66,.08),smoothstep(.05,.55,vLum)); au=mix(au,vec3(1.,.93,.62),smoothstep(1.,1.6,vLum)); vec3 pk=mix(vec3(.24,.0,.36),vec3(1.,.1,.72),smoothstep(.05,.5,vLum)); pk=mix(pk,vec3(1.,.74,.96),smoothstep(.95,1.6,vLum)); e=vRed>2.5?pk:vRed>1.5?au:e; c=mix(c,e,min(vRed,1.)); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
 const VS_CAVE = COMMON + `
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; // s,theta,rand,rand2 ; period,layer
 uniform sampler2D uGrid; uniform float uS, uEnd, uDuct, uTwin, uBack; uniform vec4 uScar[6]; const float SEG=${SEG}.;
@@ -104,10 +104,10 @@ const VS_CAT = COMMON + `
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 r; uniform float uBoom, uAlb, uLift, uSize;
 void main(){ vec3 P=p, N=normalize(n), E=normalize(uCam-P); float facing=dot(N,E), rim=pow(1.-clamp(facing,0.,1.),2.2), sky=max(0.,N.y*.8-N.x*.35+.12), l=light(P,N,uAlb)+uLift*(.05+.5*sky*sky+rim*(.2+.85*max(0.,N.y+.25)));
   float red=r.y*(.75+.25*sin(uTime*7.+p.z*1.5))*uSize; if(uBoom>0.){ vec3 q=vec3(sin(r.x*91.),cos(r.x*57.),sin(r.x*33.+1.)); P+=(N*2.+q*3.)*(1.-exp(-uBoom*2.6))*(.3+r.x)+vec3(0.,-.9*uBoom*uBoom,0.); l=(l*.5+1.1*exp(-uBoom*3.))*exp(-uBoom*.9); red*=exp(-uBoom*.8); facing=1.; }
-  float on=smoothstep(-.1,.14,facing); if(r.y>0.&&r.x<uSize*uSize+.06){ dot_(P,.12+.62*red,.55*on,0.); vRed=1.; } else dot_(P,l,.6*on,r.x*.5); }`;
+  float on=smoothstep(-.1,.14,facing); if(r.y>0.&&r.x<uSize*uSize+.06){ dot_(P,.12+.62*red,.55*on,0.); vRed=2.; } else dot_(P,l,.6*on,r.x*.5); }`;
 const VS_FREE = COMMON + `
 layout(location=0) in vec4 a; layout(location=1) in float z; // position, light (negative: lit by the scene), size
-void main(){ if(a.w>9.){ dot_(a.xyz,a.w-10.,z,0.); vRed=1.; return; } dot_(a.xyz,a.w<0.?light(a.xyz,normalize(uL1-a.xyz),-a.w):a.w,z,0.); }`;
+void main(){ if(a.w>9.){ float h=floor((a.w+1.)/10.); dot_(a.xyz,a.w-10.*h,z,0.); vRed=h; return; } dot_(a.xyz,a.w<0.?light(a.xyz,normalize(uL1-a.xyz),-a.w):a.w,z,0.); }`;
 const VS_DEPTH = `#version 300 es
 layout(location=0) in vec3 p; uniform mat4 uVP,uM; void main(){gl_Position=uVP*uM*vec4(p,1.);}`;
 const FS_DEPTH = `#version 300 es

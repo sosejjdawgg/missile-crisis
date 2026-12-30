@@ -146,7 +146,7 @@ body.editing>:not(#view):not(#ed){display:none!important}body:not(.editing)>#ed{
   const circle = (x, z, r, y) => Array.from({ length: 28 }, (_, i) => { const X = x + Math.cos(i * .2244) * r, Z = z + Math.sin(i * .2244) * r; return [X, y ?? ground(X, Z), Z]; });
   const rect = (x, y, z, w, d) => [[x - w, y, z - d], [x + w, y, z - d], [x + w, y, z + d], [x - w, y, z + d]];
   const boxesOf = it => it.list === 'boxes' ? [it.o] : it.list === 'add' && it.group === 'build' ? W.boxes.filter(b => b._a === it.a) : [];
-  const COLOR = { land: '#D9A066', build: '#A9C7E8', enemy: '#FF8A5C', goal: '#FFF3D0' }; let hiddenAt = 0; const covered = new Map();
+  const COLOR = { land: '#D9A066', build: '#A9C7E8', enemy: '#F0443A', goal: '#FFF3D0' }; let hiddenAt = 0; const covered = new Map();
   function peek() { // which goals are behind something, looked up a few times a second
     if (!solid || !view3?.axes || performance.now() - hiddenAt < 250) return; hiddenAt = performance.now(); const e = view3.axes[3]; for (const it of items) if (it.group === 'goal' || it.flag) { const p = [it.x, it.y + 1.5, it.z], d = V.sub(p, e), l = Math.hypot(...d), q = cast(e, d.map(v => v / l), null); covered.set(it.id, !!q && q.t < l - 4 && !(q.s && (q.s.o === it.o || q.s.o === it.aim?.thing))); }
   }
@@ -159,7 +159,7 @@ body.editing>:not(#view):not(#ed){display:none!important}body:not(.editing)>#ed{
   function shapes() {
     g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, vw, vh); if (!open) return; if (!solid) { g2.fillStyle = BG; g2.fillRect(0, 0, vw, vh); relief(); }
     const s = solid ? 1 : scale(), quiet = tab === 'land'; g2.lineJoin = 'round'; g2.textAlign = 'center'; const said = [];
-    if (!solid) for (const q of W.guns) if (q._k === undefined && q._a === undefined) { const [x, y] = proj(q.x, 0, q.z); g2.fillStyle = '#FF8A5C70'; g2.fillRect(x - 2, y - 2, 4, 4); }
+    if (!solid) for (const q of W.guns) if (q._k === undefined && q._a === undefined) { const [x, y] = proj(q.x, 0, q.z); g2.fillStyle = '#F0443A70'; g2.fillRect(x - 2, y - 2, 4, 4); }
     for (const it of items) {
       if (it.flag) continue; const on = it.id === sel, goal = it.group === 'goal'; if (solid && !on && !goal) continue; const col = on ? HOT : COLOR[it.group], [x, y, w] = proj(it.x, it.y, it.z); if (solid && w < 1 || (solid && it.kind === 'ring' && w > 600)) continue;
       const fade = on ? 1 : quiet ? .3 : solid && covered.get(it.id) ? .28 : 1; g2.globalAlpha = fade; g2.strokeStyle = g2.fillStyle = col; g2.lineWidth = on ? 2.5 : 1.4;
@@ -168,9 +168,9 @@ body.editing>:not(#view):not(#ed){display:none!important}body:not(.editing)>#ed{
       if (on || !solid) if ((['things', 'ring'].includes(it.list) || (it.list === 'add' && it.group !== 'build') || on || it.kind === 'drop') && !boxesOf(it).length && poly(circle(it.x, it.z, Math.max(on ? 2.2 : .5, it.r), solid ? it.y + .2 : 0))) g2.stroke();
       if (it.aim?.jewel && (on || !solid)) { g2.setLineDash([4, 6]); if (poly(circle(...it.aim.zone))) g2.stroke(); g2.setLineDash([]); }
       const k = goal && it.kind !== 'ring' ? 6 : it.group === 'enemy' ? (it.list === 'people' ? 3 : 5) : 2.5; g2.beginPath();
-      if (it.kind === 'jewel') { g2.fillStyle = '#7FF3FF'; g2.moveTo(x, y - k * 1.6); g2.lineTo(x + k, y); g2.lineTo(x, y + k * 1.6); g2.lineTo(x - k, y); }
+      if (it.kind === 'jewel') { g2.fillStyle = '#FF4FA3'; g2.moveTo(x, y - k * 1.6); g2.lineTo(x + k, y); g2.lineTo(x, y + k * 1.6); g2.lineTo(x - k, y); }
       else if (it.kind === 'start') { const a = (it.o.yaw || 0) + (solid ? cam.a : 0), c = Math.sin(a), d = -Math.cos(a); g2.moveTo(x + c * 13, y + d * 13); g2.lineTo(x - c * 8 - d * 8, y - d * 8 + c * 8); g2.lineTo(x - c * 8 + d * 8, y - d * 8 - c * 8); }
-      else if (!solid && (it.list === 'guns' || ['flak', 'sam', 'light'].includes(it.kind))) { g2.moveTo(x, y - k - 2); g2.lineTo(x + k + 1, y + k); g2.lineTo(x - k - 1, y + k); } else if (!on || !solid) { if (it.aim) g2.fillStyle = RED; g2.arc(x, y, k, 0, 7); } g2.fill();
+      else if (!solid && (it.list === 'guns' || ['flak', 'sam', 'light'].includes(it.kind))) { g2.moveTo(x, y - k - 2); g2.lineTo(x + k + 1, y + k); g2.lineTo(x - k - 1, y + k); } else if (!on || !solid) { if (it.aim) g2.fillStyle = it.aim.role === 'primary' ? '#FFC02E' : RED; g2.arc(x, y, k, 0, 7); } g2.fill();
       if (on) glow(it);
       if (on && solid) { const u = under(it.x, it.z, it.y + .3, group(it).set, it.r); if (it.y - u.y > 1) { const f = proj(it.x, u.y, it.z); g2.setLineDash([3, 4]); g2.beginPath(); g2.moveTo(x, y); g2.lineTo(f[0], f[1]); g2.stroke(); g2.setLineDash([]); if (poly(circle(it.x, it.z, 1.6, u.y + .2))) g2.stroke(); } }
       if (goal && !on && it.kind !== 'ring' && fade > .5) { const ty = y - k - 9; if (said.some(q => Math.abs(q[0] - x) < 90 && Math.abs(q[1] - ty) < 15)) continue; said.push([x, ty]); g2.font = '600 13px Archivo,sans-serif'; g2.lineWidth = 4; g2.strokeStyle = '#0B0908D0'; g2.strokeText(it.name, x, ty); g2.fillStyle = PALE; g2.fillText(it.name, x, ty); }

@@ -20,6 +20,37 @@ const basis = (o, k, ax, ay, az, sx, sy, sz) => { // side, along, across
 const BIND = (() => { const o = new Float32Array(NB * 9); BONES.forEach(([a, b], i) => basis(o, i * 9, ...REST[b].map((v, k) => v - REST[a][k]), 1, 0, 0)); basis(o, 13 * 9, 0, 1, 0, 1, 0, 0); return o; })(), BIND_AT = [...BONES.map(b => REST[b[0]]), [0, .5, 0]];
 const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// Moves with a beginning, a middle and an end. Each row is one moment, and a smooth curve runs through all of them:
+// when | hips: x, drop, z, turn | chest: lean, tilt, turn | head turn, nod | left foot: x, z, lift | right foot: x, z, lift | grip: x, y, z | what is gripped: round, up
+const MOVES = {
+  ready: { loop: 2.6, hold: 1, k: [ // bouncing on his toes with the plank cocked, never still
+    [0, .012, .06, .02, .62, .16, .02, .78, -.55, .05, -.075, -.13, 0, .085, .1, 0, .125, .8, -.05, 2.1, 1.05], [.5, .02, .075, .034, .66, .18, .035, .86, -.6, .05, -.075, -.13, .008, .085, .1, 0, .135, .81, -.03, 2.25, 1.16], [1, .004, .062, .012, .6, .15, .0, .76, -.54, .04, -.075, -.13, 0, .085, .1, .01, .12, .79, -.055, 2.02, .98],
+    [1.55, -.006, .078, .004, .58, .19, -.015, .74, -.52, .07, -.075, -.13, 0, .085, .1, .014, .115, .785, -.06, 1.95, 1.02], [2.1, .016, .066, .028, .64, .17, .03, .84, -.58, .05, -.075, -.13, .006, .085, .1, 0, .13, .805, -.035, 2.2, 1.12], [2.6, .012, .06, .02, .62, .16, .02, .78, -.55, .05, -.075, -.13, 0, .085, .1, 0, .125, .8, -.05, 2.1, 1.05]] },
+  swing: { hold: 1, k: [ // weight back, a long step in, hips first, then chest, then arms, then the wood
+    [0, .014, .066, .024, .64, .16, .02, .8, -.56, .05, -.075, -.13, 0, .085, .1, 0, .125, .8, -.05, 2.1, 1.05],
+    [.16, .035, .085, .07, .92, .06, .07, 1.26, -.92, .06, -.06, -.07, .075, .09, .11, 0, .17, .84, .06, 2.65, 1.12],
+    [.3, .02, .098, .035, .86, .08, .05, 1.38, -.98, .06, -.075, -.17, .06, .09, .115, 0, .18, .83, .085, 2.8, .92],
+    [.4, -.002, .1, -.045, .38, .13, .0, 1.16, -.82, .08, -.08, -.235, .0, .09, .12, .004, .15, .765, .01, 2.35, .42],
+    [.47, -.012, .084, -.085, -.02, .17, -.05, .5, -.36, .1, -.08, -.235, 0, .085, .115, .02, .07, .74, -.16, 1.2, .3],
+    [.53, -.018, .07, -.105, -.3, .17, -.09, -.12, .1, .08, -.08, -.235, 0, .075, .1, .036, -.02, .755, -.25, -.02, .34],
+    [.61, -.024, .062, -.12, -.56, .16, -.12, -.72, .55, .02, -.08, -.235, 0, .06, .07, .05, -.12, .79, -.19, -1.35, .42],
+    [.74, -.03, .066, -.125, -.82, .2, -.14, -1.24, .8, -.02, -.085, -.235, 0, .045, .02, .065, -.17, .84, -.05, -2.5, .62],
+    [.92, -.02, .09, -.14, -.86, .3, -.12, -1.36, .72, .04, -.09, -.235, .0, .06, -.12, .07, -.175, .83, .0, -2.85, .5],
+    [1.12, .0, .1, -.17, -.5, .34, -.02, -.92, .5, .08, -.09, -.235, .0, .085, -.27, .0, -.13, .72, -.1, -2.3, .1],
+    [1.42, .01, .075, -.18, -.1, .24, .03, -.3, .4, .06, -.08, -.22, .0, .08, -.24, .0, -.02, .6, -.15, -1.1, -.25],
+    [1.85, .0, .045, -.17, .05, .14, .01, .05, .3, .02, -.07, -.2, .0, .075, -.12, .0, .07, .55, -.13, -.5, -.35]] },
+  startle: { k: [ // the drop, the recoil, a step back to catch himself, and only then the decision
+    [0, 0, .015, 0, 0, .04, 0, 0, 0, 0, -.055, -.01, 0, .055, .02, 0, .1, .5, -.05],
+    [.07, .004, .055, .012, .04, .16, .01, .08, .02, -.06, -.057, -.012, 0, .057, .02, 0, .1, .6, -.13],
+    [.17, .018, .068, .07, .16, -.16, .05, .3, -.12, -.16, -.062, -.03, 0, .07, .06, .05, .085, .86, -.2],
+    [.29, .026, .074, .125, .22, -.24, .07, .4, -.2, -.12, -.066, -.045, .012, .085, .2, .022, .075, .93, -.17],
+    [.43, .02, .098, .13, .16, -.06, .03, .26, -.1, .02, -.07, -.04, .0, .088, .235, 0, .08, .85, -.19],
+    [.62, .008, .086, .1, .07, .12, .0, .1, 0, .05, -.07, -.02, .0, .08, .2, 0, .09, .72, -.18],
+    [.85, 0, .06, .06, .02, .14, 0, .03, 0, .03, -.062, -.01, 0, .066, .1, 0, .09, .6, -.14]] },
+};
+for (const m of Object.values(MOVES)) { m.end = m.k.at(-1)[0]; m.k.forEach(r => { while (r.length < 21) r.push(0); }); }
+const sampleMove = (m, t, out) => { const K = m.k, n = K.length; if (m.loop) t %= m.loop; t = clamp(t, 0, m.end - 1e-4); let i = 0; while (i < n - 2 && K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1], p = i ? K[i - 1] : m.loop ? K[n - 2] : a, q = i < n - 2 ? K[i + 2] : m.loop ? K[1] : b, h = b[0] - a[0], tp = i ? p[0] : m.loop ? p[0] - m.end : a[0] - h, tq = i < n - 2 ? q[0] : m.loop ? q[0] + m.end : b[0] + h, u = (t - a[0]) / h, u2 = u * u, u3 = u2 * u, c0 = 2 * u3 - 3 * u2 + 1, c1 = (u3 - 2 * u2 + u) * h, c2 = 3 * u2 - 2 * u3, c3 = (u3 - u2) * h; for (let j = 1; j < 21; j++) out[j] = c0 * a[j] + c1 * (b[j] - p[j]) / (b[0] - tp) + c2 * b[j] + c3 * (q[j] - a[j]) / (tq - a[0]); return out; };
+
 class Rig {
   constructor(p) {
     const r = rngFrom(p.id * 97 + 11); this.J = new Float32Array(NJ * 3); this.P = new Float32Array(NJ * 3); this.L = new Float32Array(NJ * 3); this.from = null; this.mat = new Float32Array(NB * 12); this.s = {}; this.ph = r() * 6.28; this.dt = 0; this.age = 0; this.up = 0; this.rag = 0; this.ox = p.x; this.oy = p.y; this.oz = p.z; this.yaw = p.yaw; this.v = 0; this.tired = 0; this.id = p.id; this.seed = r() * 100; this.head = [1, 0, 0]; this.gun = [0, 1, 0];
@@ -79,10 +110,31 @@ class Rig {
       if (p.hands > .03) to(nx + k * .062, ny + .125, nz + .035, clamp(p.hands * 1.1, 0, 1), k * .8, .1, -1); if (crawl) to(k * .11, .03 + .05 * Math.max(0, Math.sin(ph * 6.283 + i * 3.14)), cz - .19 - .1 * Math.sin(ph * 6.283 + i * 3.14 + 1.5), 1, k, .4, .4);
       const f = guard ? 7 : run > .5 ? 8 : 4.2, hh = i ? 'R' : 'L', jx = this.spring('x' + hh, hx2 - cx, f, .62, dt) + cx, jy = this.spring('y' + hh, hy2 - cy, f, .62, dt) + cy, jz = this.spring('z' + hh, hz2 - cz, f, .62, dt) + cz; this.reach(a, i ? 7 : 6, i ? 9 : 8, ARM[0], ARM[1], jx + q(4 + i), jy + q(6 + i), jz, ex, ey, ez);
     }
+    this.act(p, dt);
     this.gun = [L[24] - L[27] + (1 - aim) * .02, L[25] - L[28] + .012, L[26] - L[29]];
     // Out of body space.
     const O = this.J; for (let j = 0; j < NJ; j++) { const x = L[j * 3] * S, z = L[j * 3 + 2] * S; O[j * 3] = p.x + c * x - s * z; O[j * 3 + 1] = p.y + L[j * 3 + 1] * S; O[j * 3 + 2] = p.z + s * x + c * z; } const r3 = a => [c * a[0] - s * a[2], a[1], s * a[0] + c * a[2]]; this.head = r3(this.head); this.gun = r3(this.gun);
+    if (this.bat) this.bat = r3(this.bat);
     if (this.up > 0) { this.up = Math.max(0, this.up - dt / .95); const k = smooth(0, 1, 1 - this.up), F = this.from; for (let j = 0; j < NJ * 3; j += 3) { O[j] = mix(F[j] + p.x - F[NJ * 3], O[j], k); O[j + 1] = mix(F[j + 1], O[j + 1], k); O[j + 2] = mix(F[j + 2] + p.z - F[NJ * 3 + 1], O[j + 2], k); } for (let n = 0; n < 3; n++) this.hold(S); p.v *= Math.exp(-dt * 5 * this.up); }
+  }
+  // Lays a move over the pose just worked out. p.move: { name, t, flip, high, amp }. It fades in and out, so nothing ever snaps.
+  act(p, dt) {
+    const m = p.move; this.bat = null; this.mw = clamp((this.mw || 0) + (m ? dt / .11 : -dt / .24), 0, 1); if (m) { if (this.mn !== m.name && this.mw > .3 && this.mv) { this.mo = this.mv.slice(); this.mx = 1; } this.mn = m.name; sampleMove(MOVES[m.name], m.t, this.mv ||= new Float32Array(21)); this.mf = m.flip ? -1 : 1; this.high = m.high || 0; this.amp = m.amp ?? 1; } if (this.mw <= 0 || !this.mv) return;
+    if (this.mx > 0) { this.mx = Math.max(0, this.mx - dt / .16); const e = smooth(0, 1, this.mx); if (m) for (let j = 1; j < 21; j++) this.mv[j] += (this.mo[j] - this.mv[j]) * e; }
+    const v = this.mv, L = this.L, was = this.lw ||= new Float32Array(NJ * 3), f = this.mf, k = this.mw * this.mw * (3 - 2 * this.mw), A = this.amp, held = MOVES[this.mn].hold, S1 = f > 0 ? 1 : 0; was.set(L); const set = (j, x, y, z) => { L[j * 3] = x; L[j * 3 + 1] = y; L[j * 3 + 2] = z; };
+    const px = v[1] * f * A, py = .53 - v[2] * A, pz = v[3] * A, py2 = v[4] * f * A, lean = v[5] * A, tilt = v[6] * f * A, cy = v[7] * f * A, cl = Math.cos(lean), sl = Math.sin(lean), br = Math.sin(this.age * 3.1 + this.seed) * .004;
+    set(0, px, py, pz); const cx = px + .23 * Math.sin(tilt), c_y = py + .23 * cl * Math.cos(tilt) + br, cz = pz - .23 * sl; set(1, cx, c_y, cz); const nx = cx + .095 * Math.sin(tilt * .8), ny = c_y + .094 * Math.cos(lean * .8), nz = cz - .095 * Math.sin(lean * .8); set(2, nx, ny, nz);
+    const hy = cy * .35 - v[8] * f * -.65, nod = lean * .3 - v[9] + this.high * .25; set(3, nx + .15 * Math.sin(tilt * .4), ny + .15 * Math.cos(nod), nz - .15 * Math.sin(nod)); const gy = clamp(cy + v[8] * f, -1.6, 1.6); if (k > .5) this.head = [Math.cos(gy), 0, Math.sin(gy)];
+    const sx = Math.cos(cy), sz = Math.sin(cy), bx = cx + .05 * Math.sin(tilt), by = c_y + .055 * cl, bz = cz - .055 * sl, drop = Math.sin(tilt) * .105; set(4, bx - sx * .105, by + drop, bz - sz * .105); set(5, bx + sx * .105, by - drop, bz + sz * .105);
+    const hc = Math.cos(py2) * .052, hs = Math.sin(py2) * .052; set(10, px - hc, py - .02, pz - hs); set(11, px + hc, py - .02, pz + hs);
+    for (const s of [0, 1]) { const o = (S1 ? s : 1 - s) ? 13 : 10, a = s ? 15 : 14, X = v[o] * f * (o ? 1 : 1), Z = v[o + 1], lift = Math.max(0, v[o + 2]), turn = py2 * .75; this.reach(s ? 11 : 10, s ? 13 : 12, a, LEG[0], LEG[1], X, .04 + lift, Z, Math.sin(turn) + (s ? .18 : -.18), .1, -Math.cos(turn)); const q = a * 3, pit = -lift * 9; set(s ? 17 : 16, L[q] + Math.sin(turn + (s ? .15 : -.15)) * .085, L[q + 1] - .02 + Math.sin(pit) * .085, L[q + 2] - Math.cos(turn) * Math.cos(pit) * .085); }
+    if (held) { // both hands on one thing: it leads, they follow
+      const a = v[19] * f, e = v[20] + this.high * smooth(1.6, .2, Math.abs(v[19])) * .7, d = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)], gx = v[16] * f, gy2 = v[17] + this.high * smooth(1.6, .2, Math.abs(v[19])) * .12, gz = v[18]; this.bat = d; const hi = S1 ? 5 : 4, lo = S1 ? 4 : 5;
+      for (const [sh, off] of [[hi, .035], [lo, -.045]]) { const s = sh === 5 ? 1 : -1; this.reach(sh, sh + 2, sh + 4, ARM[0], ARM[1], gx + d[0] * off, gy2 + d[1] * off, gz + d[2] * off, s * .55 + sx * s * .4, -.75, .35 + sz * s * .4); }
+    } else if (p.kind === 1) { // he keeps hold of the rifle whatever the rest of him does
+      const dy = v[17] - .5, turn = cy; for (const s of [0, 1]) { const h = s ? 27 : 24, rx = was[h] - was[3], ry = was[h + 1] - was[4], rz = was[h + 2] - was[5], c = Math.cos(turn), q = Math.sin(turn); this.reach(s ? 5 : 4, s ? 7 : 6, s ? 9 : 8, ARM[0], ARM[1], cx + rx * c - rz * q, c_y + ry + dy * .25, cz + rx * q + rz * c - .02, s ? 1 : -1, -.6, .4); }
+    } else for (const s of [0, 1]) { const w = s ? 1 : -1, sh = s ? 5 : 4, off = s ? .012 * Math.sin(this.age * 9) : .03; this.reach(sh, sh + 2, sh + 4, ARM[0], ARM[1], cx + w * v[16] + sx * 0, v[17] - v[2] + off, v[18] + pz + cz * .3, w * .9, -.55, .35); }
+    if (k < 1) { for (let j = 0; j < NJ * 3; j++) L[j] = was[j] + (L[j] - was[j]) * k; }
   }
   hold(S) { const O = this.J, C = this.cut; for (const [a, b, l, k] of STICKS) { if (C && C[a] !== C[b]) continue; const i = a * 3, j = b * 3, dx = O[j] - O[i], dy = O[j + 1] - O[i + 1], dz = O[j + 2] - O[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, e = (d - l * S) / d * .5 * k; O[i] += dx * e; O[i + 1] += dy * e; O[i + 2] += dz * e; O[j] -= dx * e; O[j + 1] -= dy * e; O[j + 2] -= dz * e; } for (const [a, b, l] of APART) { if (C && C[a] !== C[b]) continue; const i = a * 3, j = b * 3, dx = O[j] - O[i], dy = O[j + 1] - O[i + 1], dz = O[j + 2] - O[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4; if (d < l * S) { const e = (d - l * S) / d * .4; O[i] += dx * e; O[i + 1] += dy * e; O[i + 2] += dz * e; O[j] -= dx * e; O[j + 1] -= dy * e; O[j + 2] -= dz * e; } } }
 
