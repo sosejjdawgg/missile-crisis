@@ -40,6 +40,10 @@ function mold(rate, f, len, o) {
   for (let i = 0; i < N; i++) { const t = i / rate; out[i] *= t < at ? t / at : t < from ? 1 : e *= k; } for (let i = 0, n = Math.min(N, 96); i < n; i++) out[N - 1 - i] *= i / n; return out;
 }
 
+// Notes are worked out on another thread, so that a new piece of music never holds up a frame. Without one they are made here, as they are needed.
+const POTTER = (() => { let id = 0, w = null; const wait = new Map(); try { w = new Worker(URL.createObjectURL(new Blob([mold.toString() + ';onmessage=e=>{const [i,r,f,l,o]=e.data,d=mold(r,f,l,o);postMessage([i,d],[d.buffer])}'], { type: 'text/javascript' }))); const quit = () => { w = null; for (const q of wait.values()) q(null); wait.clear(); }; w.onerror = quit; w.onmessageerror = quit; w.onmessage = e => { const q = wait.get(e.data[0]); wait.delete(e.data[0]); q?.(e.data[1]); }; } catch { w = null; }
+  return { get on() { return !!w; }, get busy() { return wait.size; }, ask(rate, f, len, o, then) { wait.set(++id, then); w.postMessage([id, rate, f, len, o]); } }; })();
+
 class Music {
   constructor(ctx, out) {
     this.x = ctx; const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
@@ -50,7 +54,7 @@ class Music {
     this.high = G(1, this.vol); // alarms, falls and heartbeats are never muffled
     const shape = ctx.createWaveShaper(), k = new Float32Array(257); for (let i = 0; i < 257; i++) k[i] = Math.tanh((i / 128 - 1) * 2.6) * .8; shape.curve = k; const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 900; mid.Q.value = .7; mid.gain.value = 9; shape.connect(mid); mid.connect(G(.85, this.duck)); this.dirt = G(1, shape);
     const step = ctx.createWaveShaper(), cs = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const v = Math.tanh((i / 512 - 1) * 1.6); cs[i] = v * .55 + .45 * Math.round(v * 14) / 14; } step.curve = cs; const cl = ctx.createBiquadFilter(); cl.type = 'lowpass'; cl.frequency.value = 6500; step.connect(cl); cl.connect(G(.62, this.duck)); this.chip = G(2.6, step); // a handful of steps, like an old sound chip
-    this.quarter = 'pulse'; this.kept = new Map(); this.held = 0;
+    this.quarter = 'pulse'; this.owed = new Map(); this.kept = new Map(); this.held = 0;
     { const mixr = G(1.25, this.duck), lfo = ctx.createOscillator(), dep = ctx.createGain(); lfo.frequency.value = .11; dep.gain.value = 520; lfo.connect(dep); let a = this.phase = G(1, mixr); for (const f of [420, 700, 1050, 1500]) { const q = ctx.createBiquadFilter(); q.type = 'allpass'; q.frequency.value = f; q.Q.value = .6; dep.connect(q.frequency); a.connect(q); a = q; } a.connect(mixr); lfo.start(); } // a slow phaser, for everything held
     const d = this.delay = ctx.createDelay(1.5), fb = G(.4, d), dl = ctx.createBiquadFilter(); dl.type = 'bandpass'; dl.frequency.value = 1700; dl.Q.value = .5; d.connect(dl); dl.connect(fb); G(.5, this.duck); dl.connect(G(.55, this.duck)); this.echo = G(1, d);
     const rate = ctx.sampleRate; { const into = this.room = G(1, G(0, this.duck)), out = G(.34, this.duck), mix = [1, 2, 3, 0]; const tanks = [.0437, .0591, .0733, .0971].map(T => { const q = ctx.createDelay(.2), f = ctx.createBiquadFilter(); q.delayTime.value = T; f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = -3; into.connect(q); q.connect(f); f.connect(out); return [q, f]; }); tanks.forEach(([, f], i) => { f.connect(G(.52, tanks[mix[i]][0])); f.connect(G(i % 2 ? -.3 : .3, tanks[i][0])); }); } // a room made of four echoes feeding each other: a tenth of the work of a recorded one
@@ -79,8 +83,13 @@ class Music {
   hitDrum(k, t, v, rate = 1, bus = this.drum, pan = 0) { if (v < .02 || this.dry) return; const x = this.x, s = x.createBufferSource(), g = x.createGain(); s.buffer = this.kit[k]; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); if (pan && x.createStereoPanner) { const p = x.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(bus); } else g.connect(bus); s.start(t); }
   note(t, f, len, o) { // o: type, v, to (glide), cut, cut2, q, bus, send, wet, attack, spread
     const x = this.x, near = v => v && Math.pow(2, Math.round(Math.log2(v) * 3) / 3), p = { ...o, cut: near(o.cut), cut2: near(o.cut2), q: o.q && Math.round(o.q * 2) / 2, v: near(o.v) }, key = [f.toFixed(2), len.toFixed(3), p.type, p.to?.toFixed(1), p.slide, p.cut?.toFixed(0), p.cut2?.toFixed(0), p.q, p.spread, p.attack?.toFixed(3), p.hold?.toFixed(3), p.v.toFixed(4)].join();
-    let b = this.kept.get(key); if (b) { this.kept.delete(key); this.kept.set(key, b); } else { const rate = x.sampleRate / (f > 900 && !p.cut ? 1 : p.cut && Math.max(p.cut, p.cut2 || 0) < 2300 && len > .5 ? 4 : 2), d = mold(rate, f, len, p); b = x.createBuffer(1, d.length, rate); b.copyToChannel(d, 0); this.kept.set(key, b); this.held += d.length; for (const [k, q] of this.kept) { if (this.held < 7e6) break; this.kept.delete(k); this.held -= q.length; } this.made = (this.made || 0) + 1; }
-    if (this.dry) return; const s = x.createBufferSource(), g = x.createGain(); s.buffer = b; g.gain.value = o.v; s.connect(g); s.start(t);
+    let b = this.kept.get(key); if (b) { this.kept.delete(key); this.kept.set(key, b); } else { const rate = Math.round(x.sampleRate / (f > 900 && !p.cut ? 1 : p.cut && Math.max(p.cut, p.cut2 || 0) < 2300 && len > .5 ? 4 : 2)), keep = d => { const n = x.createBuffer(1, d.length, rate); n.copyToChannel(d, 0); const old = this.kept.get(key); if (old) this.held -= old.length; this.kept.set(key, n); this.held += d.length; for (const [k, q] of this.kept) { if (this.held < 7e6) break; this.kept.delete(k); this.held -= q.length; } this.made = (this.made || 0) + 1; return n; };
+      if (POTTER.on && !this.sync) { const list = this.owed.get(key), play = this.dry ? null : n => this.sing(n, t, o); if (list) { if (play) list.push(play); return; } const L = play ? [play] : []; this.owed.set(key, L); const { bus, send, wet, ...bare } = p; POTTER.ask(rate, f, len, bare, d => { this.owed.delete(key); const n = keep(d || mold(rate, f, len, bare)); for (const q of L) q(n); }); return; }
+      b = keep(mold(rate, f, len, p)); }
+    if (!this.dry) this.sing(b, t, o);
+  }
+  sing(b, t, o) { // a note that arrives late joins in where it should be by now
+    const x = this.x, late = x.currentTime - t; if (late >= b.duration) return; const s = x.createBufferSource(), g = x.createGain(); s.buffer = b; g.gain.value = o.v; s.connect(g); if (late > .1) s.start(x.currentTime, late); else s.start(Math.max(0, t));
     g.connect(o.bus || this.duck); if (o.send) { const e = x.createGain(); e.gain.value = o.send; g.connect(e).connect(this.echo); } if (o.wet) { const e = x.createGain(); e.gain.value = o.wet; g.connect(e).connect(this.room); }
   }
   sweep(t, len, from, to, v, up) { if (this.dry) return; const x = this.x, s = x.createBufferSource(), q = x.createBiquadFilter(), g = x.createGain(); s.buffer = this.kit.noise; s.loop = true; q.type = 'bandpass'; q.Q.value = 1.6; q.frequency.setValueAtTime(from, t); q.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(up ? .001 : v, t); g.gain.exponentialRampToValueAtTime(up ? v : .001, t + len); s.connect(q).connect(g).connect(this.high); s.start(t); s.stop(t + len + .02); }
@@ -108,12 +117,13 @@ class Music {
   // Work out the notes a scene will need before it is played. Does a little at a time; returns true when nothing is left.
   warm(n, scene, ms = 4) {
     const id = n + scene; if ((this.done ||= new Set()).has(id)) return true; const J = this.job?.id === id ? this.job : this.job = { id, s: 0 }, end = performance.now() + ms, was = { n: this.n, ask: this.ask, s: this.s, state: this.state, since: this.since, heat: this.heat, rush: this.rush, want: this.want, now: this.now, log: this.log, told: this.told };
-    this.dry = true; this.log = []; this.tune(n); this.state = scene; this.rush = 0; try { while (J.s < 192 && performance.now() < end) { this.since = J.s; this.s = J.s % 64; this.heat = [.3, .55, .8][Math.floor(J.s / 64)]; this.want = { state: scene, heat: this.heat, low: 0, focus: 0, beep: .5, hush: 0 }; this.step(this.x.currentTime); J.s++; } } finally { this.dry = false; this.tune(was.n); Object.assign(this, was); } if (J.s >= 192) this.done.add(id); return J.s >= 192;
+    this.dry = true; this.log = []; this.tune(n); this.state = scene; this.rush = 0; try { while (J.s < 192 && performance.now() < end && POTTER.busy < 10) { this.since = J.s; this.s = J.s % 64; this.heat = [.3, .55, .8][Math.floor(J.s / 64)]; this.want = { state: scene, heat: this.heat, low: 0, focus: 0, beep: .5, hush: 0 }; this.step(this.x.currentTime); J.s++; } } finally { this.dry = false; this.tune(was.n); Object.assign(this, was); } if (J.s >= 192) this.done.add(id); return J.s >= 192;
   }
   // Schedule every step that falls before `until`.
-  run(until) {
+  run(until, sync) {
+    this.sync = sync; // before the game stops for a moment, the notes have to be ready at once
     const now = this.x.currentTime; const gap = 15 / this.bpm; if (!this.next) this.next = now + .06; if (this.next < now + .012) { const k = Math.ceil((now + .012 - this.next) / gap); this.late = (this.late || 0) + 1; this.next += k * gap; this.s += k; } // after a hold-up, rejoin on the beat rather than play notes late
-    while (this.next < until) { this.step(this.next); this.next += 15 / this.bpm; this.s++; }
+    while (this.next < until) { this.step(this.next); this.next += 15 / this.bpm; this.s++; } this.sync = false;
   }
   step(t) {
     const W = this.want, s = this.s, i = s % 16, bar = Math.floor(s / 16), b = 60 / this.bpm, R0 = this.root, R = this.rnd ||= Math.random; this.now = t; this.since++; if (this.ask !== this.n && (i === 0 || W.state !== this.state || !this.root)) this.tune(this.ask);

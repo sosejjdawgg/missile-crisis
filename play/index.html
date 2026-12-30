@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="de8251ba">
+<meta name="version" content="c84eb62f">
 <script src="../fresh.js?v=b34aa934"></script>
 <title>Missile Crisis</title>
 <meta name="description" content="A 3D missile game drawn entirely in dots of light, playable in the browser.">
@@ -34,7 +34,7 @@ nav .bonus{grid-column:span 2}
 .row{display:flex;flex-wrap:wrap;gap:3px;width:min(100%,400px);margin-top:3px}.row button{flex:1 1 40%;color:#F4EFE6;font-weight:700;font-size:16px;white-space:nowrap;text-align:left;padding-inline:16px 8px;min-height:48px}
 #where{margin:0 0 6px;color:#fff;font-weight:700;font-size:19px}
 #over,#won{animation:rise .01s .55s both}@keyframes rise{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
-#threat{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#threat{position:fixed;inset:0;overflow:hidden;pointer-events:none}#threat i,#threat span{position:absolute;left:0;top:0;will-change:transform,opacity}#threat i{width:90px;height:160px;background:#FF2B1C;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%}#threat span{width:80px;text-align:center;font-weight:600;font-size:14px;line-height:20px;color:#fff}#threat [hidden]{display:none}
 #paused{background:#000000b8}#over,#won{background:linear-gradient(#000000d8,#000000a0 32%,#00000000 54%,#00000000 62%,#000000c8 82%)}
 [data-screen=play] .hud{display:block}
 .hud{position:fixed;pointer-events:none}
@@ -109,7 +109,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <div class="hud" id="down" role="status"><h2>Target <br>eliminated</h2><p class="sub" id="whom"></p><p id="fate"></p></div><p class="hud" id="tap">Tap to skip</p>
 <button class="hud" id="done">Finish mission</button>
 <div class="hud" id="stick"><div id="ringed"></div><div id="knob"></div></div>
-<canvas id="threat" aria-hidden="true"></canvas>
+<div id="threat" aria-hidden="true"></div>
 <button class="hud" id="flare"><span id="flabel">Focus</span></button>
 <button class="hud" id="boost" aria-label="Boost"><span>Boost</span><div><i></i><i></i><i></i></div></button>
 <div class="hud" id="gauges"><div><small>Thrust</small><div id="beads"></div></div><div><small>Speed</small><br><b id="speed">0</b> <small>m/s</small></div><div><small>Altitude</small><br><b id="alt">0</b> <small>m</small></div></div>
@@ -134,20 +134,20 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="wreck.js?v=f3c7c9e7"></script>
 <script src="people.js?v=d10afeca"></script>
 <script src="missions.js?v=2c8b9478"></script>
-<script src="world-render.js?v=e2c359fa"></script>
+<script src="world-render.js?v=f1337d61"></script>
 <script src="launch.js?v=ffe84a54"></script>
 <script src="den.js?v=faf70371"></script>
 <script src="vault.js?v=6bd1fbd3"></script>
 <script src="finale.js?v=b85f567d"></script>
-<script src="doom.js?v=9a1203ac"></script>
-<script src="street.js?v=b5039516"></script>
+<script src="doom.js?v=df025c4c"></script>
+<script src="street.js?v=9d4348c2"></script>
 <script src="streetlook.js?v=5ce8a936"></script>
 <script src="briefing.js?v=2c52530b"></script>
-<script src="music.js?v=d544d13b"></script>
+<script src="music.js?v=b309b7b3"></script>
 <script src="voice.js?v=baaac17b"></script>
 <script src="sign.js?v=4c5ede99"></script>
 <script src="maps.js?v=1ca51a3f"></script>
 <script src="mapkit.js?v=064812ec"></script>
-<script src="game.js?v=af9d0874"></script>
+<script src="game.js?v=be642250"></script>
 </body>
 </html>

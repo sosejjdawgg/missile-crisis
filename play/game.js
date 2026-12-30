@@ -271,7 +271,7 @@
     return { play, make,
       music(w, n) { if (!tune || A.state !== 'running') return; Object.assign(tune.want, w); if (save.mute || save.quiet) { if (!tune.off) { tune.off = true; tune.vol.gain.cancelScheduledValues(0); tune.vol.gain.setTargetAtTime(0, A.currentTime, .05); } return; } tune.off = false; tune.level(n); try { tune.run(A.currentTime + ahead); } catch (e) { tune.next += .12; tune.s++; console.warn(e); } }, // a wrong note must never stop the game
       say(at = 0) { try { if (!A || save.mute || A.state !== 'running') return; const v = bark++ % BARKS.length; if (!vox[v]) words(v); const s = A.createBufferSource(), g = A.createGain(), t = A.currentTime + .01 + at; s.buffer = vox[v]; g.gain.value = .62; s.connect(g).connect(out); s.start(t); if (tune) { const q = tune.gate.gain; tune.hold(t); q.linearRampToValueAtTime(.28, t + .06); q.setValueAtTime(.28, t + vox[v].duration); q.linearRampToValueAtTime(1, t + vox[v].duration + .5); } } catch (e) { console.warn(e); } }, // the music steps back for two words
-      hold() { if (A) words(); if (tune && A.state === 'running' && !tune.off) tune.run(A.currentTime + Math.min(1.4, cost * 1.4 + .25)); return performance.now(); }, // write the music ahead before the game stops to build a level
+      hold() { if (A) words(); if (tune && A.state === 'running' && !tune.off) tune.run(A.currentTime + Math.min(1.4, cost * 1.4 + .25), true); return performance.now(); }, // write the music ahead before the game stops to build a level
       held(t) { cost = Math.max(cost * .7, (performance.now() - t) / 1000); },
       pace(raw) { ahead += (Math.max(.18, Math.min(.55, raw * 2.6 / 1000 + .08)) - ahead) * (raw > 45 ? .6 : .01); }, // a slow phone gets its notes earlier
       warm(n, ms) { if (!tune || tune.off) return; for (const [k, s] of [[1, 'title'], [1, 'brief'], ...['deploy', 'calm', 'seen', 'fire', 'launched', 'near', 'final', 'hit', 'chase', 'missed'].map(s => [n, s])]) if (!tune.warm(k, s, ms)) return; },
@@ -393,28 +393,30 @@
   }
   // A rocket in pursuit that is out of the picture leans in from the edge as a red wedge of dots:
   // from below when it is behind, wider and taller the closer it comes.
-  const threat = $('threat'), ink = threat.getContext('2d'); let marked = false;
+  // Each wedge is a small piece of the page that is only moved, turned and sized, so nothing the size of the screen has to be painted again.
+  const threat = $('threat'), wedges = [], far_ = threat.appendChild(document.createElement('span')); let marked = false;
+  function wedge(i, x, y, a, wide, tall, l) { const e = wedges[i] ||= threat.appendChild(document.createElement('i')); if (e.hidden) e.hidden = false; e.style.transform = `translate(${(x - 45).toFixed(1)}px,${(y - 160).toFixed(1)}px) rotate(${a.toFixed(3)}rad) scale(${(wide / 90).toFixed(3)},${(tall / 160).toFixed(3)})`; e.style.opacity = Math.max(0, Math.min(1, l)).toFixed(2); }
+  const unwedge = n => { for (let i = n; i < wedges.length; i++) if (!wedges[i].hidden) wedges[i].hidden = true; if (!far_.hidden) far_.hidden = true; };
   function threats() {
     if (L.road && !D) return rear();
-    const on = D && mode === 'play' && !D.off && D.intro <= 0 && DV.axes ? D.rockets.filter(k => k.kind === 'sam') : []; if (!on.length && !marked) return 0; marked = on.length > 0;
-    const w = Math.round(W * dpr), h = Math.round(H * dpr); if (threat.width !== w || threat.height !== h) { threat.width = w; threat.height = h; } ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.clearRect(0, 0, W, H); let n = 0;
+    const on = D && mode === 'play' && !D.off && D.intro <= 0 && DV.axes ? D.rockets.filter(k => k.kind === 'sam') : []; if (!on.length && !marked) return 0; marked = on.length > 0; let n = 0;
     for (const k of on) {
       const [S, U, F, eye, vp] = DV.axes, v = [k.x - eye[0], k.y - eye[1], k.z - eye[2]], r = V.dot(v, S), u = V.dot(v, U), f = V.dot(v, F), q = onScreen(vp, [k.x, k.y, k.z]); if (q[2] > 0 && q[0] > .02 && q[0] < .98 && q[1] > .02 && q[1] < .98) continue; n++;
       const d = Math.hypot(k.x - D.m.x, k.y - D.m.y, k.z - D.m.z), near = 1 - Math.min(1, d / 320), beat = .62 + .38 * Math.sin(D.clock * (8 + 26 * near)); let x, y, a, tall = 34 + 120 * near * near, wide = 30 + 58 * near;
       if (f < 0) { x = W * (.5 + .44 * Math.max(-1, Math.min(1, r / (Math.hypot(r, f) + .01) * 1.35))); y = H; a = 0; } // behind: along the bottom edge
       else { const e = Math.hypot(r, u) || 1, X = r / e, Y = -u / e, s = Math.min(W / 2 / Math.abs(X || 1e-6), H / 2 / Math.abs(Y || 1e-6)); x = W / 2 + X * s; y = H / 2 + Y * s; a = Math.abs(x - W / 2) > W / 2 - 1 ? (X > 0 ? -Math.PI / 2 : Math.PI / 2) : Y > 0 ? 0 : Math.PI; }
-      const c = Math.cos(a), s = Math.sin(a), P = (px, py) => ink.lineTo(x + px * c - py * s, y + px * s + py * c); if (f >= 0) { tall *= .6; wide *= .7; }
-      ink.globalAlpha = .35 + .65 * beat; ink.fillStyle = '#FF2B1C'; ink.beginPath(); P(-wide / 2, 0); P(0, -tall); P(wide / 2, 0); ink.fill(); // a hard red wedge, taller the nearer it is
+      if (f >= 0) { tall *= .6; wide *= .7; }
+      wedge(n - 1, x, y, a, wide, tall, .35 + .65 * beat); // a hard red wedge, taller the nearer it is
     }
-    return n;
+    unwedge(n); return n;
   }
   // The street: one red wedge along the bottom edge for each rocket coming up behind. Where it stands is the side it is on, its size is how near, and the nearest carries its distance.
   function rear() {
     const on = mode === 'play' && f && !f.flight && !(again > 0) && L.darts ? L.darts.filter(m => m.t < m.D * .93).slice(0, 3) : []; if (!on.length && !marked) return 0; marked = on.length > 0;
-    const w = Math.round(W * dpr), h = Math.round(H * dpr); if (threat.width !== w || threat.height !== h) { threat.width = w; threat.height = h; } ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.clearRect(0, 0, W, H);
+    unwedge(on.length);
     on.forEach((m, i) => { const u = m.t / m.D, g = (1 - u) ** 1.4, dx = m.ax + m.side * m.wide * g - f.x, near = u * u, x = W * (.5 + .42 * Math.max(-1, Math.min(1, dx / 7))), tall = 26 + 92 * near, wide = 26 + 44 * near;
-      ink.globalAlpha = m.set ? 1 : .3 + .5 * u + .2 * Math.sin(m.t * (10 + 26 * u)); ink.fillStyle = '#FF2B1C'; ink.beginPath(); ink.moveTo(x - wide / 2, H); ink.lineTo(x, H - tall); ink.lineTo(x + wide / 2, H); ink.fill();
-      if (!i) { ink.globalAlpha = 1; ink.fillStyle = '#fff'; ink.font = '600 14px ' + getComputedStyle(body).fontFamily; ink.textAlign = 'center'; ink.fillText(Math.round(115 * (1 - u)) + ' m', x, H - tall - 8); } });
+      wedge(i, x, H, 0, wide, tall, m.set ? 1 : .3 + .5 * u + .2 * Math.sin(m.t * (10 + 26 * u)));
+      if (!i) { far_.hidden = false; const s = Math.round(115 * (1 - u)) + ' m'; if (far_.textContent !== s) far_.textContent = s; far_.style.transform = `translate(${(x - 40).toFixed(1)}px,${(H - tall - 25).toFixed(1)}px)`; } });
     return on.length;
   }
   function speak(dt) { saidT -= dt; $('said').style.opacity = saidT > 0 && mode === 'play' ? 1 : 0; }
@@ -461,7 +463,7 @@
   }
   const loop = t => {
     const raw = t - prev, dt = Math.min(.05, raw / 1000 || 0); prev = t;
-    sound.pace(raw); if (raw < 24) sound.warm(run ? 1 : n, mode === 'play' ? 1 : 3); keep(raw);
+    sound.pace(raw); if (raw < 24 || POTTER.on) sound.warm(run ? 1 : n, mode === 'play' ? 1 : 3); keep(raw);
     tick(dt); requestAnimationFrame(loop); };
   window.claude?.hot?.snapshot(() => ({ n, playing: mode === 'play' || mode === 'pause' }));
   addEventListener('pointerdown', () => sound.on(), { once: true });
