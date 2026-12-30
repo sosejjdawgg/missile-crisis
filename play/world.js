@@ -205,7 +205,7 @@ class World {
     if (this.seen && !this.off && this.watched > FORGET) { this.seen = 0; for (const p of this.people) p.doubt = 0; const early = this.radio > 0; if (early || !this.muted) this.radio = 0; this.full = 0; for (const g of this.guns) g.order = undefined; this.say(early ? 'They lost you before they could call it in.' : 'They have lost you. Stay low.'); this.sounds.push('lost'); } this.flock(dt);
     for (const p of this.puffs) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const q = Math.exp(-dt * (p.kind === 2 ? 1.1 : 2)); p.vx *= q; p.vz *= q; p.vy = p.kind === 2 ? p.vy - 12 * dt : p.vy * q; if (p.kind === 2) { const g = ground(p.x, p.z) + .1; if (p.y < g) { p.y = g; p.vy *= -.25; } } }
     this.puffs = this.puffs.filter(p => p.life > 0); this.shake *= Math.exp(-dt * 6);
-    if (this.script && this.intro <= 0 && !this.end) this.script(this, dt);
+    if (this.pierce) for (const l of [this.panes, this.hits]) for (const q of l) if (q.t !== undefined) q.t += dt; if (this.script && this.intro <= 0 && !this.end) { this.dt_ = dt; this.script(this, dt); }
   }
   solid(x, y, z) { // roughly what stands at this point: used to plan, place and find a way. What the missile really hits is decided in strike().
     if (y < ground(x, z) + .35) return 'sand';
@@ -248,14 +248,25 @@ class World {
     if (near(at(0, .55 - low, 0), at(0, .84 - low, 0), S * .09) || near(at(0, .9 - low, 0), at(0, .97 - low, 0), S * .06)) return true; for (const s of [-1, 1]) if (near(at(s * .052, .5 - low, 0), at(s * .055, .02, low), S * .04) || near(at(s * .11, .8 - low, 0), at(s * .12, .5 - low, 0), S * .03)) return true; return false;
   }
   collide() {
-    const m = this.m; let hit = null;
+    const m = this.m; let hit = null; if (this.pierce) this.passing();
     for (const a of this.todo()) if (a.errand && a.found) { const g = this.spot(a), d = Math.hypot(g[0] - m.x, g[1] - m.y, g[2] - m.z);
       if (!a.carry && d < 8) { a.carry = true; this.say(a.got); this.sounds.push('found'); } else if (a.carry && d < 11) { a.carry = false; a.done = true; a.fell = { x: m.x, y: m.y, z: m.z, t: 0 }; this.truce = 7; this.say(a.thanks); this.sounds.push('band'); if (!this.todo().length) { this.end = 'won'; this.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; return; } } }
     for (const a of this.todo()) if (a.jewel) { const [x, y, z] = a.at; if (Math.hypot(x - m.x, y - m.y, z - m.z) < a.r) { a.done = a.found = a.shown = true; this.say('The jewel is yours.'); this.sounds.push('jewel'); const [hx, hz] = heading(m.yaw); for (let i = 0; i < 220; i++) { const b = i * 2.399, u = 1 - i / 110, q = Math.sqrt(1 - u * u), s = 6 + Math.random() * 16; this.puff(x, y, z, Math.cos(b) * q * s + hx * m.v * .8, u * s, Math.sin(b) * q * s + hz * m.v * .8, .5 + Math.random() * .9, 1.7, .9, 1); } if (!this.todo().length) { this.end = 'won'; this.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; return; } } }
-    for (const a of this.todo()) { if (a.errand || a.jewel) continue; const g = this.spot(a); if (a.who?.state === 'ride' ? this.touches(a.who.seat, m.x, m.y, m.z, .5) : a.car ? this.touches(a.car, m.x, m.y, m.z, .5) : Math.hypot(g[0] - m.x, g[1] - m.y, g[2] - m.z) < (a.at ? Math.min(3, a.r) : 2.2)) hit = 'target'; }
+    for (const a of this.todo()) { if (a.errand || a.jewel || a.hole) continue; const g = this.spot(a); if (a.who?.state === 'ride' ? this.touches(a.who.seat, m.x, m.y, m.z, .5) : a.car ? this.touches(a.car, m.x, m.y, m.z, .5) : Math.hypot(g[0] - m.x, g[1] - m.y, g[2] - m.z) < (a.at ? Math.min(3, a.r) : 2.2)) hit = 'target'; }
     hit ||= this.strike(); if (hit && hit !== 'target' && (this.safe > 0 || gear?.saves(this, hit))) hit = null;
     if (!hit && this.left() > (this.range || 1900) && this.known().every(a => { const g = this.spot(a); return Math.hypot(g[0] - m.x, g[2] - m.z) > (this.range || 1900); })) hit = 'lost';
     if (hit) this.explode(hit);
+  }
+  // A tower with a way through it: the glass goes, the target goes, and the rocket flies on. It counts once the rocket is out again.
+  passing() {
+    const m = this.m, was = this.wasZ ?? m.z, r = Math.random; this.wasZ = m.z; if (Math.abs(was - m.z) > 20) return;
+    for (const p of this.panes) if (p.t === undefined && (was - p.z) * (m.z - p.z) <= 0 && Math.abs(m.x - p.x) < p.w && m.y > p.y && m.y < p.y + p.h) { p.t = 0; p.at = [m.x, m.y]; p.v = Math.sign(m.z - was) * m.v; this.sounds.push('glass', 'crunch'); this.shake = Math.max(this.shake, 1.5); this.flash = Math.min(1.4, this.flash + .4); }
+    for (const a of this.aims) if (a.hole && !a.done) { const h = a.hole, d = m.z - h.z, p = a.who;
+      if (!a.hit && Math.abs(d) < 1.5 && Math.abs(m.x - h.x) < h.w && m.y > h.y && m.y < h.y + h.h) { a.hit = true; p.fade = .001; p.state = 'gone'; this.hits.push({ x: p.x, y: h.y, z: p.z, v: Math.sign(m.z - was) * m.v, t: 0 }); this.sounds.push('boom', 'strike'); this.shake = Math.max(this.shake, 2.8); this.flash = 1.4; this.burn = Math.max(this.burn, .6); this.safe = Math.max(this.safe || 0, .4); for (let i = 0; i < 160; i++) { const b = r() * 6.283, u = r() * 2 - 1, q = Math.sqrt(1 - u * u), s = 6 + r() * 22; this.puff(p.x, h.y + 2.4, p.z, Math.cos(b) * q * s, u * s, Math.sin(b) * q * s + Math.sign(m.z - was) * m.v * .5 * r(), .4 + r() * .9, 1.6, .9, 1); } }
+      if (a.hit && Math.abs(d) > h.d + 1) { a.shown = true; this.fulfil(a); if (!this.cleared) this.sounds.push('found'); } }
+  }
+  finale_() { // the last one is down: look back at the tower as it goes up
+    const a = this.aims.filter(a => a.hole).at(-1), h = a.hole; a.shown = false; this.why = 'target'; this.rocketsLeft = this.rockets_ - this.fired; this.between = AFTER; this.blastAt(h.x, h.y + h.h / 2, h.z, 12, true); for (const b of this.boxes) if (!b.broken && b.x === h.x && b.z === h.z && b.y > h.y) this.bring(b, h.x, h.y + h.h, h.z + 14); this.linger();
   }
   explode(why) { // this rocket is spent. What it did is judged a moment later, once things have finished falling.
     const m = this.m; this.why = why; this.between = AFTER; this.rocketsLeft = this.rockets_ - this.fired;
@@ -267,9 +278,9 @@ class World {
     const a = this.aims.find(a => a.done && !a.shown && !a.errand); if (!a || !this.blast || this.blast.quiet) return; for (const b of this.aims) if (b.done) b.shown = true; this.scene ||= new Wreck(this, a.name);
   }
   aftermath(dt) {
-    this.linger(); if (this.scene) { this.scene.step(dt); if (this.scene.on && !this.scene.over) return; } const left = this.todo().length; this.between -= dt; if (!left && (this.blast.t > .9 || this.scene?.over)) { this.end = 'won'; this.between = 0; return; }
+    this.linger(); if (this.scene) { this.scene.step(dt); if (this.scene.on && !this.scene.over) return; } const left = this.pierce && this.cleared ? 0 : this.todo().length; this.between -= dt; if (!left && (this.blast.t > .9 || this.scene?.over)) { this.end = 'won'; this.between = 0; return; }
     if (this.between > 0) return; this.between = 0;
-    if (this.rocketsLeft >= Math.max(1, this.todo().filter(a => a.role !== 'hidden').length)) { // the next rocket is already in the air
+    if (this.rocketsLeft >= (this.pierce ? 1 : Math.max(1, this.todo().filter(a => a.role !== 'hidden').length))) { // the next rocket is already in the air
       this.scene?.clear(); this.fired++; Object.assign(this.m, this.home, { v: 44, roll: 0, sx: 0, sy: 0, pitch: 0 }, typeof this.again === 'function' ? this.again(this) : this.again || {}); this.m.y = this.again?.y ?? ground(this.m.x, this.m.z) + 16; const g = this.goal(); if (this.again?.yaw === undefined) this.m.yaw = yawOf(g[0] - this.m.x, g[2] - this.m.z); this.hull = HULL; this.fuel = 1; this.full = 0; if (!this.muted) this.radio = 0; for (const g of this.guns) g.order = undefined; this.boost = Math.max(2, this.boost); this.burn = this.m.b = 0; this.boosts.forEach(q => q.got = false); this.reenter(); this.near = Infinity; this.launched = true; this.slow = 0; this.say((this.fired === 2 ? 'Second rocket. ' : 'Last rocket. ') + (this.known().length ? this.known().map(a => a.name).join(', ') + '.' : (this.todo().some(a => a.jewel) ? 'Find the jewel.' : 'Find the hidden one.')));
     } else if (!this.cleared && gear?.canRise('')) this.raise_(); else this.end = this.cleared ? 'won' : 'short';
   }
@@ -353,7 +364,7 @@ class World {
     this.sounds.push('siren', 'horn'); this.say(up.length ? 'Full alert. Every launcher is firing. Get low.' : 'Full alert. Everyone is firing.');
   }
   // ---- noticing the missile
-  alert(p, delay) { if (p.know === null && p.state !== 'gone' && (p.state === 'idle')) p.know = delay; }
+  alert(p, delay) { if (!p.numb && p.know === null && p.state !== 'gone' && (p.state === 'idle')) p.know = delay; }
   raise(p) {
     if (!(p.far && p.kind !== 1)) { this.watched = 0; this.spotted = true; }
     if (p.far && p.kind !== 1) { if (!this.scatter) { this.scatter = 1; this.say('The caravan scatters.'); } }

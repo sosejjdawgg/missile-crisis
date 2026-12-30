@@ -83,6 +83,32 @@ const MISSIONS = {
     W.lines = { seen: 'They have seen you. The shutters are closing.', bolt: W.who + ' is calling the lift.', radio: 'The whole tower has seen you.' }; W.cut = { a0: .3, a1: -.05, d0: 44, d1: 21, h: 1.5 }; W.range = 1500;
   },
 
+  // A simulated range: three stands of blocks in a row on an open grid. Each has one tower with a window right through it and a target in the window.
+  // The rocket goes in at one side and out at the other. Half of what guards the high-rise is here too.
+  range(W) {
+    const R = W.R, H = 8.5, B = (x, z, w, d, h, o) => W.box(x, z, w, d, h, { style: 'sim', ...o }); startAt(W, 0, 2900, 52); W.range = 3600; W.spread = 1.1; W.pierce = true; W.panes = []; W.hits = [];
+    const guard = (x, z, h) => { B(x, z, 8, 8, h); W.person(1, x - 4, z + 5, { room: [x - 7, x + 7, z - 7, z + 7, h], act: 'walk', way: [[x - 6, z + 6], [x + 6, z + 6]], leg: 0, temper: 'stand' }); };
+    const stand = (i, X, Z, Y, top) => {
+      B(X, Z, 17, 17, Y); B(X, Z, 17, 17, top, { y: Y + H }); for (const s of [-1, 1]) B(X + s * 14, Z, 3, 17, H, { y: Y });
+      for (let a = -4; a <= 4; a++) for (let b = -2; b <= 2; b++) { const x = X * .5 + a * 46 + R(-7, 7), z = Z + b * 46 + R(-7, 7), w = R(9, 15); if (Math.abs(x - X) < 36 + w || R(0, 1) < .3) continue; const h = Math.abs(x) < 40 ? R(16, Math.max(18, Y - 18)) : R(20, 135); B(x, z, w, w, h); }
+      for (let k = 0; k < 9; k++) { const x = X + (k % 2 ? 1 : -1) * R(34, 170), z = Z + R(-120, 120), w = R(3, 6), y = R(70, 150); if (!W.inBox(x, y + w, z, w + 6)) B(x, z, w, w, w * 2, { y }); } // blocks that hang in the air
+      const p = W.person(2, X, Z, { y: Y, room: [X - 10, X + 10, Z - 6, Z + 6, Y], act: 'stand', yaw: 3.14, size: 1.7, numb: true, gold: true }), door = { x: X, z: Z + 17.2, w: 11, y: Y, h: H, k: 0, time: 34 }, fr = { x: X, y: Y, z0: Z + 17, w: 11, h: H }; W.panes.push({ ...fr, z: Z + 16.4 }, { ...fr, z: Z - 16.8 });
+      W.aims.push(W.aim('primary', 'Target ' + (i + 1), p, { num: i + 1, hole: { x: X, y: Y, z: Z, w: 11, h: H, d: 17 }, door, then: w => { if (w.aims.some(a => a.hole && !a.done)) w.say('Target ' + (i + 1) + ' destroyed.'); } }));
+    };
+    W.aims = []; stand(0, 0, 2130, 46, 44); stand(1, -72, 1180, 96, 60); stand(2, 58, 230, 70, 90);
+    guard(44, 2230, 40); guard(-120, 1280, 88); guard(-28, 1285, 78); guard(12, 330, 58); guard(106, 325, 66);
+    B(-28, 1100, 7, 7, 92); W.gun('light', -28, 1100, { up: 93, face: 0, arc: .7 }); B(112, 160, 8, 8, 104); W.gun('sam', 112, 160, { up: 104, floor: 50, every: 8 }); W.samMax = .5; W.car('heli', -40, 900, 0, { home: [-10, 108, 800, 46] });
+    B(150, 1180, 9, 9, 58); B(150, 1180, 9, 9, 21, { y: 67 }); for (const s of [-1, 1]) B(150 + s * 7.4, 1180, 1.6, 9, 9, { y: 58 }); W.boxes = W.boxes.filter(b => (b.z === 1180 && Math.abs(b.x - 150) < 8) || Math.abs(b.x - 150) > 26 + b.w || Math.abs(b.z - 1180) > 120); W.aims.push(W.jewel([150, 62.5, 1180], 'Jewel in a tower right of Target 2.'));
+    W.rocketCount = 3; const next = w => w.aims.find(a => a.hole && !a.done);
+    W.script = w => {
+      const a = next(w), m = w.m; if (!a) { if (w.cleared && !w.off && !w.shut_ && (w.wait_ = (w.wait_ ?? .7) - w.dt_) <= 0) { w.shut_ = true; w.finale_(); } return; }
+      if (w.on_ !== w.fired) { w.on_ = w.fired; for (const q of w.aims) if (q.door && !q.door.broken) q.door.k = 0; } // each rocket finds the windows open again
+      const h = a.hole; w.door = a.door; w.again = { x: h.x * .8, z: h.z + 640, y: h.y + 6, yaw: 0 }; const d = m.z - h.z;
+      if (!w.off && d < 620 && d > 0 && !a.door.broken) { if (!a.door.told) { a.door.told = true; w.say('The window is closing.'); } a.door.k = Math.min(1, a.door.k + w.dt_ / a.door.time); }
+    };
+    W.lines = { seen: 'They have seen you.', radio: 'The launchers are armed.' }; W.cut = { a0: .5, a1: -.05, d0: 70, d1: 30, h: 2 };
+  },
+
   // Three cars, three red lights. Only one is true.
   motorcade(W) {
     const R = W.R; startAt(W, roadX(1350), 1350, 13); W.range = 2300; W.reachWin = 4;

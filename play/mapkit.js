@@ -59,7 +59,7 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
   MAPKIT.parts = {
     spire: { name: 'Rock spire', ...thing('spire', 9, 42) }, mesa: { name: 'Mesa', ...thing('mesa', 110, 95) },
     tent: { name: 'Tent', ...thing('tent', 7, 6.6) }, tower: { name: 'Watchtower', ...thing('tower', 2.6, 15), size: null }, mast: { name: 'Radio mast', ...thing('mast', 2.6, 25), size: { h: 25 } }, pillar: { name: 'Pillar', ...thing('pillar', 1.4, 15) }, fuel: { name: 'Fuel tank', ...thing('fuel', 2, 4.2) }, crate: { name: 'Crate', ...thing('crate', 1.3, 1.6), size: null },
-    ...Object.fromEntries(['office', 'glass', 'wall', 'hangar', 'bridge', 'palace', 'slab', 'plain', 'post', 'shed', 'lift', 'desk'].map(s => ['box-' + s, { name: 'Block', hide: true, ...box(s, 8, 8, 8) }])), // copies of blocks already in a mission
+    ...Object.fromEntries(['office', 'glass', 'wall', 'hangar', 'bridge', 'palace', 'slab', 'plain', 'post', 'shed', 'lift', 'desk', 'sim'].map(s => ['box-' + s, { name: 'Block', hide: true, ...box(s, 8, 8, 8) }])), // copies of blocks already in a mission
     cave: { name: 'Hollow rock', ...thing('tunnel', 9, 46), up: 7, hint: 'You can fly through it.' },
     house: { name: 'Building', ...box('office', 12, 10, 14) }, glass: { name: 'Glass tower', ...box('glass', 18, 18, 90) }, wall: { name: 'Wall', ...box('wall', 24, 1.6, 9) }, hangar: { name: 'Hangar', ...box('hangar', 13, 12, 9) },
     bridge: { name: 'Bridge', group: 'build', turn: true, size: { w: 22, d: 4, h: 12 }, hint: 'Height is the gap underneath.', make: (W, q) => [B(W, q, 0, 0, q.w, q.d, q.h, 3, 'bridge'), ...[-1, 1].map(s => B(W, q, s * (q.w - 1.6), 0, 1.6, q.d, 0, q.h, 'wall'))] },
