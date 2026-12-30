@@ -8,7 +8,7 @@ const MAPKIT = {
   missed: 0,                            // changes that no longer find what they changed
   kinds: ['things', 'boxes', 'people', 'trucks', 'guns'],
   kindOf: (list, o) => list === 'boxes' ? o.style : list === 'trucks' ? o.model : list === 'people' ? 'p' + o.kind : o.kind,
-  cave: spec => 'cave:' + spec.name,
+  cave: spec => 'cave:' + (spec.key || spec.name),
 };
 
 // ---- sculpted land. Every hill is a smooth bump; all of them are baked into one grid that the physics and the shader both read.

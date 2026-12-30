@@ -17,7 +17,7 @@
     ['endless', 'Endless', 0, 'One rocket and no last page. A cave, the jungle, hell, and then worlds nobody planned.', '', '', '', 'A rocket flying through a burning tunnel, with lava dripping from the roof'],
   ], END = DATA.length - 1, CAT = END - 1, TUNE_OF = [1, 2, 4, 11, 5, 6, 8, 9, 10, 12, 11, 1]; // the music keeps its own numbers
   const GEM = '<svg class="gem" viewBox="0 0 9 12" aria-hidden="true"><path d="M4.5.7 8.4 6 4.5 11.3.6 6z"/></svg>'; // the same mark as in the game
-  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i === END ? (small ? 'Endless' : '\u221e') : i === CAT && small ? 'Bonus' : i + 1}</i><span>${d[1]}${i === CAT ? ', bonus' : i === CAT - 1 ? ', finale' : ''}</span>${i === END ? '' : GEM}</button></li>`).join('');
+  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i === END ? (small ? 'Endless' : '\u221e') : i === CAT && small ? 'Bonus' : i + 1}</i><span>${d[1]}${i === CAT ? ', bonus' : i === CAT - 1 ? ' (Finale)' : ''}</span>${i === END ? '' : GEM}</button></li>`).join('');
   const buttons = [...$('list').querySelectorAll('button')], cache = {};
   const grab = i => cache[i] ||= new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = `img/${DATA[i][0]}.webp`; });
 

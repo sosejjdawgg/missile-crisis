@@ -30,7 +30,7 @@ const MAD = {
 };
 function endlessWorld(i, seed, before) { // the i-th world of a run
   const r = rngFrom(seed * 13 + i * 977 + 5), pick = l => l[Math.floor(r() * l.length)], id = 1000 + Math.floor(r() * 1e6), base = { id, endless: true, goal: 9, red: false, nodes: 0 };
-  if (i === 0) return { ...base, name: 'First light', len: 330, r: 4.4, speed: 19, bend: .3, reach: 26, assist: .5, kinds: ['spike', 'spike', 'column'], gap: 33 };
+  if (i === 0) return { ...base, name: 'Virtual training', len: 330, r: 4.4, speed: 19, bend: .3, reach: 26, assist: .5, kinds: ['spike', 'spike', 'column'], gap: 33 };
   if (i === 1) return { ...base, name: 'The jungle', jungle: true, tint: 'green', cold: true, len: 420, r: 6.2, speed: 25, bend: .2, reach: 32, assist: .58, kinds: ['roller', 'log', 'trunk', 'roller', 'vine', 'rollers'], gap: 37 };
   if (i === 2) return { ...base, name: 'Hell', hell: true, tint: 'hell', len: 440, r: 4.9, speed: 25, bend: .34, reach: 24, assist: .46, kinds: ['drips', 'fall', 'spike', 'drips', 'jaw', 'fall'], gap: 27, sway: 0 };
   const e = 1 - Math.exp(-(i - 2) / 8), hard = { len: 300 + Math.floor(r() * 120), speed: 24 + 9 * e, bend: .32 + .1 * r(), reach: 20, assist: .42, gap: 30 + 2 * e, wind: 1.2 * e, turn: 0 };
