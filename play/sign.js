@@ -17,11 +17,12 @@ precision highp float; in float vL; in float vA; uniform vec3 uC[4]; uniform flo
 void main(){ float r=length(gl_PointCoord-.5)*2., a=smoothstep(1.,.6,r)*vA*uFade; vec3 c=mix(uC[0],uC[1],smoothstep(0.,.14,vL)); c=mix(c,uC[2],smoothstep(.1,.42,vL)); c=mix(c,uC[3],smoothstep(.4,.95,vL)); o=vec4(c*a,a); }`;
 const WARM = ['#0B0908', '#5A2A00', '#FFA51F', '#FFF0C4'];
 const PINK = ['#0B0608', '#5A0640', '#FF35C4', '#FFE0F6'];
+const ICE = ['#050A10', '#0A3350', '#4FD6FF', '#EFFFFF'];
 const RED = ['#0B0908', '#5A0604', '#FF2B1C', '#FFD9CF'];
 const PARTS = [ // what is drawn from dots, and how: depth in pixels, brightness
   ['h1 svg', { kind: 'logo', which: 0, deep: 12, step: 1.6, sway: .07 }], ['h1 svg path:last-child', { kind: 'logo', which: 1, deep: 12, step: 1.9, sway: .07 }], ['h2', { kind: 'text', deep: 15, sway: .035 }], ['#dfar', { kind: 'text', deep: 26, sway: .06, step: 2.4 }], ['#aim b,#gauges b', { kind: 'count', deep: 2.6 }],
-  ['.main', { kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }], ['nav button', { kind: 'slab', deep: 8, letters: true, face: .2 }], ['.row button,#done', { kind: 'slab', deep: 7, face: .2 }],
-  ['#flare,#boost', { kind: 'ring', n: 620, tube: 1.7, lum: .72, disc: 1 }], ['#beads,#hull,#boost div', { kind: 'bars', deep: 2.5 }], ['#pause', { kind: 'pause', deep: 4 }], ['#ringed', { kind: 'ring', n: 760, tube: 1.8, lum: .6, ticks: 1 }], ['#knob', { kind: 'ball' }],
+  ['.main', { kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }], ['nav button', { kind: 'slab', deep: 8, letters: true, face: .2 }], ['.row button,#done,.buy', { kind: 'slab', deep: 7, face: .2 }],
+  ['#flare,#boost,#decoy', { kind: 'ring', n: 620, tube: 1.7, lum: .72, disc: 1 }], ['#beads,#hull,#boost div,#decoy div,#ward,#wing,#soul', { kind: 'bars', deep: 2.5 }], ['#pause', { kind: 'pause', deep: 4 }], ['#ringed', { kind: 'ring', n: 760, tube: 1.8, lum: .6, ticks: 1 }], ['#knob', { kind: 'ball' }],
   ['#orders i,#tags span', { kind: 'slab', deep: 6, letters: true, face: .34 }],
 ];
 class Sign {
@@ -105,9 +106,9 @@ class Sign {
       const e = it.e, o = it.o, b = (o.kind === 'logo' && e.ownerSVGElement || e).getBoundingClientRect(); if (!b.width) continue; const inIntro = e.parentElement === intro; if (inIntro && io < .05) { it.born = t; continue; }
       const k = (o.kind === 'bars' ? e.querySelectorAll('.on').length : o.kind === 'ring' || o.kind === 'ball' ? '' : e.textContent) + '|' + b.width.toFixed(0) + '|' + b.height.toFixed(0) + (this.fresh || '') + (e.disabled ? 'x' : '');
       if (k !== it.key) { if (o.kind === 'count') { it.w0 = b.width; it.h0 = b.height; this.count(it, getComputedStyle(e)); } else { if (it.key && o.kind === 'text') it.born = t; this.build(it, b, getComputedStyle(e)); } it.key = k; }
-      const cl = e.classList, isGold = e.matches('.primary i,#tags .primary'), isPink = e.matches('.hidden i,#tags .hidden') && !e.closest('.errand'), isRed = !isGold && e.matches('#over h2,.primary i,.secondary i,#tags .primary,#tags .secondary,#hull.weak'), hot = cl.contains('held') || e.matches(':active') || cl.contains('now'), dim = e.disabled ? .45 : cl.contains('dry') ? .4 : 1; it.hot = (it.hot || 0) + ((hot ? 1 : 0) - (it.hot || 0)) * Math.min(1, dt * 18);
+      const cl = e.classList, isGold = e.matches('.primary i,#tags .primary'), isPink = e.matches('.hidden i,#tags .hidden') && !e.closest('.errand'), isIce = e.matches('#ward,#decoy div'), isRed = !isGold && e.matches('#over h2,.primary i,.secondary i,#tags .primary,#tags .secondary,#hull.weak'), hot = cl.contains('held') || e.matches(':active') || cl.contains('now'), dim = e.disabled ? .45 : cl.contains('dry') ? .4 : 1; it.hot = (it.hot || 0) + ((hot ? 1 : 0) - (it.hot || 0)) * Math.min(1, dt * 18);
       const lag = o.kind === 'text' || o.kind === 'logo' ? 1.1 : .55, go = calm || screen === 'play' && !inIntro && e.parentElement?.id !== 'down' ? 1 : Math.min(1, (t - it.born) / lag); gl.uniform4f(u.uBox, b.left, b.top, b.width, b.height); gl.uniform1f(u.uIn, go); gl.uniform1f(u.uPush, it.hot * (cl.contains('now') ? -3 : 7)); gl.uniform1f(u.uGain, dim * (1 + it.hot * 1.3)); gl.uniform1f(u.uFade, (it.op ?? 1) * (inIntro ? io : 1));
-      const s = (o.sway || 0) * still; gl.uniform3f(u.uTurn, s * .7 * Math.sin(t * .6 + 1), s * Math.sin(t * .43), 0); gl.uniform3fv(u.uC, isRed ? red : isPink ? (this.pink ||= PINK.flatMap(q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16) / 255))) : isGold || e.matches('path,#dfar,.main,#done,.now,.hidden i,#tags .hidden,.held,#beads,#boost div,#alt.low') ? warm : P); gl.bindVertexArray(it.v); gl.drawArrays(gl.POINTS, 0, it.n); n += it.n;
+      const s = (o.sway || 0) * still; gl.uniform3f(u.uTurn, s * .7 * Math.sin(t * .6 + 1), s * Math.sin(t * .43), 0); gl.uniform3fv(u.uC, isRed ? red : isIce ? (this.ice ||= ICE.flatMap(q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16) / 255))) : isPink ? (this.pink ||= PINK.flatMap(q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16) / 255))) : isGold || e.matches('path,#dfar,.main,#done,.now,.hidden i,#tags .hidden,.held,#beads,#boost div,#wing,#soul,#alt.low') ? warm : P); gl.bindVertexArray(it.v); gl.drawArrays(gl.POINTS, 0, it.n); n += it.n;
     }
     this.n = n;
   }

@@ -46,7 +46,7 @@ const FRAG = `#version 300 es
 precision highp float; in float vLum; in float vA; in float vRed; uniform vec3 uC[4]; uniform float uFade; out vec4 o;
 void main(){ float r=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.62,r)*vA;
   vec3 c=mix(uC[0],uC[1],smoothstep(.0,.16,vLum)); c=mix(c,uC[2],smoothstep(.12,.5,vLum)); c=mix(c,uC[3],smoothstep(.5,1.05,vLum));
-  vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); vec3 au=mix(vec3(.36,.17,.0),vec3(1.,.66,.08),smoothstep(.05,.55,vLum)); au=mix(au,vec3(1.,.93,.62),smoothstep(1.,1.6,vLum)); vec3 pk=mix(vec3(.24,.0,.36),vec3(1.,.1,.72),smoothstep(.05,.5,vLum)); pk=mix(pk,vec3(1.,.74,.96),smoothstep(.95,1.6,vLum)); vec3 fi=mix(vec3(.3,.02,.0),vec3(1.,.13,.02),smoothstep(.08,.55,vLum)); fi=mix(fi,vec3(1.,.5,.08),smoothstep(.7,1.1,vLum)); fi=mix(fi,vec3(1.,.93,.6),smoothstep(1.25,1.75,vLum)); e=vRed>3.5?fi:vRed>2.5?pk:vRed>1.5?au:e; c=mix(c,e,min(vRed,1.)); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
+  vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); vec3 au=mix(vec3(.36,.17,.0),vec3(1.,.66,.08),smoothstep(.05,.55,vLum)); au=mix(au,vec3(1.,.93,.62),smoothstep(1.,1.6,vLum)); vec3 pk=mix(vec3(.24,.0,.36),vec3(1.,.1,.72),smoothstep(.05,.5,vLum)); pk=mix(pk,vec3(1.,.74,.96),smoothstep(.95,1.6,vLum)); vec3 fi=mix(vec3(.3,.02,.0),vec3(1.,.13,.02),smoothstep(.08,.55,vLum)); fi=mix(fi,vec3(1.,.5,.08),smoothstep(.7,1.1,vLum)); fi=mix(fi,vec3(1.,.93,.6),smoothstep(1.25,1.75,vLum)); vec3 ho=mix(vec3(.02,.13,.26),vec3(.32,.85,1.),smoothstep(.05,.55,vLum)); ho=mix(ho,vec3(.93,1.,1.),smoothstep(.9,1.6,vLum)); e=vRed>4.5?ho:vRed>3.5?fi:vRed>2.5?pk:vRed>1.5?au:e; c=mix(c,e,min(vRed,1.)); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
 const VS_CAVE = COMMON + `
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; // s,theta,rand,rand2 ; period,layer
 uniform sampler2D uGrid; uniform float uS, uRun, uEnd, uDuct, uTwin, uBack; uniform vec4 uScar[6]; const float SEG=${SEG}.;
@@ -221,7 +221,7 @@ class Renderer {
   draw(S) { // S: vp, cam, camS, t, missile matrix, lights, palette, free dots
     const gl = this.gl, L = this.L; let u, count = 0;
     this.post.begin(); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clearColor(...S.bg, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-    const near = this.rocks.filter(r => r.ob.s > S.camS - 1 && r.ob.s < S.camS + VIEW * .75), M = new Map(), A = new Float32Array(24), B = new Float32Array(24); let k = 0; S.gateR = 0; S.gate = [0, 0, 0, 0];
+    const near = this.rocks.filter(r => !r.ob.gone && r.ob.s > S.camS - 1 && r.ob.s < S.camS + VIEW * .75), M = new Map(), A = new Float32Array(24), B = new Float32Array(24); let k = 0; S.gateR = 0; S.gate = [0, 0, 0, 0];
     for (const r of near) {
       const o = r.ob, [x, y, g] = L.pose(o, S.t), c = Math.cos(g), q = Math.sin(g); M.set(r, new Float32Array([c, q, 0, 0, -q, c, 0, 0, 0, 0, 1, 0, x, y, -o.s, 1])); r.i = -1;
       if (o.kind === 'gate') { r.i = 99; if (!S.gateR && -o.s < S.l1[2]) { S.gateR = o.h; S.gate = [x + o.hx, y + o.hy, -o.s, 0]; } }

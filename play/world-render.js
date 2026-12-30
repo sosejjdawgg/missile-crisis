@@ -3,7 +3,7 @@
 // The low sun is the light. Its shadows come from two places: dunes are marched in the vertex shader,
 // and people, tents, trucks and rocks are drawn into a shadow map.
 const COS = Float64Array.from({ length: 900 }, (_, i) => Math.cos(i * 2.399)), SIN = Float64Array.from({ length: 900 }, (_, i) => Math.sin(i * 2.399));
-const DLAYERS = [[15000, 44], [15000, 130], [14000, 400], [13000, 1300], [9000, 3600]], DFREE = 15000, MAXP = 150;
+const DLAYERS = [[15000, 44], [15000, 130], [14000, 400], [13000, 1300], [9000, 3600]], DFREE = 22000, MAXP = 150;
 const DCOMMON = `#version 300 es
 precision highp float; precision highp sampler2D; precision highp int;
 uniform mat4 uVP, uSM; uniform vec3 uCam, uSun, uFl, uRed; uniform float uPx, uI, uRI, uDay, uFar, uTime, uFlR; uniform vec4 uBlast; uniform sampler2D uShade;
@@ -44,7 +44,7 @@ void emit(vec3 P, vec2 L, float size, float keep, float near){
 const DFRAG = `#version 300 es
 precision highp float; in float vLum; in float vA; in float vRed; uniform vec3 uC[4]; uniform float uFade, uGold; out vec4 o;
 void main(){ float r=length(gl_PointCoord-.5)*2., a=smoothstep(1.,.62,r)*vA; vec3 c=mix(uC[0],uC[1],smoothstep(.0,.16,vLum)); c=mix(c,uC[2],smoothstep(.12,.5,vLum)); c=mix(c,uC[3],smoothstep(.5,1.05,vLum));
-  vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); vec3 au=mix(vec3(.36,.17,.0),vec3(1.,.66,.08),smoothstep(.05,.55,vLum)); au=mix(au,vec3(1.,.93,.62),smoothstep(1.,1.6,vLum)); vec3 pk=mix(vec3(.24,.0,.36),vec3(1.,.1,.72),smoothstep(.05,.5,vLum)); pk=mix(pk,vec3(1.,.74,.96),smoothstep(.95,1.6,vLum)); e=vRed>2.5?pk:vRed>1.5?au:vRed>1.1?e:mix(e,au,uGold); c=mix(c,e,smoothstep(.25,.6,vRed)); c=mix(c,uC[2].r>uC[2].b?vec3(.2,.27,.5):vec3(.1,.34,.42),max(0.,-vRed)*.85); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
+  vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); vec3 au=mix(vec3(.36,.17,.0),vec3(1.,.66,.08),smoothstep(.05,.55,vLum)); au=mix(au,vec3(1.,.93,.62),smoothstep(1.,1.6,vLum)); vec3 pk=mix(vec3(.24,.0,.36),vec3(1.,.1,.72),smoothstep(.05,.5,vLum)); pk=mix(pk,vec3(1.,.74,.96),smoothstep(.95,1.6,vLum)); vec3 fi=mix(vec3(.3,.02,.0),vec3(1.,.13,.02),smoothstep(.08,.55,vLum)); fi=mix(fi,vec3(1.,.5,.08),smoothstep(.7,1.1,vLum)); fi=mix(fi,vec3(1.,.93,.6),smoothstep(1.25,1.75,vLum)); vec3 ho=mix(vec3(.02,.13,.26),vec3(.32,.85,1.),smoothstep(.05,.55,vLum)); ho=mix(ho,vec3(.93,1.,1.),smoothstep(.9,1.6,vLum)); e=vRed>4.5?ho:vRed>3.5?fi:vRed>2.5?pk:vRed>1.5?au:vRed>1.1?e:mix(e,au,uGold); c=mix(c,e,smoothstep(.25,.6,vRed)); c=mix(c,uC[2].r>uC[2].b?vec3(.2,.27,.5):vec3(.1,.34,.42),max(0.,-vRed)*.85); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
 const DV_GROUND = DCOMMON + `
 layout(location=0) in vec4 a; layout(location=1) in float P; uniform vec2 uAt[5];
 void main(){ int k=int(a.w); vec2 c=uAt[k], g=a.xy*P; g+=P*floor((c-g)/P+.5); vec2 o=abs(g-c)/P; float e=smoothstep(.5,.4,max(o.x,o.y));
@@ -257,7 +257,7 @@ class WorldView {
   constructor(R) { this.r = new WorldRenderer(R); this.trail = []; this.flame = Array.from({ length: 520 }, () => ({ life: 0, wait: Math.random() * .3 })); this.sand = Array.from({ length: 420 }, () => [0, 0, 0, 0].map(Math.random)); }
   setLevel(D) { this.D = D; this.r.setLevel(D); this.trail = []; this.cam = null; this.flame.forEach(p => p.life = 0); }
   draw(dt, wdt, W, H, dpr, mode, pal, calm) { // dt: real time, wdt: world time
-    const D = this.D, m = D.m, r = this.r, asp = W / H, c = D.clock, R = Math.random, over = D.off && !!D.blast && D.intro <= 0, title = mode === 'title', cut = title || D.intro > 0; if (D.launched) { D.launched = false; this.cam = null; this.trail = []; } r.nf = 0;
+    const D = this.D, m = D.m, r = this.r, asp = W / H, c = D.clock, R = Math.random, over = D.off && !D.lift && !!D.blast && D.intro <= 0, title = mode === 'title', cut = title || D.intro > 0; if (D.launched) { D.launched = false; this.cam = null; this.trail = []; } r.nf = 0; const rising_ = !!D.lift;
     const cp = Math.cos(m.pitch), [hx, hz] = heading(m.yaw), fw = [hx * cp, Math.sin(m.pitch), hz * cp], rt0 = [Math.cos(m.yaw), 0, Math.sin(m.yaw)], up0 = V.cross(rt0, fw), cr = Math.cos(m.roll), sr = Math.sin(m.roll), rt = rt0.map((v, i) => v * cr + up0[i] * sr), up = up0.map((v, i) => v * cr - rt0[i] * sr), sc = .95;
     const at = [m.x, m.y, m.z], body = new Float32Array([...rt.map(x => x * sc), 0, ...up.map(x => x * sc), 0, ...fw.map(x => -x * sc), 0, ...at, 1]), tail = at.map((v, i) => v - fw[i] * 1.25);
     // Camera: a slow opening shot of the camp, the chase, then a rising circle round the impact.
@@ -266,7 +266,7 @@ class WorldView {
     else if (over) { const b = D.blast, t = Math.max(0, D.end ? b.t : Math.min(b.t, AFTER - D.between)); this.o ??= Math.atan2(this.cam ? this.cam.e[0] - b.x : 0, this.cam ? this.cam.e[2] - b.z : 1); const city = !LAND[0], a = city ? .35 - t * .05 : this.o + t * .1, d = 17 + 30 * (1 - Math.exp(-t * .55)); eye = [b.x + Math.sin(a) * d, 0, b.z + Math.cos(a) * d]; eye[1] = Math.max(ground(eye[0], eye[2]) + 3, b.y + (city ? 3 : 5 + 17 * (1 - Math.exp(-t * .5)))); look = [b.x, b.y + 1, b.z]; if (this.cam) { const k = Math.min(1, t * 1.4); eye = eye.map((v, i) => this.cam.e[i] * (1 - k) + v * k); look = look.map((v, i) => this.cam.l[i] * (1 - k) + v * k); }
       if (D.scene) { const s = D.scene.camera(asp), k = s.cut || !this.cam ? 1 : smooth(0, .8, D.scene.real); eye = s.eye; look = s.look; if (k < 1) { eye = eye.map((v, i) => this.cam.e[i] * (1 - k) + v * k); look = look.map((v, i) => this.cam.l[i] * (1 - k) + v * k); } if (asp < 1) fov = D.scene.part === 2 ? 60 : 70; } }
     else {
-      this.o = undefined; const e = [m.x - hx * (7.2 + 2.2 * (m.b || 0)), m.y - fw[1] * 5 + 2.5, m.z - hz * (7.2 + 2.2 * (m.b || 0))], l = [m.x + fw[0] * 26, m.y + fw[1] * 26 + .4, m.z + fw[2] * 26]; const g = ground(e[0], e[2]) + 1; e[1] = Math.max(e[1], g); for (let i = 0; i < 6 && D.inBox(...e, .5); i++) { e[0] += (m.x - e[0]) * .22; e[1] += (m.y + .8 - e[1]) * .22; e[2] += (m.z - e[2]) * .22; }
+      this.o = undefined; const u_ = rising_ ? D.lift.t / RISE.up : 0, far_ = rising_ ? 9 * smooth(0, .3, u_) * smooth(1, .82, u_) : 0, back = 7.2 + 2.2 * (m.b || 0) + far_, e = [m.x - hx * back, m.y - fw[1] * 5 + 2.5 - far_ * .22, m.z - hz * back], l = [m.x + fw[0] * 26, m.y + fw[1] * 26 + .4 + far_ * .5, m.z + fw[2] * 26]; const g = ground(e[0], e[2]) + 1; e[1] = Math.max(e[1], g); for (let i = 0; i < 6 && D.inBox(...e, .5); i++) { e[0] += (m.x - e[0]) * .22; e[1] += (m.y + .8 - e[1]) * .22; e[2] += (m.z - e[2]) * .22; }
       for (const o of D.things) if (o.kind === 'tunnel') { const [ax, , az] = axes(o.yaw), dx = e[0] - o.x, dz = e[2] - o.z, along = dx * -az + dz * ax, s = dx * ax + dz * az, u = e[1] - o.y, d = Math.hypot(s, u), R0 = o.r * .72; if (Math.abs(along) < o.h / 2 + 2 && d > R0 && Math.hypot(m.x - o.x, m.z - o.z) < o.h / 2 + 8 && d < o.r + 4) { const k = R0 / d - 1; e[0] += ax * s * k; e[2] += az * s * k; e[1] += u * k; } } // inside a hollow rock the camera stays inside too
       if (!this.cam) this.cam = { e, l }; const q = 1 - Math.exp(-wdt * 14), mv = wdt * m.v; this.cam.e = this.cam.e.map((v, i) => { const s = v + fw[i] * mv; return s + (e[i] - s) * q; }); this.cam.l = this.cam.l.map((v, i) => { const s = v + fw[i] * mv; return s + (l[i] - s) * q; }); eye = [...this.cam.e]; look = this.cam.l; tilt = m.roll * .32; fov += Math.max(0, m.v - 50) * .5 - D.flare * 24;
     }
@@ -274,9 +274,9 @@ class WorldView {
     const t = 1 / Math.tan(this.fov * Math.PI / 360), zn = .5, zf = 3300, lift = title ? .22 : 0, P = new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, title && asp > 1 ? -.35 : 0, -lift, (zf + zn) / (zn - zf), -1, 0, 0, 2 * zf * zn / (zn - zf), 0]);
     const F = V.norm(V.sub(look, eye)), S = V.norm(V.cross(F, [Math.sin(-tilt) * -F[2], Math.cos(tilt), Math.sin(-tilt) * F[0]])), U = V.cross(S, F), vp = mul(P, new Float32Array([S[0], U[0], -F[0], 0, S[1], U[1], -F[1], 0, S[2], U[2], -F[2], 0, -V.dot(S, eye), -V.dot(U, eye), V.dot(F, eye), 1]));
 
-    this.eye = eye; this.axes = [S, U, F, eye, vp];
+    this.eye = eye; this.axes = [S, U, F, eye, vp]; const rising = !cut && D.lift;
     // Flame and the long smoke trail.
-    const flying = !cut && !over;
+    const flying = !cut && !over && !rising;
     if (flying) {
       const wk = wink(D.safe); for (const p of this.flame) { if (p.life <= 0) { p.wait -= wdt; if (p.wait > 0) continue; const a = R() * 6.28, q = Math.sqrt(R()) * .14; { const u = Math.cos(a) * q, w = Math.sin(a) * q; p.o = [rt[0] * u + up[0] * w, rt[1] * u + up[1] * w, rt[2] * u + up[2] * w]; } p.v = 6 + R() * 9; p.max = p.life = (.1 + R() * R() * .35) * (1 + .9 * (m.b || 0)); p.wait = R() * .04; } p.life -= wdt; const k = 1 - p.life / p.max, d = k * p.max * p.v; const w = 1 - k * .4; r.put(tail[0] - fw[0] * d + p.o[0] * w, tail[1] - fw[1] * d + p.o[1] * w, tail[2] - fw[2] * d + p.o[2] * w, (1.35 - k) * wk, .8); }
       for (let i = 0, n = wdt * 330; i < n; i++) { if (R() > n - i) break; const b = R() * wdt * m.v + 1.2, w = .5; this.trail.push({ x: tail[0] - fw[0] * b + (R() - .5) * w, y: tail[1] - fw[1] * b + (R() - .5) * w - .2, z: tail[2] - fw[2] * b + (R() - .5) * w, vx: (R() - .5) * 1.4, vy: -.6 + R() * .5, vz: (R() - .5) * 1.4, life: 2.4 }); }
@@ -295,7 +295,7 @@ class WorldView {
     // Campfire.
     if (D.fire) { const [fx, fz] = D.fire, fy = ground(fx, fz); for (let i = 0; i < 150; i++) { const q = (c * (.7 + (i % 7) * .09) + i * .137) % 1, a = i * 2.4, w = (1 - q) * .55; r.put(fx + Math.cos(a) * w + Math.sin(c * 5 + i) * .1 * q, fy + .1 + q * (1.2 + (i % 5) * .35), fz + Math.sin(a) * w, 1.3 * (1 - q) + .1, .8); }
     for (let i = 0; i < 90; i++) { const q = (c * .16 + i * .0817) % 1; r.put(fx + q * 7 + Math.sin(i * 3 + c) * q * 1.5, fy + 2 + q * 16, fz + Math.cos(i * 5) * q * 1.6, -.5 * (1 - q), .7); } }
-    this.scenery(D, eye, c); if (over && D.scene) D.scene.draw({ put: (...a) => r.put(...a) }, eye, c);
+    if (gear && !cut && (!over || rising)) gear.paint((x, y, z, l, s, h) => r.put(x, y, z, l, s, h || 0), { P: at, X: rt, Y: up, Z: fw, k: .95, eye, ...(rising && { lift: D.lift.t / RISE.up, under: D.lift.from, tall: 60, big: 1.35 }) }); this.scenery(D, eye, c); if (over && D.scene) D.scene.draw({ put: (...a) => r.put(...a) }, eye, c);
     // The target's red light: a glow about the body and a thin column that can be found from far away.
     const pulse = .8 + .2 * Math.sin(c * 5); let live = 0, goldNear = false, redAt = T, rd = 1e9;
     for (const [x, y, z, k, a] of D.glows()) { const gd = Math.hypot(x - eye[0], y - eye[1], z - eye[2]), item = a?.errand, gem = a?.jewel, hh = Math.max(2.5, Math.min(75, gd * .085)), n = cut ? 26 : 260, big = a?.who?.state === 'ride' || a?.car || !a || a?.at; if (gem) continue; if (gd < rd && !item) { rd = gd; redAt = [x, y, z]; live = k; goldNear = !a || a.role === 'primary'; } const hue = item ? 0 : !a || a.role === 'primary' ? 2 : 1;

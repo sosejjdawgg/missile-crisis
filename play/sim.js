@@ -6,6 +6,7 @@ const FLOOR = 2.6, ROLL = 2.9, EYE = 1.05; // the jungle path: how far it lies b
 const WAIT = .9;                      // seconds the jaguar stands and stares before it bolts
 const HIT = 0.2;                      // the missile's collision radius: a little slimmer than the hull you see (0.24), so a near miss is a miss
 
+let gear = null; // the upgrades carried on this attempt; made by game.js, null when nothing is being flown
 function rngFrom(seed) {
   let a = seed >>> 0;
   return () => {
@@ -28,13 +29,13 @@ const LEVELS = [
   { id: 40, name: 'ACE OF SPADES', card: 'S', main: true, key: 'Home comforts', jewel: { bath: true, clue: 'Jewel in the bath.' }, den: true, chase: { lead: 17, v: 27.6, lost: 150 }, len: 1260, r: 4.3, speed: 24, bend: .2, reach: 27, assist: .62, kinds: ['rocks'], gap: 27, goal: 2, red: true, quarry: { name: 'The Lodger', clue: 'Jewel in the bath.', won: 'Mission complete', behind: ' m behind the Lodger', loose: 'You are losing the Lodger.' }, brief: 'Chase and strike the Lodger in the cave. Avoid the furniture and grenades.', after: 'The Lodger is eliminated.' },
   { id: 5, name: 'JACK OF CLUBS', card: 'C', main: true, mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'Strike the Broker inside the tower. Enter through a window before the shutters close.', after: 'The Broker is eliminated.' },
   { id: 41, name: 'QUEEN OF DIAMONDS', card: 'D', main: true, road: true, speed: 60, cold: true, goals: ['The executive\'s car or plane', '', 'Jewel in the car park.'], brief: 'Destroy the executive\'s gold car, or his plane before it gets away. Avoid traffic, guard cars and grenades.', after: 'The executive is eliminated.' },
-  { id: 6, name: 'VIRTUAL TRAINING 3', card: 'H', key: 'The vent', duct: true, run: 115, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'Strike the Minister at the end of the vent. Hit both alarm boxes on the way. Avoid the fans.', after: 'The Minister is eliminated.' },
+  { id: 6, name: 'VIRTUAL TRAINING 3', card: 'H', key: 'The vent', duct: true, run: 115, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'Strike the training target at the end of the vent. Hit both alarm boxes on the way. Avoid the fans.', after: 'The training target is destroyed.' },
   { id: 8, name: 'FULL HOUSE', card: 'H', mission: 'train', speed: 60, land: [1.4, 14, 90, 0], cold: true, who: 'The Witness', brief: 'Strike the Witness in the train engine. Destroy the gun car, missile car and signal car first.', after: 'The Witness is eliminated.' },
   { id: 9, name: 'KING OF HEARTS', card: 'H', main: true, mission: 'summit', speed: 60, who: 'The Chairman', brief: 'Strike the Chairman and the Treasurer before they reach the launch terminal.', after: 'Both targets are eliminated.' },
   { id: 10, name: 'JOKER', card: 'J', mission: 'bunker', speed: 60, land: [1.5, 18, 100, 40], cold: true, who: 'The door', brief: 'Destroy the generator, then the bunker door. Fly in and strike the target inside.', after: 'The bunker target is eliminated.',
-    inside: { id: 10, name: 'The way in', duct: true, len: 520, r: 3.1, speed: 21, bend: .32, reach: 18, assist: .4, kinds: ['fan', 'gate', 'spike', 'gate', 'fan', 'swing'], gap: 26, wind: .8, goal: 1.7, sway: .9, red: true, nodes: 0, cold: false } },
+    inside: { id: 10, name: 'Access vent', duct: true, len: 520, r: 3.1, speed: 21, bend: .32, reach: 18, assist: .4, kinds: ['fan', 'gate', 'spike', 'gate', 'fan', 'swing'], gap: 26, wind: .8, goal: 1.7, sway: .9, red: true, nodes: 0, cold: false } },
   { id: 100, name: 'HOUSE OF CARDS', card: 'A', tag: ' (Finale)', sky: true, len: 3400, speed: 80, cold: true, goals: ['The reactor', 'Enter the bunker shaft', 'Jewel in the shaft wall, halfway down.'], brief: 'Drop from orbit. Avoid asteroids, jets and lasers. Enter the bunker and strike the reactor.', after: 'The reactor is destroyed.',
-    inside: { id: 101, name: 'Under the mountain', vault: true, den: true, duct: true, won: 'Reactor destroyed', jewel: { s: .665, a: .5, deep: 2.6, long: 26, clue: 'Jewel in the shaft wall, halfway down.' }, len: 990, r: 4.4, speed: 27, bend: .15, reach: 32, assist: .6, kinds: [], gap: 0, goal: 3.4, cold: true, nodes: 0 } },
+    inside: { id: 101, name: 'Bunker shaft', vault: true, den: true, duct: true, won: 'Reactor destroyed', jewel: { s: .665, a: .5, deep: 2.6, long: 26, clue: 'Jewel in the shaft wall, halfway down.' }, len: 990, r: 4.4, speed: 27, bend: .15, reach: 32, assist: .6, kinds: [], gap: 0, goal: 3.4, cold: true, nodes: 0 } },
   { id: 77, name: 'BLACKJACK', card: 'W', jewel: { s: .5, a: .35, deep: 1.2, long: 34, clue: 'Jewel in a hollow beside the path.' }, bonus: true, jungle: true, tint: 'green', chase: { lead: 21, v: 38, lost: 130 }, len: 1750, r: 6.2, speed: 32, bend: .2, reach: 32, assist: .62, kinds: ['roller', 'rollers', 'log', 'roller', 'trio', 'trunk', 'rollers', 'log', 'roller', 'rollers', 'vine', 'trio', 'log'], gap: 36, goal: 2, cold: true, red: true, brief: 'Chase the black jaguar through the jungle. Strike before it crosses the river.', after: 'The jaguar is eliminated.' },
 ];
 
@@ -48,7 +49,7 @@ function levelSpec(n) {
   if (n <= LEVELS.length) return LEVELS[n - 1];
   const k = n - LEVELS.length, e = 1 - Math.exp(-k / 9); // eases towards a limit so every depth stays possible
   return {
-    id: n - 1, name: 'Deeper, ' + k, len: Math.min(1400, 840 + 40 * k), r: 3.9 - .25 * e, speed: 27 + 6 * e, bend: .42 + .05 * e,
+    id: n - 1, name: 'Simulation ' + k, len: Math.min(1400, 840 + 40 * k), r: 3.9 - .25 * e, speed: 27 + 6 * e, bend: .42 + .05 * e,
     reach: 16 - 3 * e, assist: .36 - .03 * e, kinds: ['rotor', 'swing', 'gate', 'boulder', 'column', 'spike'],
     gap: 23 + 3 * e, wind: 2 + 1 * e, goal: 1.4 - .1 * e, sway: 1.1 + .3 * e, cold: k % 3 === 1,
   };
@@ -86,7 +87,7 @@ function hallFill(L) {
   L.pods = plan.pods.flatMap(([d, on]) => on.map((a, i) => { const s = at + d + i * 2.5, [x, y] = spot(s, a, .4); return { s, x, y, a, hot: plan.hot + (1 - plan.hot) * d / plan.end, out: false }; }));
 }
 const rayAim = (b, t) => b.spin ? b.a + b.spin * t : b.a + Math.PI + b.swing * Math.sin(b.w * t + b.ph); // which way a beam points just now
-function scorch(L, f, n, how) { if (f.safe > 0 || f.end || f.sore > 0) return; f.dents = (f.dents || 0) + n; f.sore = .7; f.jolt = Math.max(f.jolt || 0, .7 * n); L.ev.push([how === 'laser' ? 'sizzle' : 'boom', .7]); if (f.dents >= BURNS) f.end = how; else f.said = f.dents > 1 ? 'Badly damaged. One more hit destroys you.' : 'You are damaged. Avoid the red.'; }
+function scorch(L, f, n, how) { if (f.safe > 0 || f.end || f.sore > 0) return; if (gear && (n = gear.soak(n, BURNS, how)) <= 0) { f.sore = .7; f.jolt = Math.max(f.jolt || 0, .5); return; } f.dents = (f.dents || 0) + n; f.sore = .7; f.jolt = Math.max(f.jolt || 0, .7 * n); L.ev.push([how === 'laser' ? 'sizzle' : 'boom', .7]); if (f.dents >= BURNS) f.end = how; else f.said = f.dents > 1 ? 'Badly damaged. One more hit destroys you.' : 'You are damaged. Avoid the red.'; }
 function hallStep(L, f, dt) {
   if (f.s < L.hall.from - 20) return; f.sore = Math.max(0, (f.sore || 0) - dt); if (!f.wide_ && f.s > L.hall.from - 14) { f.wide_ = true; f.said = 'Lasers ahead. Avoid the red.'; }
   { const c = L.mid(f.s), k = Math.max(0, Math.min(1, (f.s - L.hall.to + 88) / 70)) * 2.4; f.x -= (f.x - c[0]) * k * dt; f.y -= (f.y - c[1]) * k * dt; } // the way out draws you in a little
@@ -94,7 +95,7 @@ function hallStep(L, f, dt) {
   if (f.dents && f.sore <= 0 && (f.calm_ = (f.calm_ || 0) + dt) > 6) { f.dents--; f.calm_ = 0; f.said = 'Damage repaired.'; } if (f.sore > 0) f.calm_ = 0; // left alone for a while, it mends a little
   { const q = (f.s - L.hall.from) / (L.hall.to - L.hall.from), n = q > .63 ? 2 : q > .36 ? 1 : 0; if (n > (f.stage_ || 0)) { f.stage_ = n; f.said = n > 1 ? 'More missiles ahead.' : 'Missiles ahead.'; L.ev.push(['alarm', .6]); } }
   for (const p of L.pods) if (!p.out && p.s - f.s < 3.9 * f.v && p.s > f.s + 20 && f.s > L.hall.from + 12) { p.out = true; const c = L.mid(p.s); L.warm.push({ x: p.x, y: p.y, s: p.s, vx: (c[0] - p.x) * .5, vy: (c[1] - p.y) * .5, t: 0, beep: 0, hot: p.hot || 0 }); L.ev.push(['sam', .5 + .4 * (p.hot || 0)]); if (!L.told_) { L.told_ = true; f.said = 'It follows your heat. Turn away late.'; } }
-  for (const h of L.warm) { h.t += dt; const d = h.s - f.s, off = Math.hypot(h.x - f.x, h.y - f.y), cap = 7.6 + 1.2 * (h.hot || 0) + Math.max(0, off - 7) * .55, g = Math.min(1, dt * 3.2); if (d > 8.5 - 2 * (h.hot || 0)) { const c = L.slope(f.s), lead = Math.min(.9, d / 24) * .8, X = f.x + (f.vx + c[0] * f.v * L.assist) * lead, Y = f.y + (f.vy + c[1] * f.v * L.assist) * lead; h.vx += (Math.max(-cap, Math.min(cap, (X - h.x) * 1.9)) - h.vx) * g; h.vy += (Math.max(-cap, Math.min(cap, (Y - h.y) * 1.9)) - h.vy) * g; } h.x += h.vx * dt; h.y += h.vy * dt; h.s -= (5 + 3 * (h.hot || 0)) * dt; if ((h.beep -= dt) < 0 && d > 0) { h.beep = .09 + d / 120; L.ev.push(['beep', .8]); }
+  for (const h of L.warm) { h.t += dt; const d = h.s - f.s, off = Math.hypot(h.x - f.x, h.y - f.y), cap = 7.6 + 1.2 * (h.hot || 0) + Math.max(0, off - 7) * .55, g = Math.min(1, dt * 3.2); if (d > 8.5 - 2 * (h.hot || 0)) { const c = L.slope(f.s), lead = Math.min(.9, d / 24) * .8, T = gear?.bait() || f, X = T.x + (T.vx + c[0] * f.v * L.assist) * lead, Y = T.y + (T.vy + c[1] * f.v * L.assist) * lead; h.vx += (Math.max(-cap, Math.min(cap, (X - h.x) * 1.9)) - h.vx) * g; h.vy += (Math.max(-cap, Math.min(cap, (Y - h.y) * 1.9)) - h.vy) * g; } h.x += h.vx * dt; h.y += h.vy * dt; h.s -= (5 + 3 * (h.hot || 0)) * dt; if ((h.beep -= dt) < 0 && d > 0) { h.beep = .09 + d / 120; L.ev.push(['beep', .8]); }
     if (d < .5 && !h.gone) { h.gone = true; const l = Math.hypot(h.x - f.x, h.y - f.y); if (l < 1.2) { h.dead = true; h.hit = !(f.safe > 0); scorch(L, f, h.hot > .75 ? 2 : 1, 'seeker'); } else if (l < 3) f.whisk = true; } if (d < -30) h.dead = true; }
   if (L.warm.some(h => h.dead)) L.warm = L.warm.filter(h => !h.dead);
 }
@@ -253,7 +254,7 @@ class Level {
     if (Math.hypot(dx, dy) + m > this.wall(s, Math.atan2(dy, dx))) return 'wall';
     if (this.den) { const k = homeHit(this, x, y, s, m); if (k || !this.vault) return k; }
     for (const o of this.obs) {
-      if (Math.abs(o.s - s) > 2.6) continue;
+      if (o.gone || Math.abs(o.s - s) > 2.6) continue;
       if (o.kind === 'gate') {
         const p = o.w ? this.pose(o, t) : [o.px, o.py]; if (Math.abs(o.s - s) < .3 && Math.hypot(x - p[0] - o.hx, y - p[1] - o.hy) + m > o.h + .13) return 'gate'; // the ragged rim starts this far out
         continue;
