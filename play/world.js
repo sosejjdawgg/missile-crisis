@@ -170,7 +170,7 @@ class World {
 
   steer(m, ix, iy, dt) { // pure flight, also used by the test pilot
     m.sx += (ix - m.sx) * Math.min(1, dt * 7); m.sy += (iy - m.sy) * Math.min(1, dt * 7);
-    m.v += ((this.speed * (1 + .75 * (m.b || 0)) - 14 * m.pitch) - m.v) * Math.min(1, dt * (1.2 + 3.5 * (m.b || 0)));
+    m.v += ((this.speed * (1 + .75 * (m.b || 0)) - 14 * m.pitch) - m.v) * Math.min(1, dt * (1.2 + 3.5 * (m.b || 0))); if (m === this.m) thrown(this, this, m, this.speed - 14 * m.pitch, dt);
     m.yaw += m.sx * 1.35 * dt; m.pitch += (m.sy * .8 - m.pitch) * Math.min(1, dt * 3.2); m.roll += (-m.sx * .75 - m.roll) * Math.min(1, dt * 6);
     const c = Math.cos(m.pitch), [hx, hz] = heading(m.yaw); m.x += hx * c * m.v * dt; m.y += Math.sin(m.pitch) * m.v * dt; m.z += hz * c * m.v * dt;
   }

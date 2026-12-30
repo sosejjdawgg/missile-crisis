@@ -22,13 +22,13 @@ function rngFrom(seed) {
 const LEVELS = [
   { name: 'VIRTUAL TRAINING 1', key: 'First light', jewel: { s: .33, a: 1.95, deep: 2.3, long: 24, keep: true, clue: 'Jewel in a shaft in the roof.' }, was: 160, tight: .15, rush: .2,
     course: [['needle', 50], ['spike', 76, .55], ['spike', 140, .62], ['spike', 165, .7], ['column', 190, 1.5], ['spike', 214, .8], ['swing', 238], ['spike', 262, .88], ['column', 286, 1.2]],
-    brief: 'Strike the light at the end of the tunnel. Avoid the rocks. The tunnel narrows as you go.', len: 320, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
-  { name: 'VIRTUAL TRAINING 2', key: 'Teeth', was: 600, hall: { from: 350, to: 826, w: 29 }, jewel: { s: .19689, a: -1.2, deep: 2.2, long: 17, clue: 'Jewel in a pit in the floor.' },          brief: 'Strike the light at the end of the cave. Avoid the rocks, lasers and heat-seeking missiles.', len: 838, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
+    brief: 'Strike the light at the end of the tunnel. Avoid the rocks. The tunnel narrows as you go.', run: 165, len: 320, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
+  { name: 'VIRTUAL TRAINING 2', key: 'Teeth', was: 600, hall: { from: 350, to: 826, w: 29 }, jewel: { s: .19689, a: -1.2, deep: 2.2, long: 17, clue: 'Jewel in a pit in the floor.' },          brief: 'Strike the light at the end of the cave. Avoid the rocks, lasers and heat-seeking missiles.', run: 165, len: 838, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
   { id: 4, name: 'OP. GIFTS & TREATS', mission: 'airbase', speed: 56, cold: true, who: 'The General', brief: 'Strike the General at the airbase before the plane leaves. Fly low to avoid radar.', after: 'The General is eliminated.' },
   { id: 40, name: 'OP. BIRTHDAY BOY', key: 'Home comforts', jewel: { bath: true, clue: 'Jewel in the bath.' }, den: true, chase: { lead: 17, v: 27.6, lost: 150 }, len: 1260, r: 4.3, speed: 24, bend: .2, reach: 27, assist: .62, kinds: ['rocks'], gap: 27, goal: 2, red: true, quarry: { name: 'The Lodger', clue: 'Jewel in the bath.', won: 'Mission complete', behind: ' m behind the Lodger', loose: 'You are losing the Lodger.' }, brief: 'Chase and strike the Lodger in the cave. Avoid the furniture and grenades.', after: 'The Lodger is eliminated.' },
   { id: 5, name: 'OP. SURPRISE PARTY', mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'Strike the Broker inside the tower. Enter through a window before the shutters close.', after: 'The Broker is eliminated.' },
   { id: 41, name: 'OP. PARTY CRASHER', road: true, speed: 60, cold: true, goals: ['The executive\'s car or plane', '', 'Jewel in the car park.'], brief: 'Destroy the executive\'s gold car, or his plane before it gets away. Avoid traffic, guard cars and grenades.', after: 'The executive is eliminated.' },
-  { id: 6, name: 'VIRTUAL TRAINING 3', key: 'The vent', duct: true, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'Strike the Minister at the end of the vent. Hit both alarm boxes on the way. Avoid the fans.', after: 'The Minister is eliminated.' },
+  { id: 6, name: 'VIRTUAL TRAINING 3', key: 'The vent', duct: true, run: 115, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'Strike the Minister at the end of the vent. Hit both alarm boxes on the way. Avoid the fans.', after: 'The Minister is eliminated.' },
   { id: 8, name: 'OP. DECK OF CARDS', mission: 'train', speed: 60, land: [1.4, 14, 90, 0], cold: true, who: 'The Witness', brief: 'Strike the Witness in the train engine. Destroy the gun car, missile car and signal car first.', after: 'The Witness is eliminated.' },
   { id: 9, name: 'OP. KING AND QUEEN', mission: 'summit', speed: 60, who: 'The Chairman', brief: 'Strike the Chairman and the Treasurer before they reach the launch terminal.', after: 'Both targets are eliminated.' },
   { id: 10, name: 'OP. JOKER', mission: 'bunker', speed: 60, land: [1.5, 18, 100, 40], cold: true, who: 'The door', brief: 'Destroy the generator, then the bunker door. Fly in and strike the target inside.', after: 'The bunker target is eliminated.',
@@ -110,12 +110,13 @@ class Level {
     this.wx = [wave(1), wave(.62)]; this.wy = [wave(1.15), wave(.7)];
     [this.wx, this.wy].forEach((w, i) => w.forEach((q, j) => q.a = p.bend * (j ? .3 : .75) * (i ? (p.jungle ? .32 : .7) : 1) / q.k));
     this.windPh = rnd() * 6;
-    this.rings = Math.ceil((p.len + BACK + 4) / RING) + 1;
+    const more = Math.ceil((p.run || 0) / RING / 4) * 4; this.run = more * RING; this.back = BACK + this.run; // a straight run-in before the start, to spend the speed of the barrel in
+    this.rings = Math.ceil((p.len + BACK + 4) / RING) + 1 + more;
     this.rad = new Float32Array(this.rings * SEG);
     const a1 = rnd() * 6, a2 = rnd() * 6;
-    const dice0 = rnd, late = rngFrom(97 * id + 5), old = p.was ? Math.ceil((p.was + BACK + 4) / RING) + 1 : 1e9; // a cave made longer keeps its first part exactly as it was
-    for (let i = 0; i < this.rings; i++) for (let j = 0; j < SEG; j++) { const rnd = i < old ? dice0 : late;
-      const s = i * RING - BACK, th = j / SEG * 2 * Math.PI;
+    const dice0 = rnd, late = rngFrom(97 * id + 5), old = p.was ? Math.ceil((p.was + BACK + 4) / RING) + 1 + more : 1e9, first = rngFrom(61 * id + 3); // a cave made longer keeps its first part exactly as it was
+    for (let i = 0; i < this.rings; i++) for (let j = 0; j < SEG; j++) { const rnd = i < more ? first : i < old ? dice0 : late;
+      const s = i * RING - this.back, th = j / SEG * 2 * Math.PI;
       const slow = .07 * Math.sin(s * .21 + a1 + 2 * th) + .06 * Math.sin(s * .37 + a2 - 3 * th) + .05 * Math.sin(s * .11 + a2);
       // Ledges: the cave widens slowly, then steps in, so each step faces the flame and catches its light.
       const q = s / 5.6 + .22 * Math.sin(2 * th + a1) + .16 * Math.sin(3 * th + a2), step = q - Math.floor(q), ledge = step < .78 ? step / .78 : (1 - step) / .22;
@@ -141,7 +142,7 @@ class Level {
     this.jumps = this.obs.filter(o => o.kind === 'log' && o.low).map(o => ({ s: o.s, half: 5, h: 2.1 }));
     const at = [...new Set(this.obs.map(o => o.s))].sort((a, b) => a - b); let k = 0;
     for (let i = 1; i < at.length; i++) { const s = (at[i] + at[i - 1]) / 2; if (at[i] - at[i - 1] < 30 || k++ % 3 === 1) continue; this.jumps.push({ s, half: 6.5, h: 1.5, pit: true });
-      for (let q = Math.ceil((s - 4 + BACK) / RING); q <= (s + 4 + BACK) / RING; q++) for (let j = 0; j < SEG; j++) { const th = j / SEG * 2 * Math.PI, y = Math.sin(th), e = q * SEG + j; if (y < -.2 && this.rad[e] * -y > FLOOR - .05) this.rad[e] *= (FLOOR + 2.6) / FLOOR; } }
+      for (let q = Math.ceil((s - 4 + this.back) / RING); q <= (s + 4 + this.back) / RING; q++) for (let j = 0; j < SEG; j++) { const th = j / SEG * 2 * Math.PI, y = Math.sin(th), e = q * SEG + j; if (y < -.2 && this.rad[e] * -y > FLOOR - .05) this.rad[e] *= (FLOOR + 2.6) / FLOOR; } }
     this.jumps.sort((a, b) => a.s - b.s);
   }
   // The chase: a ring of light every hundred metres or so, set in the clear line, always between two obstacles.
@@ -151,7 +152,7 @@ class Level {
   addJewel(k) {
     if (k.bath) { const o = this.home.find(o => o.k === 'bath'), c = this.mid(o.s); this.gem = { s: o.s, x: o.c[0], y: c[1] - FLOOR + 2.55, got: false }; return; }
     let s = this.len * k.s; if (this.obs.length && !k.keep) { const at = [...new Set(this.obs.filter(o => o.kind !== 'log').map(o => o.s))].filter(q => !this.obs.some(o => { const d = Math.abs(o.s - q); return d > 11 && d < (this.jungle ? 32 : 17); })).sort((a, b) => Math.abs(a - s) - Math.abs(b - s)); s = at[0] || s; this.obs = this.obs.filter(o => Math.abs(o.s - s) > 11); if (this.jumps) this.jumps = this.jumps.filter(o => Math.abs(o.s - s) > 14); } // it takes the place of one obstacle, so there is time to go and come back
-    for (let i = 0; i < this.rings; i++) { const d = Math.abs(i * RING - BACK - s) / k.long; if (d >= 1) continue; const e = 1 - d * d; for (let j = 0; j < SEG; j++) { const t = Math.abs(Math.atan2(Math.sin(j / SEG * 6.28318 - k.a), Math.cos(j / SEG * 6.28318 - k.a))); if (t < 1.25) this.rad[i * SEG + j] += k.deep * e * (1 - (t / 1.25) ** 2); } }
+    for (let i = 0; i < this.rings; i++) { const d = Math.abs(i * RING - this.back - s) / k.long; if (d >= 1) continue; const e = 1 - d * d; for (let j = 0; j < SEG; j++) { const t = Math.abs(Math.atan2(Math.sin(j / SEG * 6.28318 - k.a), Math.cos(j / SEG * 6.28318 - k.a))); if (t < 1.25) this.rad[i * SEG + j] += k.deep * e * (1 - (t / 1.25) ** 2); } }
     const w = this.wall(s, k.a) - 2.2, [mx, my] = this.mid(s); this.gem = { s, x: mx + Math.cos(k.a) * w, y: my + Math.sin(k.a) * w, got: false };
   }
   // Red boxes to fly through. The last one is hidden: it only shows when the player holds Focus.
@@ -165,7 +166,7 @@ class Level {
   }
   slope(s) { const a = this.mid(s - .25), b = this.mid(s + .25); return [(b[0] - a[0]) * 2, (b[1] - a[1]) * 2]; }
   wall(s, th) { // distance from the centre line to the rock
-    let u = (s + BACK) / RING, v = th / (2 * Math.PI) * SEG;
+    let u = (s + this.back) / RING, v = th / (2 * Math.PI) * SEG;
     v = ((v % SEG) + SEG) % SEG;
     const i = Math.max(0, Math.min(this.rings - 2, Math.floor(u))), j = Math.floor(v) % SEG, k = (j + 1) % SEG;
     u = Math.max(0, Math.min(1, u - i)); v -= Math.floor(v);
@@ -290,6 +291,10 @@ function flee(L, f, dt) {
   if (gap < 2.8 && !(c.leap > 0)) { const p = L.preyAt(f); if (Math.abs(f.x - p[0]) < 1.6 && Math.abs(f.y - p[1]) < 1.9) f.end = 'won'; else if (gap < .4) { c.leap = 1.1; if (!c.jump) c.jump = { a: c.s, b: c.s + 24, h: 1.8 }; f.slipped = true; } }
   if (!f.end && gap > C.lost) f.end = 'away'; if (!f.end && c.s >= L.len) f.end = 'river';
 }
+// What the barrel gave it. It leaves at v0, holds that, then settles to the speed of the mission so gently that it never feels like a brake.
+function launchOf(L) { const v = L.speed; return L.sky ? { v0: 128, hold: .8, T: 5 } : L.road ? { v0: 118, hold: .6, T: 3.6 } : L.mission || L.aims ? { v0: v * 2.3, hold: .7, T: L.near_ ? 3.6 : 5 } : L.den ? { v0: 62, hold: .3, T: 3 } : L.chase ? { v0: 88, hold: .4, T: 3.2 } : L.r < 3.5 ? { v0: 66, hold: .4, T: 3.2 } : { v0: 84, hold: .5, T: 3.8 }; }
+const extraOf = (L, k = launchOf(L)) => (k.v0 - L.speed) * (k.hold + k.T) / 2; // how much further it gets than it would have
+function thrown(L, f, m, v, dt) { const k = f.kick; if (!k) return; k.t += dt; const x = Math.max(0, Math.min(1, (k.t - k.hold) / (k.T - k.hold))), u = 1 - x * x * (3 - 2 * x); if (u <= 0) { f.kick = null; return; } m.v = Math.max(m.v, v + (k.v0 - v) * u); m.b = Math.max(m.b || 0, Math.min(1, u * 1.3)); }
 const BOOST = 1.5; // seconds one boost lasts; three can be carried
 const newFlight = L => ({ ...(L.chase && { prey: { s: L.chase.lead, v: 0, x: 0, vx: 0, ax: 0, leap: 0, jump: null, eye: null, want: 0, wait: WAIT, next: 0, nextDoor: 0 } }), x: 0, y: 0, s: 0, vx: 0, vy: 0, v: L.speed * .5, t: 0, fuel: 1, flare: 0, boost: L.chase || L.road ? 1 : 2, burn: 0, b: 0, end: null });
 
@@ -311,7 +316,7 @@ function fly(L, f, input, dt) {
   if (L.chase && f.t < WAIT + .25) input.boost = false;
   if (input.boost) { input.boost = false; if (f.boost > 0 && f.burn < .2) { f.boost--; f.burn = BOOST; f.fired = true; } }
   f.burn = Math.max(0, f.burn - dt); f.b += ((f.burn > 0 ? 1 : 0) - f.b) * Math.min(1, dt * 8);
-  f.v += (pace * (1 + .6 * f.b) - f.v) * Math.min(1, dt * (2.5 + 3 * f.b)); if (L.chase && !f.hot && f.t < WAIT + .25) f.v = Math.min(f.v, 5); // it waits on its flame while the jaguar stares back
+  f.v += (pace * (1 + .6 * f.b) - f.v) * Math.min(1, dt * (2.5 + 3 * f.b)); thrown(L, f, f, pace, dt); if (L.chase && !f.hot && f.t < WAIT + .25) f.v = Math.min(f.v, 5); // it waits on its flame while the jaguar stares back
   const m = Math.hypot(input.x, input.y), k = m > 1 ? 1 / m : 1, e = Math.min(1, dt * 7);
   f.vx += (input.x * k * lat - f.vx) * e; f.vy += (input.y * k * lat - f.vy) * e;
   const c = L.slope(f.s), w = L.windAt(f.t);

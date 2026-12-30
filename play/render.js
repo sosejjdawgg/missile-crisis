@@ -49,7 +49,7 @@ void main(){ float r=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.62,r)*v
   vec3 e=mix(vec3(.45,.0,.015),vec3(1.,.07,.06),smoothstep(.05,.55,vLum)); e=mix(e,vec3(1.,.55,.48),smoothstep(1.,1.6,vLum)); vec3 au=mix(vec3(.36,.17,.0),vec3(1.,.66,.08),smoothstep(.05,.55,vLum)); au=mix(au,vec3(1.,.93,.62),smoothstep(1.,1.6,vLum)); vec3 pk=mix(vec3(.24,.0,.36),vec3(1.,.1,.72),smoothstep(.05,.5,vLum)); pk=mix(pk,vec3(1.,.74,.96),smoothstep(.95,1.6,vLum)); vec3 fi=mix(vec3(.3,.02,.0),vec3(1.,.13,.02),smoothstep(.08,.55,vLum)); fi=mix(fi,vec3(1.,.5,.08),smoothstep(.7,1.1,vLum)); fi=mix(fi,vec3(1.,.93,.6),smoothstep(1.25,1.75,vLum)); e=vRed>3.5?fi:vRed>2.5?pk:vRed>1.5?au:e; c=mix(c,e,min(vRed,1.)); c*=1.+.7*smoothstep(1.,2.,vLum); a*=uFade; o=vec4(c*a,a); }`;
 const VS_CAVE = COMMON + `
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; // s,theta,rand,rand2 ; period,layer
-uniform sampler2D uGrid; uniform float uS, uEnd, uDuct, uTwin, uBack; uniform vec4 uScar[6]; const float SEG=${SEG}.;
+uniform sampler2D uGrid; uniform float uS, uRun, uEnd, uDuct, uTwin, uBack; uniform vec4 uScar[6]; const float SEG=${SEG}.;
 float h(float n){return fract(sin(n*127.1)*43758.5453);}
 vec3 g(ivec2 p){p.x=p.x%${SEG}; return texelFetch(uGrid,p,0).xyz;}
 void main(){
@@ -60,8 +60,8 @@ void main(){
   if(uDuct>.5&&uDuct<1.5){ if(a.z<.26) s=floor(s/2.4)*2.4+.06; else if(a.z<.36) th=(floor(th*4.)+.5)/4.; } // seams and corners of the sheet metal
   if(uDuct>4.5&&uDuct<5.5){ if(a.z<.42) s=floor(s/3.)*3.; else if(a.z<.8) th=floor(th*20.)/20.; }
   if(uDuct>5.5&&uDuct<6.5&&a.z<.5) s=floor(s/7.)*7.;
-  if(s>uEnd||s<-10.){gl_Position=vec4(2.);gl_PointSize=0.;return;}
-  vec2 u=vec2(th*SEG,(s+${BACK}.)/${RING}); ivec2 c=ivec2(floor(u)); vec2 f=fract(u);
+  if(s>uEnd||s<-10.-uRun){gl_Position=vec4(2.);gl_PointSize=0.;return;}
+  vec2 u=vec2(th*SEG,(s+${BACK}.+uRun)/${RING}); ivec2 c=ivec2(floor(u)); vec2 f=fract(u);
   vec3 A,B,C,P; if(f.x+f.y<1.){A=g(c);B=g(c+ivec2(1,0));C=g(c+ivec2(0,1));P=A+(B-A)*f.x+(C-A)*f.y;}
   else{A=g(c+ivec2(1,1));B=g(c+ivec2(0,1));C=g(c+ivec2(1,0));P=A+(B-A)*(1.-f.x)+(C-A)*(1.-f.y);}
   vec3 N=normalize(cross(B-A,C-A)); // inward
@@ -200,7 +200,7 @@ class Renderer {
   setLevel(L) {
     const gl = this.gl; this.L = L; this.owned.forEach(o => { gl.deleteBuffer(o.b); gl.deleteVertexArray(o.v); }); this.owned = [];
     if (L.den) (this.den ||= new Den(this)).set(L); const rnd = rngFrom((L.id ?? L.n) * 31 + 3), H = L.rings, g = new Float32Array(H * SEG * 4);
-    for (let i = 0; i < H; i++) { const s = i * RING - BACK, [cx, cy] = L.mid(s); for (let j = 0; j < SEG; j++) { const t = j / SEG * 2 * Math.PI, r = L.rad[i * SEG + j]; g.set([cx + Math.cos(t) * r, cy + Math.sin(t) * r, -s, 1], (i * SEG + j) * 4); } }
+    for (let i = 0; i < H; i++) { const s = i * RING - L.back, [cx, cy] = L.mid(s); for (let j = 0; j < SEG; j++) { const t = j / SEG * 2 * Math.PI, r = L.rad[i * SEG + j]; g.set([cx + Math.cos(t) * r, cy + Math.sin(t) * r, -s, 1], (i * SEG + j) * 4); } }
     gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SEG, H, 0, gl.RGBA, gl.FLOAT, g);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
     const sol = new Float32Array((H - 1) * SEG * 18); let o = 0;
@@ -232,14 +232,14 @@ class Renderer {
     // Invisible solids.
     gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 24); u = this.use('depth', S);
     const solid = (o, m, a, n) => { gl.uniformMatrix4fv(u.uM, false, m); gl.bindVertexArray(o.v); gl.drawArrays(gl.TRIANGLES, a || 0, n || o.n); };
-    const i0 = Math.max(0, Math.floor((S.camS + BACK - (S.back ? VIEW : 0)) / RING) - 1), i1 = Math.min(L.rings - 1, i0 + Math.ceil(VIEW / RING) + (S.back ? 2 : 0)); if (L.den) this.den.solids(S, solid); if (i1 > i0) solid(this.solid, ID, i0 * SEG * 6, (i1 - i0) * SEG * 6);
+    const i0 = Math.max(0, Math.floor((S.camS + L.back - (S.back ? VIEW : 0)) / RING) - 1), i1 = Math.min(L.rings - 1, i0 + Math.ceil(VIEW / RING) + (S.back ? 2 : 0)); if (L.den) this.den.solids(S, solid); if (i1 > i0) solid(this.solid, ID, i0 * SEG * 6, (i1 - i0) * SEG * 6);
     for (const r of near) if (r.ob.s > S.s - .6 && r.ob.kind !== 'drip' && r.ob.kind !== 'fall') solid(r.solid, M.get(r)); // rock already passed must not hide the missile
     if (S.body && !S.boom) solid(this.bodySolid, S.body);
     if (S.cat && !S.catBoom) solid(this.cat.solid, ID);
     const [ex, ey] = L.mid(L.len), capM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ex, ey, -L.len, 1]), far = L.len - S.camS < VIEW && !L.endless && !L.vault && !S.back; if (far) solid(this.cap.solid, capM);
     gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(false);
     // Dots.
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uBack, S.back ? 1 : 0); gl.uniform1f(u.uS, S.camS + (S.back ? -.4 : .4)); gl.uniform1f(u.uEnd, L.vault ? L.len + 17 : L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hall && hallAt(L, S.s + 25) > .3 ? (this.post.level > 1 ? 3 : 2) : L.hell || L.skin || (L.hall && hallAt(L, S.s + 25) > .1) ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uBack, S.back ? 1 : 0); gl.uniform1f(u.uS, S.camS + (S.back ? -.4 : .4)); gl.uniform1f(u.uRun, L.run || 0); gl.uniform1f(u.uEnd, L.vault ? L.len + 17 : L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hall && hallAt(L, S.s + 25) > .3 ? (this.post.level > 1 ? 3 : 2) : L.hell || L.skin || (L.hall && hallAt(L, S.s + 25) > .1) ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
     if (this.post.level) { u = this.use('mote', S); gl.uniform1f(u.uTime, S.t); gl.bindVertexArray(this.cave.v); const n = this.post.level > 1 ? 2200 : 1200; gl.drawArrays(gl.POINTS, 0, n); count += n; }
     u = this.use('obj', S);
     const dots = (o, m, n, self, alb, size, boom, lift) => { gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1i(u.uSelf, self); gl.uniform1f(u.uAlb, alb); gl.uniform1f(u.uSize, size); gl.uniform1f(u.uBoom, boom || 0); gl.uniform1f(u.uLift, lift || 0); gl.bindVertexArray(o.v); gl.drawArrays(gl.POINTS, 0, n); count += n; };
