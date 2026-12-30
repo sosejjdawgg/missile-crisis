@@ -12,8 +12,8 @@ class Briefing {
   constructor(R) { this.R = R; this.p = R.prog(MAP_VS, MAP_FS); this.marks = []; }
   build(L) { // L is a World or a cave Level
     if (this.vao) { this.R.gl.deleteVertexArray(this.vao.v); this.R.gl.deleteBuffer(this.vao.b); } const pts = []; this.marks = [];
-    const add = (x, y, z, l, kind = 0, order = 0) => pts.push(x, y, z, l, kind, order); if (L.aims) this.land(L, add); else if (L.sky) this.plunge(L, add); else this.cave(L, add);
-    this.vao = this.R.vao(new Float32Array(pts), [4, 2]); this.t = 0; this.wide = !L.aims; this.tall = !!L.sky;
+    const add = (x, y, z, l, kind = 0, order = 0) => pts.push(x, y, z, l, kind, order); if (L.aims) this.land(L, add); else if (L.sky) this.plunge(L, add); else if (L.road) this.circuit(L, add); else this.cave(L, add);
+    this.vao = this.R.vao(new Float32Array(pts), [4, 2]); this.t = 0; this.wide = !L.aims; this.tall = !!L.sky; if (L.road) this.wide = false;
   }
   land(D, add) {
     const zs = [D.home.z, ...D.aims.map(a => D.spot(a)[2]), ...D.aims.filter(a => a.errand).map(a => a.to[2])], z0 = Math.min(...zs) - 190, z1 = Math.max(...zs) + 60, S = 2.5 / (z1 - z0), zc = (z0 + z1) / 2, hw = Math.min(420, (z1 - z0) * .26), up = 1.5, far = z => (z1 - z) / (z1 - z0) * .8;
@@ -47,6 +47,16 @@ class Briefing {
     for (let i = 0; i < 300; i++) add((r() - .5) * 2.1, .62 + r() * .75, (r() - .5) * 1.2, .2 + .5 * r() * r(), 0, .05); // stars
     const niche = [.36 + .05, base - .47, 0]; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; add(niche[0] + Math.cos(a) * .03, niche[1] + Math.sin(a) * .03, 0, .9, 0, .85); }
     this.marks.push({ at: [core[0] - .2, core[1], 0], text: '1', kind: 'primary' }, { at: [-.13, base + .06, .1], text: '2', kind: 'secondary' }, { at: [niche[0] + .13, niche[1], 0], text: '?', kind: 'hidden' }, { at: [sat[0], sat[1] - .13, 0], text: 'You', kind: 'you' });
+  }
+  // The chase from above: the whole circuit, with the city standing round it and the airport at the end.
+  circuit(L, add) {
+    const r = rngFrom(515), Q = [], R0 = L.S.strip, on = (x, y, s) => L.at(x, y, s > R0 ? R0 + (s - R0) * .36 : s); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let s = 0; s <= L.len; s += 10) { const p = on(0, 0, s); Q.push([p[0], p[1], p[2], s]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
+    const S = Math.min(1.75 / (x1 - x0), 2.35 / (z1 - z0)), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, at = (x, y, z) => [(x - cx) * S, y * S * 1.6, (z - cz) * S], far = s => s / L.len * .85, off = (x, z) => Q.reduce((m, q) => Math.min(m, (q[0] - x) ** 2 + (q[2] - z) ** 2), 1e9) ** .5, strip = L.S.strip;
+    for (let i = 0; i < 620; i++) { const q = Q[Math.floor(r() * Q.length)], a = r() * 6.283, d = 30 + 170 * r(), x = q[0] + Math.cos(a) * d, z = q[2] + Math.sin(a) * d, m = off(x, z); if (m < 26 || q[3] > strip - 60) continue; const w = 9 + 9 * r(), h = 14 + 80 * r() ** 2.4; for (let k = 0; k < 15 + h * .5; k++) { const f = k % 4, u = r() * 2 - 1, y = f === 0 ? h : r() * h; add(...at(x + (f === 1 ? w : f === 2 ? -w : u * w), y, z + (f === 3 ? w : f === 0 ? (r() * 2 - 1) * w : u * w)), f === 0 ? .55 : f === 1 ? .42 : .16, 0, far(q[3])); } }
+    for (const q of Q) { const w = L.part(q[3]).w, under = L.part(q[3]).h > 0, n = 9; for (let k = 0; k < n; k++) { const e = on((k % 2 ? 1 : -1) * w * (k < 6 ? 1 : r()), 0, q[3] + 10 * r()); add(...at(...e), under ? .3 : .62, 0, far(q[3])); } } for (let s = 0; s < L.len; s += 4) add(...at(...on(0, 3, s)), 1.1, -1, s / L.len);
+    const orb = (p, w, kind) => { for (let i = 0; i < 90; i++) { const a = i * 2.399, u = 1 - i / 45, q = Math.sqrt(Math.max(0, 1 - u * u)) * w; add(p[0] + Math.cos(a) * q, p[1] + u * w, p[2] + Math.sin(a) * q, 1.1, kind, .9); } }, spot = s => at(...on(0, 8, s)), car = spot(330), end = spot(L.len - 60), g = spot(L.gem.s); orb(car, .035, 3); orb(end, .03, 3);
+    for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; add(g[0] + Math.cos(a) * .05, g[1], g[2] + Math.sin(a) * .05, .9, 0, .5); }
+    const up = (p, h) => [p[0], p[1] + h, p[2]]; this.marks.push({ at: up(car, .13), text: '1', kind: 'primary' }, { at: up(end, .13), text: '1', kind: 'primary' }, { at: up(g, .12), text: '?', kind: 'hidden' }, { at: up(spot(0), -.12), text: 'You', kind: 'you' });
   }
   cave(L, add) { // the passage seen from outside, with its walls as thin as breath
     const S = 2.3 / L.len, fat = Math.min(9, Math.max(3, L.len / 42)) * S, r = rngFrom(L.n * 13), at = (s, x = 0, y = 0) => { const c = L.mid(s); return [(c[0] * 1.7 + x) * fat, (c[1] * 1.7 + y) * fat, (L.len / 2 - s) * S]; }, far = s => Math.max(0, s / L.len) * .8;

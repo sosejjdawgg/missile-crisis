@@ -26,6 +26,7 @@ const LEVELS = [
   { name: 'VIRTUAL TRAINING 2', key: 'Teeth', was: 600, hall: { from: 350, to: 826, w: 29 }, jewel: { s: .19689, a: -1.2, deep: 2.2, long: 17, clue: 'Jewel in a pit in the floor.' },          brief: 'Strike the light at the end of the cave. Avoid the rocks, lasers and heat-seeking missiles.', len: 838, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
   { id: 4, name: 'OP. GIFTS & TREATS', mission: 'airbase', speed: 56, cold: true, who: 'The General', brief: 'Strike the General at the airbase before the plane leaves. Fly low to avoid radar.', after: 'The General is eliminated.' },
   { id: 40, name: 'OP. BIRTHDAY BOY', key: 'Home comforts', jewel: { bath: true, clue: 'Jewel in the bath.' }, den: true, chase: { lead: 17, v: 27.6, lost: 150 }, len: 1260, r: 4.3, speed: 24, bend: .2, reach: 27, assist: .62, kinds: ['rocks'], gap: 27, goal: 2, red: true, quarry: { name: 'The Lodger', clue: 'Jewel in the bath.', won: 'Mission complete', behind: ' m behind the Lodger', loose: 'You are losing the Lodger.' }, brief: 'Chase and strike the Lodger in the cave. Avoid the furniture and grenades.', after: 'The Lodger is eliminated.' },
+  { id: 41, name: 'OP. PARTY CRASHER', road: true, speed: 60, cold: true, goals: ['The executive\'s car or plane', '', 'Jewel in the car park.'], brief: 'Destroy the executive\'s gold car, or his plane before it gets away. Avoid traffic, guard cars and grenades.', after: 'The executive is eliminated.' },
   { id: 5, name: 'OP. SURPRISE PARTY', mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'Strike the Broker inside the tower. Enter through a window before the shutters close.', after: 'The Broker is eliminated.' },
   { id: 6, name: 'VIRTUAL TRAINING 3', key: 'The vent', duct: true, len: 620, r: 3.1, speed: 18, bend: .3, reach: 21, assist: .42, kinds: ['fan', 'gate', 'column', 'fan', 'spike'], gap: 28, wind: .6, goal: 1.8, sway: .7, red: true, cold: true, nodes: 3, brief: 'Strike the Minister at the end of the vent. Hit both alarm boxes on the way. Avoid the fans.', after: 'The Minister is eliminated.' },
   { id: 8, name: 'OP. DECK OF CARDS', mission: 'train', speed: 60, land: [1.4, 14, 90, 0], cold: true, who: 'The Witness', brief: 'Strike the Witness in the train engine. Destroy the gun car, missile car and signal car first.', after: 'The Witness is eliminated.' },
@@ -301,7 +302,7 @@ function follow(L, f, prey) {
 
 // Advance one tick. input: x, y in -1..1 and flare (Focus held) true/false. Sets f.end to 'won' or to what was hit.
 function fly(L, f, input, dt) {
-  if (L.sky) return L.fly(f, input, dt);
+  if (L.fly) return L.fly(f, input, dt);
   const pace = L.vault ? vaultPace(f.s) : L.speed * (1 + (L.rush || 0) * Math.max(0, Math.min(1, (f.s - 125) / 130))), lat = L.vault ? 6 + .42 * pace : L.lat;
   const burning = input.flare && f.fuel > 0 && !f.dry;
   f.fuel = burning ? Math.max(0, f.fuel - dt / 1.6) : Math.min(1, f.fuel + dt / 6);
