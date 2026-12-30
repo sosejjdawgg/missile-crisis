@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="007b6e9b">
+<meta name="version" content="e6b9b64b">
 <script src="../fresh.js?v=b34aa934"></script>
 <title>Missile Crisis</title>
 <meta name="description" content="A 3D missile game drawn entirely in dots of light, playable in the browser.">
@@ -93,6 +93,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 #dare{font-size:19px;font-weight:700;margin:0 0 12px!important;color:var(--sig)}
 @media(max-height:520px){#dfar{font-size:84px;margin-top:0}#card h1{position:absolute;right:5vw;top:14px;width:38%}#card h1 svg{width:100%}#card p{margin-top:3px}}
 #levels button{position:relative}#levels .jw{position:absolute;top:4.5px;right:5.5px;width:11px;height:14px;pointer-events:none;background:rgba(255,150,224,.8);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 14%,14% 50%,50% 86%,86% 50%,50% 14%)}#levels .gem .jw{background:#FF5CCB;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);filter:none}#levels .gem::after{content:"";position:absolute;top:-3px;right:-2px;width:25px;height:28px;pointer-events:none;background:radial-gradient(closest-side,rgba(255,70,200,.5),transparent)}#levels button:disabled .jw{display:none}
+#level-10{padding-right:15px}
 </style>
 </head>
 <body data-screen="title">
@@ -122,11 +123,12 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <canvas id="sign" aria-hidden="true"></canvas>
 
 <script src="endless.js?v=bb35a8b7"></script>
-<script src="sim.js?v=cd7c030d"></script>
+<script src="lava.js?v=4b385b11"></script>
+<script src="sim.js?v=38de65c6"></script>
 <script src="hull.js?v=333a5d8d"></script>
 <script src="post.js?v=4bc469f7"></script>
 <script src="jaguar.js?v=4a93976c"></script>
-<script src="render.js?v=a9c7ec4c"></script>
+<script src="render.js?v=fd4ce9eb"></script>
 <script src="debris.js?v=712e7295"></script>
 <script src="world.js?v=b17372dc"></script>
 <script src="wreck.js?v=f3c7c9e7"></script>
@@ -134,13 +136,16 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="missions.js?v=49daab0d"></script>
 <script src="world-render.js?v=e2c359fa"></script>
 <script src="launch.js?v=ffe84a54"></script>
-<script src="den.js?v=b6170291"></script>
-<script src="briefing.js?v=c5f9975f"></script>
+<script src="den.js?v=faf70371"></script>
+<script src="vault.js?v=6bd1fbd3"></script>
+<script src="finale.js?v=680488f3"></script>
+<script src="doom.js?v=3facbaa0"></script>
+<script src="briefing.js?v=d6144c78"></script>
 <script src="music.js?v=d544d13b"></script>
 <script src="voice.js?v=baaac17b"></script>
 <script src="sign.js?v=4c5ede99"></script>
 <script src="maps.js?v=1ca51a3f"></script>
-<script src="mapkit.js?v=f01c86aa"></script>
-<script src="game.js?v=33eb27f8"></script>
+<script src="mapkit.js?v=8a0c8322"></script>
+<script src="game.js?v=637b3630"></script>
 </body>
 </html>

@@ -31,6 +31,10 @@ const HOME = { // light: a rocket knocks it flying. Everything else stops a rock
   barrel: { light: 1, n: 1100, b: [[0, .85, 0, .52, .85, .52]], form: m => { lathe(m, [0, 0, 0], [0, 1.7, 0], 10, 14, k => [k, k === 0 || k === 1 ? .1 : .56 + (Math.abs(k - .33) < .06 || Math.abs(k - .66) < .06 ? .05 : 0)], plain); } },
   tyre: { light: 1, n: 800, b: [[0, .27, 0, .66, .27, .66]], form: m => { lathe(m, [0, 0, 0], [0, .54, 0], 6, 16, k => [k, k < .05 || k > .95 ? .42 : .62 + .1 * Math.sin(k * 3.14)], plain); } },
   bulb: { light: 1, hang: 1, lit: -.8, n: 260, b: [[0, .2, 0, .025, .8, .025], [0, -.7, 0, .2, .14, .2]] },
+  post: { rock: 1, n: 1500, b: [[0, 3.2, 0, .5, 3.4, .5], [0, .3, 0, .68, .32, .68]] },
+  rack: { rock: 1, n: 2000, b: [[0, 1.55, 0, .62, 1.55, .5], ...[.5, 1, 1.5, 2, 2.5].map(y => [0, y, .53, .5, .14, .05])] },
+  console: { n: 1500, lit: 1.62, b: [[0, .55, 0, 1.3, .55, .5], [0, 1.2, .1, 1.35, .07, .6], [-.75, 1.62, -.25, .5, .34, .06], [.35, 1.62, -.25, .5, .34, .06]] },
+  drum: { light: 1, n: 1100, b: [[0, .85, 0, .52, .85, .52]], form: m => { lathe(m, [0, 0, 0], [0, 1.7, 0], 10, 14, k => [k, k === 0 || k === 1 ? .1 : .56 + (Math.abs(k - .33) < .06 || Math.abs(k - .66) < .06 ? .05 : 0)], plain); } },
   // rock never moves
   tooth: { rock: 1, n: 1900, b: [[0, .55, 0, .72, .6, .72], [0, 1.6, 0, .45, .55, .45], [0, 2.7, 0, .2, .6, .2]], form: m => crag(m, 0, 3.6, k => 1.12 * Math.pow(1 - k, .75) + .05) },
   fang: { rock: 1, hang: 1, n: 1500, b: [[0, 1, 0, .55, .6, .55], [0, .1, 0, .32, .5, .32], [0, -.9, 0, .13, .6, .13]], form: m => crag(m, -1.6, 1.9, k => .05 + .95 * Math.pow(k, 1.1)) },
@@ -56,7 +60,7 @@ const PLAN = [['rocks', 58], ['scrap', 86], ['camp', 116], ['teeth', 146], ['swi
 // The cave breathes: it opens into caverns and closes to a squeeze. [half width, height above the middle, half length, how long it takes to change]
 const ROOM = { camp: [6.3, 5, 9, 9], swing: [2.75, 2.5, 4, 8], door: [1.75, 1.5, .7, 9], garage: [6, 2.5, 7, 6], teeth: [5, 4, 12, 6] };
 const roomAt = (s, i, base) => { let v = base; for (const [k, at] of PLAN) { const R = ROOM[k]; if (!R) continue; const d = Math.abs(s - at) - R[2]; if (d < R[3]) v += (R[i] - base) * smooth(R[3], 0, Math.max(0, d)); } return v; };
-const wideAt = (L, s) => roomAt(s, 0, L.r), tallAt = (L, s) => roomAt(s, 1, L.r * .8);
+const wideAt = (L, s) => L.vault ? vaultWide(s) : roomAt(s, 0, L.r), tallAt = (L, s) => L.vault ? vaultTall(s) : roomAt(s, 1, L.r * .8);
 const VAN = { half: 1.75, win: [1.42, 1.12] }; // how thick it is, and its two windows, one behind the other: half width, half height
 let scrapN = 0;
 function furnish(L, kind, s) {
@@ -119,7 +123,7 @@ const BLAST = 3.2; // metres: closer than this to a grenade and the rocket is go
 // ---- his friends. They sit about until something with a flame on it comes round the corner. Some shoot, some swing at it.
 function fell_(L, g, v) { g.st = 'down'; g.kick = v; L.ev.push(['cry', 1, [L.mid(g.s)[0] + g.x, L.mid(g.s)[1], -g.s]]); }
 const DENTS = 12; // bullets a rocket can take in here
-function sting(L, f, n) { if (f.safe > 0) return; f.dents = (f.dents || 0) + n; f.jolt = Math.max(f.jolt || 0, .3 + .25 * n); if (f.dents >= DENTS) f.end = 'gunned'; else if (f.dents >= 5 && !f.warned_) { f.warned_ = true; f.said = 'You cannot take much more of this.'; } }
+function sting(L, f, n) { if (f.safe > 0) return; f.dents = (f.dents || 0) + n; f.jolt = Math.max(f.jolt || 0, .3 + .25 * n); if (f.dents >= (L.vault ? 16 : DENTS)) f.end = 'gunned'; else if (f.dents >= 5 && !f.warned_) { f.warned_ = true; f.said = 'You cannot take much more of this.'; } }
 // Each man has a nerve of his own. Startled, he looks about for something solid, and what he does next depends on what is near,
 // how long he has, and how close the danger is. ux, us: how fast he is really moving, so his feet always match the ground.
 const coverFor = (L, f, g) => { // the best thing to get behind, and which side of it to shoot from
@@ -135,7 +139,7 @@ function gang(L, f, dt) {
     const fire = (wild, low) => { g.wait -= dt; if (g.wait >= 0 || d < -13 || f.kill || f.end) return; g.n++; g.wait = g.n % 6 ? .085 : .34 + q() * .25; const V_ = 80, dist = Math.hypot(X - f.x, d), T = dist / (V_ + (d > 0 ? f.v : -f.v * .6)), e = () => (q() + q() - 1) * (1.35 + dist * .045) * wild, to = [f.x + f.vx * T + e(), f.y + f.vy * T + e(), -(f.s + f.v * T)], v = [to[0] - at[0], to[1] - at[1], to[2] - at[2]], l = Math.hypot(...v) || 1; if (L.shots.length < 44) L.shots.push({ p: at.slice(), v: v.map(a => a / l * V_), t: 0 }); g.flash = .05; L.ev.push(['shot', .8, at]); };
     if (bomb && g.st !== 'idle' && g.st !== 'dodge' && g.st !== 'swing') { go('dodge'); g.from = [bomb.p[0] - m[0], -bomb.p[2]]; L.ev.push(['cry', .8, at]); }
     if (g.st === 'idle') { still(); const p = f.prey; if (p && !g.saw && Math.abs(p.s - g.s) < 7) g.saw = true; if (g.saw && p) g.look = [L.mid(p.s)[0] + p.x, p.s]; // the Lodger comes tearing through first, and heads turn
-      if (d < 60 && (g.t -= dt) < 0) { go('fright'); g.t = .42 + q() * .22; g.mark = .8; g.us = 1.2; L.ev.push(['spot', .8, at], ['cry', .7, at]); if (!L.met) { L.met = true; f.said = 'He has friends. Keep moving.'; } } }
+      if (d < 60 && (g.t -= dt) < 0) { go('fright'); g.t = .42 + q() * .22; g.mark = .8; g.us = 1.2; L.ev.push(['spot', .8, at], ['cry', .7, at]); if (!L.met) { L.met = true; f.said = L.vault ? 'Armed guards. Keep moving.' : 'He has friends. Keep moving.'; } } }
     else if (g.st === 'fright') { still(); if (g.age > g.t) { if (g.kind === 'swing') go('ready'); else { g.cover = coverFor(L, f, g); if (g.cover && eta > g.cover.d / 6.4 + .15 && g.nerve < .82) go('run'); else go(g.nerve < .16 ? 'cower' : 'stand'); } } }
     else if (g.st === 'run') { const c = g.cover; if (stride_(g, c.x, c.s, 7.2, dt, .3) || g.age > 1.5) { go('cover'); g.t = .12 + q() * .3; } if (d < 5) go('cower'); }
     else if (g.st === 'cover') { const c = g.cover; stride_(g, c.x, c.s, 2.2, dt, .12); if (c.o.free) go(g.nerve > .5 ? 'stand' : 'dodge'), g.from = [g.x, g.s - 2]; else if (g.age > g.t && (d < -2 || d > 7 || g.nerve > .6)) { if (g.nerve < .14) go('cower'); else { go('peek'); g.t = .65 + q() * .8; g.wait = .16; } } }
@@ -244,7 +248,7 @@ class Den {
     for (const o of this.walls) { const d = Math.abs(o.s - S.camS), M = this.at(o.s), z = fade(d); if (z < .02) continue; dots(this.wall.dots, M, Math.floor(3600 * far(d * .7)), 99, 1.2, z, 0, .05); dots(this.frame.dots, M, Math.floor(1500 * far(d)), 99, 1.6, z, 0, .3); }
   }
   share(d) { return Math.round(this.src.length * Math.max(.24, Math.min(1, 9 / Math.max(1, d)))); }
-  man(S) { if (!this.ready) return 0; const R = this.R, gl = R.gl, u = R.use('lodger', S), n = Math.min(this.manD.n, this.share(S.manAt)); gl.uniform1f(u.uNear, .1); gl.uniform1f(u.uHue, 2); gl.uniform1f(u.uGlow, (S.view ? 1.35 : 1) + Math.min(.5, S.manAt / 90)); gl.bindVertexArray(this.manD.v); gl.drawArrays(gl.POINTS, 0, n); let all = n; if (!S.view) { gl.uniform1f(u.uHue, 1); for (const c of this.crew) if (c.on) { gl.uniform1f(u.uGlow, c.glow || .5); gl.bindVertexArray(c.v.v); gl.drawArrays(gl.POINTS, 0, c.n); all += c.n; } } return all; }
+  man(S) { const him = this.ready; if (!him && !this.crew.some(c => c.on)) return 0; const R = this.R, gl = R.gl, u = R.use('lodger', S), n = him ? Math.min(this.manD.n, this.share(S.manAt)) : 0; gl.uniform1f(u.uNear, .1); gl.uniform1f(u.uHue, 2); gl.uniform1f(u.uGlow, (S.view ? 1.35 : 1) + Math.min(.5, S.manAt / 90)); if (him) { gl.bindVertexArray(this.manD.v); gl.drawArrays(gl.POINTS, 0, n); } let all = n; if (!S.view) { gl.uniform1f(u.uHue, 1); for (const c of this.crew) if (c.on) { gl.uniform1f(u.uGlow, c.glow || .5); gl.bindVertexArray(c.v.v); gl.drawArrays(gl.POINTS, 0, c.n); all += c.n; } } return all; }
 }
 
 // ---- the Lodger in flight and in the air, and everything that crackles round him. One of these per flight.
