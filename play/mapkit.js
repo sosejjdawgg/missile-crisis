@@ -80,6 +80,7 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
 // ---- laying the changes over a finished mission
 {
   const K = MAPKIT, far = (o, c) => Math.hypot(o.x - c.was[1], o.z - c.was[2]);
+  K.laid = s => !!(s.den || s.course || s.hall); // caves whose contents have their own fixed places
   K.laser = (W, b) => b.style === 'shed' && W.guns.find(g => g.kind === 'laser' && Math.abs(g.x - b.x) < .1 && Math.abs(g.z - b.z) < .1); // the laser on this stand; the two are one piece
   K.fixed = (list, o) => !!(o.go || o.guard || o.moves); // follows a script of its own, so moving it by hand means nothing
   // How high something stands above the land. Guns are kept at their hinge, 2.2 m up.
@@ -149,5 +150,5 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
   // Boost rings are strung out by the game itself. Once one has been moved by hand, the whole string is kept as it is.
   const rings = World.prototype.scatterBoosts; World.prototype.scatterBoosts = function () { rings.call(this); const q = this._e?.rings; if (q) this.boosts = q.map(([x, up, z]) => ({ x, y: ground(x, z) + up, z, got: false })); };
   // Caves are drawn from numbers alone, so their changes are numbers too.
-  const spec = levelSpec; globalThis.levelSpec = n => { const s = spec(n), E = s.mission || s.sky ? null : K.source(K.cave(s)); if (!E) return s; const q = { ...s, ...E }; if (typeof E.jewel === 'number') q.jewel = s.jewel?.s ? { ...s.jewel, s: E.jewel } : s.jewel; if (s.den) q.len = s.len; return q; }; // a jewel's change is only how far along it lies; a furnished cave has a fixed length
+  const spec = levelSpec; globalThis.levelSpec = n => { const s = spec(n), E = s.mission || s.sky ? null : K.source(K.cave(s)); if (!E) return s; const q = { ...s, ...E }; if (typeof E.jewel === 'number') q.jewel = s.jewel?.s ? { ...s.jewel, s: s.hall ? Math.min(E.jewel, (s.hall.from - 30) / s.len) : E.jewel } : s.jewel; if (K.laid(s)) q.len = s.len; return q; }; // a jewel's change is only how far along it lies; a cave laid out by hand has a fixed length, and a jewel stays out of the great hall
 }
