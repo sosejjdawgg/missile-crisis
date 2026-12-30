@@ -15,7 +15,8 @@
     ['black-cat', 'The black cat', 1, 'Take every ring of light. If you dare, go through the eye of the stone.', 'The General\u2019s jaguar', '', 'Among the leaves, off the path.', 'A rocket flying through a jungle at night, straight at a great rolling stone wheel with a hole in its middle'],
     ['endless', 'Endless', 0, 'One rocket and no last page. A cave, the jungle, hell, and then worlds nobody planned.', '', '', '', 'A rocket flying through a burning tunnel, with lava dripping from the roof'],
   ], END = DATA.length - 1, CAT = END - 1, TUNE_OF = [1, 2, 4, 11, 5, 6, 8, 9, 10, 11, 1]; // the music keeps its own numbers
-  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i === END ? (small ? 'Endless' : '\u221e') : i === CAT && small ? 'Bonus' : i + 1}</i><span>${d[1]}${i === CAT ? ', bonus' : ''}</span></button></li>`).join('');
+  const GEM = '<svg class="gem" viewBox="0 0 9 12" aria-hidden="true"><path d="M4.5.7 8.4 6 4.5 11.3.6 6z"/></svg>'; // the same mark as in the game
+  $('list').innerHTML = DATA.map((d, i) => `<li><button type="button" id="mission-${i + 1}"><i>${i === END ? (small ? 'Endless' : '\u221e') : i === CAT && small ? 'Bonus' : i + 1}</i><span>${d[1]}${i === CAT ? ', bonus' : ''}</span>${i === END ? '' : GEM}</button></li>`).join('');
   const buttons = [...$('list').querySelectorAll('button')], cache = {};
   const grab = i => cache[i] ||= new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = `img/${DATA[i][0]}.webp`; });
 
@@ -40,9 +41,11 @@
   // The game keeps its progress in this browser, so the page can say what is open and what comes next.
   const saved = () => { try { return JSON.parse(localStorage.getItem('cave-navigator')) || {}; } catch { return {}; } }, // missions have come and gone: progress saved before that is counted the way the game will count it
     reached = s => { const v = s.v || 0; let o = Math.max(1, s.open || 1); if (v < 6) o = o > 11 ? 10 : o > 7 ? o - 2 : o > 3 ? o - 1 : o; return v < 7 && o > 3 ? o + 1 : o; }, label = i => i === END ? 'endless' : i === CAT ? 'the bonus' : 'mission ' + (i + 1), link = i => 'play/?mission=' + (i === END ? 'endless' : i + 1);
+  const jewel = (s, i) => { const n = i + 1, old = (s.v || 0) < 7; return i !== END && !(old && n === 4) && !!s.jewels?.[old && n > 4 ? n - 1 : n]; }; // counted from 1, and moved with the missions
   function offer() {
     const s = saved(), open = reached(s), next = Math.min(open, DATA.length) - 1, ready = i => i < open || i === END || (i === CAT && s.bonus), on = ready(now), to = on ? now : next;
-    buttons.forEach((b, i) => { b.classList.toggle('shut', !ready(i)); b.setAttribute('aria-label', `${i === END ? 'Endless mode' : (i === CAT ? 'Bonus' : 'Mission ' + (i + 1)) + ', ' + DATA[i][1]}${ready(i) ? '' : ', locked'}`); });
+    buttons.forEach((b, i) => { b.classList.toggle('shut', !ready(i)); b.setAttribute('aria-label', `${i === END ? 'Endless mode' : (i === CAT ? 'Bonus' : 'Mission ' + (i + 1)) + ', ' + DATA[i][1]}${!ready(i) ? ', locked' : i === END ? '' : jewel(s, i) ? ', jewel found' : ', jewel not found'}`); b.classList.toggle('found', jewel(s, i)); });
+    $('jewels').textContent = `${DATA.filter((d, i) => jewel(s, i)).length} of ${END} jewels found`; $('jewels').classList.toggle('found', DATA.some((d, i) => jewel(s, i))); $('orders').classList.toggle('found', jewel(s, now));
     $('fly').textContent = 'Play ' + label(to); $('fly').href = link(to); $('lock').textContent = on ? '' : `${now === CAT ? 'The bonus' : 'Mission ' + (now + 1)} is locked. Finish ${label(now - 1)} to open it.`;
     for (const a of document.querySelectorAll('.go')) { a.textContent = next === END ? 'Play endless' : open > 1 ? 'Continue ' + label(next) : 'Play the game'; a.href = open > 1 ? link(next) : 'play/'; }
   }
@@ -51,7 +54,7 @@
   async function choose(i, still) {
     if (i === now) return; const from = now, mine = ++ask, d = DATA[i]; now = i;
     buttons.forEach((b, j) => j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); buttons.forEach((b, j) => b.firstChild.classList.toggle('now', j === i)); $('mname').textContent = d[1]; $('mbrief').textContent = d[3]; offer();
-    $('orders').replaceChildren(...(i === END ? [['Goal', 'Fly as far as you can'], ['Your best', saved().far ? saved().far.toLocaleString('en') + ' metres' : 'No run yet']] : [['Primary', d[4]], ['Secondary', d[5]], ['Bonus', d[6]]]).filter(q => q[1]).map(([role, text]) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); li.className = role.toLowerCase(); a.textContent = role; b.textContent = text; li.append(a, b); return li; }));
+    $('orders').replaceChildren(...(i === END ? [['Goal', 'Fly as far as you can'], ['Your best', saved().far ? saved().far.toLocaleString('en') + ' metres' : 'No run yet']] : [['Primary', d[4]], ['Secondary', d[5]], ['Bonus', d[6]]]).filter(q => q[1]).map(([role, text]) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); li.className = role.toLowerCase(); a.textContent = role; b.textContent = text; if (role === 'Bonus') b.insertAdjacentHTML('afterbegin', GEM); li.append(a, b); return li; }));
     let next, last; try { [next, last] = await Promise.all([grab(i), from >= 0 ? grab(from) : null]); } catch { return; } if (mine !== ask) return;
     stage.dataset.light = i === CAT ? 'green' : d[2] ? 'cold' : 'warm'; if (paint && last && !still) { dim = fit(canvas, 1.5); load(0, last); load(1, next); k = 0; } img.src = next.src; img.alt = d[7]; if (!paint || !last || still) img.style.opacity = 1; wake(); grab((i + 1) % DATA.length).catch(() => { });
   }
