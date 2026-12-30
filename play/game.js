@@ -378,7 +378,7 @@
     if (mode === 'play') {
       if (D.intro > 0) { D.intro -= dt; if (D.intro <= 0) sound.on(); } else {
         const on = input.flare && D.fuel > 0 && !D.dry; D.fuel = on ? Math.max(0, D.fuel - dt / 3.2) : Math.min(1, D.fuel + dt / 8); if (!D.fuel) D.dry = true; else if (D.fuel > .2 || !input.flare) D.dry = false;
-        D.flare += ((on ? 1 : 0) - D.flare) * Math.min(1, dt * 8); const close = D.left(), hush = D.near > close ? smooth(75, 35, close) : 0; D.near = close; w = dt * (1 - .68 * Math.max(D.flare, hush * .75)); // the last moments slow down by themselves
+        D.flare += ((on ? 1 : 0) - D.flare) * Math.min(1, dt * 8); const close = D.left(), pace = D.near < 1e5 && D.paced > 0 ? Math.max(0, Math.min(60, (D.near - close) / D.paced)) : 0, from = pace * 1.25; D.hush = (D.hush || 0) + ((close < from && !D.rockets.some(k => k.kind === 'sam' && !k.lost) ? smooth(from, from * .47, close) : 0) - (D.hush || 0)) * Math.min(1, dt * 14); D.near = close; w = D.paced = dt * (1 - .68 * Math.max(D.flare, D.hush * .75)); // the last moments slow down by themselves
       }
     } else if (D.end) { D.flare *= Math.exp(-dt * 5); endT += dt; }
     if (D.off && D.blast && !D.blast.quiet && D.intro <= 0 && mode !== 'title') { if (hitAt !== D.blast) { hitAt = D.blast; since = 0; } since += dt; w = dt * (since < .11 ? .05 : D.slow ? .13 + .87 * smooth(1.9, 3, since) : .3 + .7 * smooth(.35, 1.5, since)); }

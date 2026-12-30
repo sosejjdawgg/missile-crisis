@@ -164,7 +164,7 @@ class World {
   }
   holed(x, y, z) { for (const h of this.holes) if (Math.hypot(x - h.x, y - h.y, z - h.z) < h.r * .9) return true; return false; }
   inBox(x, y, z, e = 0) { for (const b of this.boxes) if (!b.broken && Math.abs(x - b.x) < b.w + e && Math.abs(z - b.z) < b.d + e && y > b.y - e && y < b.y + b.h + e && !(this.holes.length && this.holed(x, y, z))) return b; return null; }
-  clear(ax, ay, az, bx, by, bz) { const n = this.boxes.length ? 22 : 9; for (let i = 1; i < n; i++) { const k = i / n, x = ax + (bx - ax) * k, y = ay + (by - ay) * k, z = az + (bz - az) * k; if (ground(x, z) > y || (this.boxes.length && this.inBox(x, y, z, -.4))) return false; } return true; }
+  clear(ax, ay, az, bx, by, bz) { const n = this.boxes.length ? 22 : 9, x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz), some = this.boxes.some(b => b.x + b.w > x0 && b.x - b.w < x1 && b.z + b.d > z0 && b.z - b.d < z1); for (let i = 1; i < n; i++) { const k = i / n, x = ax + (bx - ax) * k, y = ay + (by - ay) * k, z = az + (bz - az) * k; if (ground(x, z) > y || (some && this.inBox(x, y, z, -.4))) return false; } return true; }
   puff(x, y, z, vx, vy, vz, life, lum, size, kind = 0) { if (this.puffs.length < 1500) this.puffs.push({ x, y, z, vx, vy, vz, life, max: life, lum, size, kind }); }
   sparks(x, y, z, n, s, up = 6) { const r = () => Math.random() - .5; for (let i = 0; i < n; i++) this.puff(x, y, z, r() * s, Math.random() * up, r() * s, .25 + Math.random() * .5, 1.5, .75, 2); }
 
