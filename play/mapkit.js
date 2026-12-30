@@ -149,5 +149,5 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
   // Boost rings are strung out by the game itself. Once one has been moved by hand, the whole string is kept as it is.
   const rings = World.prototype.scatterBoosts; World.prototype.scatterBoosts = function () { rings.call(this); const q = this._e?.rings; if (q) this.boosts = q.map(([x, up, z]) => ({ x, y: ground(x, z) + up, z, got: false })); };
   // Caves are drawn from numbers alone, so their changes are numbers too.
-  const spec = levelSpec; globalThis.levelSpec = n => { const s = spec(n), E = s.mission ? null : K.source(K.cave(s)); return E ? { ...s, ...E } : s; };
+  const spec = levelSpec; globalThis.levelSpec = n => { const s = spec(n), E = s.mission ? null : K.source(K.cave(s)); if (!E) return s; const q = { ...s, ...E }; if (typeof E.jewel === 'number') q.jewel = s.jewel?.s ? { ...s.jewel, s: E.jewel } : s.jewel; if (s.den) q.len = s.len; return q; }; // a jewel's change is only how far along it lies; a furnished cave has a fixed length
 }

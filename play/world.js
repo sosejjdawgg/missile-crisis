@@ -117,7 +117,7 @@ class World {
   // An errand: snatch an item in flight, then fly it through the drop. It costs no rocket.
   errand(item, at, drop, to, o = {}) { const a = this.aim('hidden', item, [at[0], ground(...at) + 5, at[1]], { errand: true, item: [at[0], ground(...at) + 5, at[1]], first: [at[0], ground(...at) + 5, at[1]], drop, to: [to[0], ground(...to) + 6, to[1]], zone: [at[0], at[1], 70], ...o }); this.circle(to[0], to[1], 5, 5, { act: 'talk', temper: 'clerk', clerk: a, hold: true }); return a; }
   // The jewel: something to fly through, in a place nobody sensible would go. It costs no rocket.
-  jewel(at, clue, o = {}) { return this.aim('hidden', 'The jewel', at, { jewel: true, r: 3.2, zone: [at[0], at[2], 90], clue, ...o }); }
+  jewel(at, clue, o = {}) { return this.aim('hidden', 'The jewel', at, { jewel: true, r: 4, zone: [at[0], at[2], 90], clue, ...o }); }
   // A run of hollow rock on the sand, laid where the ground is flattest near x, z.
   tunnel(x, z, r, h, yaw, seed = 1) {
     let best = null; for (let i = 0; i < 40; i++) { const a = i * 2.399, d = i * .9, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, [hx, hz] = heading(yaw); let lo = 1e9, hi = -1e9; for (let k = -1.8; k <= 1.81; k += .15) { const g = ground(X + hx * h * .5 * k, Z + hz * h * .5 * k); if (Math.abs(k) < 1.05) lo = Math.min(lo, g); hi = Math.max(hi, g); } if (!best || hi - lo < best.w) best = { X, Z, w: hi - lo, hi }; }
