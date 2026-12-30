@@ -2,7 +2,7 @@
 // Draws everything as round dots. Solid shapes are also drawn invisibly into the depth buffer,
 // so that near rock hides what is behind it without ever showing a surface.
 const LAYERS = [[8000, 9], [8500, 19], [8000, 42], [4500, 90]]; // cave dots: how many, and how many metres ahead they cover
-const N_CAVE = LAYERS.reduce((a, l) => a + l[0], 0), N_ROCK = 2000, N_BODY = 3000, N_FREE = 9600, VIEW = 92;
+const N_CAVE = LAYERS.reduce((a, l) => a + l[0], 0), N_ROCK = 2000, N_BODY = 3000, N_FREE = 13000, VIEW = 92;
 
 const COMMON = `#version 300 es
 precision highp float; precision highp sampler2D;
@@ -145,7 +145,7 @@ function rockShape(o, R, rnd) {
     for (const [z, r] of [...P, P[0]]) for (let j = 0; j < S; j++) { const a = j / S * 6.2832, q = r > 2.5 ? r * (.985 + rnd() * .025) : r; m.v.push([Math.cos(a) * q, Math.sin(a) * q, z * .92]); }
     for (let i = 0; i < P.length; i++) for (let j = 0; j < S; j++) { const p = i * S + j, q = i * S + (j + 1) % S; m.t.push([p, q, p + S], [q, q + S, p + S]); }
     const ring = g => { const l = Math.hypot(g[0], g[1]) || 1; return [g[0] / l * 1.98, g[1] / l * 1.98, 0]; }; fixWinding(m, ring);
-    for (let i = 0; i < 9; i++) for (const z of [-.8, .8]) { const a = i / 9 * 6.283, w = shape(); lathe(w, [Math.cos(a) * 1.42, Math.sin(a) * 1.42, z], [Math.cos(a + .16) * 2.04, Math.sin(a + .16) * 2.04, z], 3, 6, k => [k, k === 0 || k === 1 ? .03 : .17], () => 1); fixWinding(w, g => [g[0], g[1], z * .9]); const n = m.v.length; m.v.push(...w.v); m.t.push(...w.t.map(t => t.map(k => k + n))); } return m;
+    for (let i = 0; i < 9; i++) for (const z of [-.8, .8]) { const a = i / 9 * 6.283, w = shape(); lathe(w, [Math.cos(a) * 1.42, Math.sin(a) * 1.42, z], [Math.cos(a + .16) * 2.04, Math.sin(a + .16) * 2.04, z], 3, 6, k => [k, k === 0 || k === 1 ? .03 : .17], () => 1); fixWinding(w, g => [g[0], g[1], z * .9]); const n = m.v.length; m.v.push(...w.v); m.t.push(...w.t.map(t => t.map(k => k + n))); } if (o.size) for (const v of m.v) { const l = Math.hypot(v[0], v[1]); if (l > 1.41) { const k = (1.41 + (l - 1.41) * (o.size - 1.41) / (ROLL - 1.41)) / l; v[0] *= k; v[1] *= k; } } return m;
   }
   if (o.kind === 'frame') { // two squat carved posts, and the stone rails the wheel runs between
     for (const x of [o.x0, o.x1]) { const w = shape(), Q = [[0, .62], [.12, .62], [.14, .46], [.3, .46], [.32, .54], [.5, .54], [.52, .42], [.7, .42], [.72, .6], [.9, .6], [.92, .4], [1, .02]]; lathe(w, [x, -FLOOR - .3, 0], [x, o.top, 0], Q.length - 1, 10, k => Q[Math.round(k * (Q.length - 1))], () => .97 + rnd() * .06); fixWinding(w, () => [x, 0, 0].map((v, i) => i === 1 ? -.5 : v)); const n = m.v.length; m.v.push(...w.v); m.t.push(...w.t.map(t => t.map(k => k + n))); }
@@ -207,7 +207,7 @@ class Renderer {
     for (let i = 0; i < H - 1; i++) for (let j = 0; j < SEG; j++) { const q = (a, b) => { const k = (a * SEG + b % SEG) * 4; sol[o++] = g[k]; sol[o++] = g[k + 1]; sol[o++] = g[k + 2]; }; q(i, j); q(i, j + 1); q(i + 1, j); q(i + 1, j + 1); q(i + 1, j); q(i, j + 1); }
     this.owned.push(this.solid = this.vao(sol, [3]));
     const add = (m, n) => { const r = { dots: this.vao(scatter(m, n, rnd), [3, 3, 1]), solid: this.vao(flat(m), [3]) }; this.owned.push(r.dots, r.solid); return r; };
-    this.rocks = L.obs.map(ob => { const m = rockShape(ob, L.r, rnd); if (ob.kind !== 'slab' && ob.kind !== 'gate' && ob.kind !== 'roller' && ob.kind !== 'frame') fixWinding(m, ob.kind === 'boulder' ? () => [0, 0, 0] : axisPoint(ob.a, ob.b)); return { ob, ...add(m, ob.kind === 'gate' ? N_ROCK * 1.6 | 0 : ob.kind === 'roller' ? 8200 : ob.kind === 'frame' || ob.kind === 'slab' ? 3000 : ob.kind === 'trunk' || ob.kind === 'fall' ? 2600 : ob.kind === 'drip' ? 700 : N_ROCK) }; });
+    this.rocks = L.obs.map(ob => { const m = rockShape(ob, L.r, rnd); if (ob.kind !== 'slab' && ob.kind !== 'gate' && ob.kind !== 'roller' && ob.kind !== 'frame') fixWinding(m, ob.kind === 'boulder' ? () => [0, 0, 0] : axisPoint(ob.a, ob.b)); return { ob, ...add(m, L.hall && ob.s > L.hall.from ? 3800 : ob.kind === 'gate' ? N_ROCK * 1.6 | 0 : ob.kind === 'roller' ? 8200 : ob.kind === 'frame' || ob.kind === 'slab' ? 3000 : ob.kind === 'trunk' || ob.kind === 'fall' ? 2600 : ob.kind === 'drip' ? 700 : N_ROCK) }; });
     const cap = shape(), S = 20; for (let i = 0; i < 5; i++) for (let j = 0; j < S; j++) { const t = j / S * 6.2832, r = i * L.r * .36; cap.v.push([Math.cos(t) * r, Math.sin(t) * r, rnd() * .7 - .9]); }
     for (let i = 0; i < 4; i++) for (let j = 0; j < S; j++) { const p = i * S + j, q = i * S + (j + 1) % S; cap.t.push([p, p + S, q], [q, p + S, q + S]); }
     this.cap = add(cap, 1000);
@@ -239,7 +239,7 @@ class Renderer {
     const [ex, ey] = L.mid(L.len), capM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ex, ey, -L.len, 1]), far = L.len - S.camS < VIEW && !L.endless && !L.vault && !S.back; if (far) solid(this.cap.solid, capM);
     gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(false);
     // Dots.
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uBack, S.back ? 1 : 0); gl.uniform1f(u.uS, S.camS + (S.back ? -.4 : .4)); gl.uniform1f(u.uEnd, L.vault ? L.len + 17 : L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hell || L.skin || (L.hall && hallAt(L, S.s + 25) > .1) ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uBack, S.back ? 1 : 0); gl.uniform1f(u.uS, S.camS + (S.back ? -.4 : .4)); gl.uniform1f(u.uEnd, L.vault ? L.len + 17 : L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hall && hallAt(L, S.s + 25) > .3 ? (this.post.level > 1 ? 3 : 2) : L.hell || L.skin || (L.hall && hallAt(L, S.s + 25) > .1) ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; }
     if (this.post.level) { u = this.use('mote', S); gl.uniform1f(u.uTime, S.t); gl.bindVertexArray(this.cave.v); const n = this.post.level > 1 ? 2200 : 1200; gl.drawArrays(gl.POINTS, 0, n); count += n; }
     u = this.use('obj', S);
     const dots = (o, m, n, self, alb, size, boom, lift) => { gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1i(u.uSelf, self); gl.uniform1f(u.uAlb, alb); gl.uniform1f(u.uSize, size); gl.uniform1f(u.uBoom, boom || 0); gl.uniform1f(u.uLift, lift || 0); gl.bindVertexArray(o.v); gl.drawArrays(gl.POINTS, 0, n); count += n; };

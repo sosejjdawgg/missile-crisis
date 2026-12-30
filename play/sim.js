@@ -20,8 +20,10 @@ function rngFrom(seed) {
 // reach: how far the flame lights. assist: how much the missile follows bends by itself.
 // kinds: obstacles used. gap: metres between them. wind: m/s of sideways push. goal: target radius.
 const LEVELS = [
-  { name: 'VIRTUAL TRAINING 1', key: 'First light', jewel: { s: .66, a: 1.95, deep: 2.3, long: 24, clue: 'Up a chimney in the roof.' },    brief: 'A test flight. Follow the light, and get used to my voice.', len: 160, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
-  { name: 'VIRTUAL TRAINING 2', key: 'Teeth', hall: { from: 350, to: 588, w: 14.5 }, jewel: { s: .275, a: -1.2, deep: 2.2, long: 17, clue: 'Down in a hole, where a tooth is missing.' },          brief: 'Again, through the rock this time. Further in, the cave opens out, and things in there will shoot at you. They are slow. Learn to dodge.', len: 600, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
+  { name: 'VIRTUAL TRAINING 1', key: 'First light', jewel: { s: .33, a: 1.95, deep: 2.3, long: 24, keep: true, clue: 'Up a chimney in the roof.' }, was: 160, tight: .15, rush: .2,
+    course: [['needle', 50], ['spike', 76, .55], ['spike', 140, .62], ['spike', 165, .7], ['column', 190, 1.5], ['spike', 214, .8], ['swing', 238], ['spike', 262, .88], ['column', 286, 1.2]],
+    brief: 'A test flight. Follow the light, and get used to my voice. It gets tighter as it goes.', len: 320, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
+  { name: 'VIRTUAL TRAINING 2', key: 'Teeth', was: 600, hall: { from: 350, to: 826, w: 29 }, jewel: { s: .19689, a: -1.2, deep: 2.2, long: 17, clue: 'Down in a hole, where a tooth is missing.' },          brief: 'Again, through the rock this time. Further in, the cave opens out, and things in there will shoot at you. They start slow. They do not stay slow.', len: 838, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
   { id: 4, name: 'OP. GIFTS & TREATS', mission: 'airbase', speed: 56, cold: true, who: 'The General', brief: 'There is a list of names, and the General is first. The base has been told to expect you. We do not know by whom.', after: 'The General had orders too. They came on our own frequency.' },
   { id: 40, name: 'OP. BIRTHDAY BOY', key: 'Home comforts', jewel: { bath: true, clue: 'In the bath.' }, den: true, chase: { lead: 17, v: 27.6, lost: 150 }, len: 1260, r: 4.3, speed: 24, bend: .2, reach: 27, assist: .62, kinds: ['rocks'], gap: 27, goal: 2, red: true, quarry: { name: 'The Lodger', clue: 'In the bath.', won: 'The Lodger has moved out', behind: ' m behind the Lodger', loose: 'You are losing the Lodger.' }, brief: 'The Lodger is wanted in nine countries, and by one furniture shop. He is somewhere in this cave, with armed friends and a sofa he never paid for. Mind the grenades. The van is parked across the way: in at one window, out at the other. If a door slams, use the little one.', after: 'The shop thanks you for your help. Every chair has been returned, in several thousand pieces.' },
   { id: 5, name: 'OP. SURPRISE PARTY', mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'The Broker paid for the war twice, once on each side.', after: 'The Broker kept receipts. One is made out to us.' },
@@ -53,25 +55,46 @@ function levelSpec(n) {
 
 // The wide place in the second cave, where one learns to dodge. Thin beams swing slowly from the walls, and small slow missiles follow your heat.
 // How open the cave is at s: 0 a tunnel, 1 as wide as it gets.
-const hallAt = (p, s) => { const e = (a, b) => { const t = Math.max(0, Math.min(1, (s - a) / (b - a))); return t * t * (3 - 2 * t); }; return e(p.hall.from, p.hall.from + 30) * (1 - e(p.hall.to - 56, p.hall.to)); };
-const BURNS = 3; // what a rocket can take in there: a beam is one, a missile two
-function hallFill(L) {
-  const at = L.hall.from; L.ev = []; L.warm = [];
-  // Rock teeth from floor and roof, well to the side of the way through: a: which way they grow from, reach: how close to the middle they come.
-  for (const [d, a, reach, r0] of [[34, 1.9, 5.5, 2], [47, -1.1, 4.5, 1.7], [64, -2.2, 5, 2.1], [78, .9, 5, 1.8], [98, 2.4, 5.5, 2], [112, -.9, 4.8, 1.9], [131, 1.3, 5.2, 2], [150, -2, 4.6, 1.8], [163, .5, 5.5, 1.9]]) { const s = at + d, c = Math.cos(a), q = Math.sin(a), [px, py] = L.mid(s), w = L.wall(s, a) + 1; L.obs.push({ kind: 'spike', s, px, py, ph: 0, a: [c * w, q * w, 0], b: [c * reach, q * reach, 0], r0, r1: .22 }); }
-  // from: where on the wall it sits. swing: how far it turns to either side of the middle, and how fast.
-  L.rays = [[40, 1.7, .42, .62, 0], [70, -.5, .45, .7, 2], [92, 2.6, .5, .66, 4], [118, .2, .45, .75, 1], [118, 3.3, .45, .75, 1], [146, -1.8, .5, .72, 3], [170, 1.2, .42, .8, 5]].map(([d, a, swing, w, ph]) => { const s = at + d, [mx, my] = L.mid(s), r = L.wall(s, a) - .25; return { s, a, swing, w, ph, x: mx + Math.cos(a) * r, y: my + Math.sin(a) * r }; });
-  L.pods = [[56, -1.6], [84, 2.2], [106, .4], [134, 2.9], [158, -.3], [161, -2.8], [182, 1.5]].map(([d, a]) => { const s = at + d, [mx, my] = L.mid(s), r = L.wall(s, a) - .4; return { s, x: mx + Math.cos(a) * r, y: my + Math.sin(a) * r, a, out: false, t: 0 }; });
+const hallAt = (p, s) => { const e = (a, b) => { const t = Math.max(0, Math.min(1, (s - a) / (b - a))); return t * t * (3 - 2 * t); }; return e(p.hall.from, p.hall.from + 44) * (1 - e(p.hall.to - 84, p.hall.to)); };
+const BURNS = 3; // what a rocket can take in there: a beam is one, a missile one too, or two from the fiercest of them
+// What waits in it, by how far in it is (d). teeth: [d, angle, reach, thickness]. rays: [d, angles, swing, pace]. hubs: [d, beams, turning]. pods: [d, angles].
+const HALL = { hot: 0, end: 414,
+  teeth: [[38, 1.9, 6, 2.4], [58, -1.1, 6, 2.6], [90, -2.2, 7, 3.2], [124, .9, 7, 3], [154, 2.4, 6.5, 3.4], [184, -.9, 6, 3.2], [208, 1.3, 6.5, 3.4], [234, -2, 5.5, 3.2], [268, .5, 6, 3.4], [296, 2.7, 5.5, 3.2], [330, -1.4, 5.5, 3.4], [364, 1, 5.5, 3], [398, -2.6, 5, 2.8]],
+  rays: [[48, [1.7], .2, .55], [84, [-.5], .22, .6], [116, [2.6], .24, .62], [146, [.2, 3.3], .24, .64], [176, [-1.8, 1.2], .26, .66], [228, [.6, 2.7], .28, .7], [256, [-.4, 1.7, 3.8], .26, .72], [306, [1.1, 4.2], .32, .8], [324, [0, 2.1, 4.2], .28, .82], [358, [.8, 2.4, 3.9], .3, .88], [376, [-.6, 2.6], .36, .95], [408, [.5, 2.6, 4.7], .3, .95]],
+  hubs: [[204, 2, .3], [282, 3, -.36], [342, 3, .44], [392, 4, -.42]],
+  pods: [[72, [-1.6]], [104, [2.2]], [134, [.4]], [160, [2.9]], [188, [-.3, 2.6]], [216, [1.5]], [240, [-2.6, .6]], [266, [2, -.8]], [290, [.1, 3]], [314, [1.2, 3.3]], [336, [-1.2, 2.2]], [354, [.7, 2.9]], [374, [-.4, 1.6, 3.6]], [396, [.2, 2.4]], [414, [1.4, 3.5, -.6]]] };
+// The same kind of place in the endless run, dealt afresh each time. heat: 0 to 1, how fierce it is from the start; it always gets worse further in.
+function hallDeal(L) {
+  const r = rngFrom(L.id * 5 + 9), { from, to, heat } = L.hall, end = to - from - 66, out = { hot: heat * .6, end, teeth: [], rays: [], hubs: [], pods: [] }, turn = () => r() * 6.283; let k = 0;
+  for (let d = 36; d < end; d += 27 + 8 * r()) out.teeth.push([d, turn(), 5.8 + r(), 2.2 + r()]);
+  for (let d = 50; d < end; k++) { const u = Math.min(1, heat * .55 + .6 * d / end), n = u < .35 ? 1 : u < .75 ? 2 : 3, a = turn(); if (k % 3 === 2) out.hubs.push([d, u < .5 ? 2 : u < .85 ? 3 : 4, (r() < .5 ? -1 : 1) * (.3 + .14 * u)]); else out.rays.push([d, Array.from({ length: n }, (_, i) => a + i * 6.283 / n + (r() - .5) * .6), .24 + .1 * u, .55 + .4 * u]); d += (36 - 12 * u) * L.speed / 21; }
+  for (let d = 66; d < end; ) { const u = Math.min(1, heat * .55 + .6 * d / end), a = turn(); out.pods.push([d, Array.from({ length: u < .45 ? 1 : 2 }, (_, i) => a + i * (2.2 + r()))]); d += (34 - 10 * u) * L.speed / 21; }
+  return out;
 }
-const rayAim = (b, t) => b.a + Math.PI + b.swing * Math.sin(b.w * t + b.ph); // which way a beam points just now
+function hallFill(L) {
+  const at = L.hall.from, plan = L.hall.heat === undefined ? HALL : hallDeal(L); L.ev = []; L.warm = [];
+  // Rock teeth from floor and roof, well to the side of the way through: a: which way they grow from, reach: how close to the middle they come.
+  for (const [d, a, reach, r0] of plan.teeth) { const s = at + d, c = Math.cos(a), q = Math.sin(a), [px, py] = L.mid(s), w = L.wall(s, a) + 1; L.obs.push({ kind: 'spike', s, px, py, ph: 0, a: [c * w, q * w, 0], b: [c * reach, q * reach, 0], r0, r1: .25 }); }
+  const spot = (s, a, d) => { const [mx, my] = L.mid(s), r = L.wall(s, a) - d; return [mx + Math.cos(a) * r, my + Math.sin(a) * r]; };
+  // Beams from the walls, one at a time to begin with, then in pairs and threes. swing: how far each turns to either side of the middle, and how fast.
+  L.rays = plan.rays.flatMap(([d, on, swing, w]) => on.map((a, i) => { const s = at + d, [x, y] = spot(s, a, .25); return { s, a, swing, w, ph: d * .7 + i * 1.3, x, y }; }));
+  // Wheels: a lamp hanging in the open with beams all round it, turning. The way through is between two of them.
+  L.hubs = plan.hubs.map(([d, n, w], h) => { const s = at + d, [mx, my] = L.mid(s), x = mx + [2, -2.5, 2, -1.5][h % 4], y = my + [1, 1.5, -1, 1][h % 4]; for (let i = 0; i < n; i++) L.rays.push({ s, a: i / n * 2 * Math.PI, spin: w, x, y }); return { s, x, y }; });
+  L.rays.sort((a, b) => a.s - b.s);
+  // The missiles in their pods along the walls: singly, then in twos and threes, and each a little quicker than the last.
+  L.pods = plan.pods.flatMap(([d, on]) => on.map((a, i) => { const s = at + d + i * 2.5, [x, y] = spot(s, a, .4); return { s, x, y, a, hot: plan.hot + (1 - plan.hot) * d / plan.end, out: false }; }));
+}
+const rayAim = (b, t) => b.spin ? b.a + b.spin * t : b.a + Math.PI + b.swing * Math.sin(b.w * t + b.ph); // which way a beam points just now
 function scorch(L, f, n, how) { if (f.safe > 0 || f.end || f.sore > 0) return; f.dents = (f.dents || 0) + n; f.sore = .7; f.jolt = Math.max(f.jolt || 0, .7 * n); L.ev.push([how === 'laser' ? 'sizzle' : 'boom', .7]); if (f.dents >= BURNS) f.end = how; else f.said = f.dents > 1 ? 'Badly burnt. One more ends it.' : 'You are burnt. Do not touch the red.'; }
 function hallStep(L, f, dt) {
   if (f.s < L.hall.from - 20) return; f.sore = Math.max(0, (f.sore || 0) - dt); if (!f.wide_ && f.s > L.hall.from - 14) { f.wide_ = true; f.said = 'It opens out here. Do not touch the red.'; }
-  { const c = L.mid(f.s), k = Math.max(0, Math.min(1, (f.s - L.hall.to + 62) / 50)) * 2.4; f.x -= (f.x - c[0]) * k * dt; f.y -= (f.y - c[1]) * k * dt; } // the way out draws you in a little
+  { const c = L.mid(f.s), k = Math.max(0, Math.min(1, (f.s - L.hall.to + 88) / 70)) * 2.4; f.x -= (f.x - c[0]) * k * dt; f.y -= (f.y - c[1]) * k * dt; } // the way out draws you in a little
   for (const b of L.rays) { const d = b.s - f.s; if (Math.abs(d) < f.v * dt * .5 + .25) { const a = rayAim(b, f.t), dx = f.x - b.x, dy = f.y - b.y, u = dx * Math.cos(a) + dy * Math.sin(a), w = Math.abs(dx * Math.sin(a) - dy * Math.cos(a)); if (u > -.3 && w < HIT + .16) scorch(L, f, 1, 'laser'); else if (w < 1.6 && !b.by) { b.by = true; f.whisk = true; } } }
-  for (const p of L.pods) if (!p.out && p.s - f.s < 58 && p.s > f.s + 20 && f.s > L.hall.from + 12) { p.out = true; const c = L.mid(p.s); L.warm.push({ x: p.x, y: p.y, s: p.s, vx: (c[0] - p.x) * .35, vy: (c[1] - p.y) * .35, t: 0, beep: 0 }); L.ev.push(['sam', .5]); if (!L.told_) { L.told_ = true; f.said = 'It follows your heat. Turn away late.'; } }
-  for (const h of L.warm) { h.t += dt; const d = h.s - f.s, cap = 8.5, g = Math.min(1, dt * 3.2); if (d > 5) { const c = L.slope(f.s), lead = Math.min(.9, d / 24) * .8, X = f.x + (f.vx + c[0] * f.v * L.assist) * lead, Y = f.y + (f.vy + c[1] * f.v * L.assist) * lead; h.vx += (Math.max(-cap, Math.min(cap, (X - h.x) * 1.9)) - h.vx) * g; h.vy += (Math.max(-cap, Math.min(cap, (Y - h.y) * 1.9)) - h.vy) * g; } h.x += h.vx * dt; h.y += h.vy * dt; h.s -= 5 * dt; if ((h.beep -= dt) < 0 && d > 0) { h.beep = .09 + d / 120; L.ev.push(['beep', .8]); }
-    if (d < .5 && !h.gone) { h.gone = true; const l = Math.hypot(h.x - f.x, h.y - f.y); if (l < 1.2) { h.dead = true; h.hit = !(f.safe > 0); scorch(L, f, 2, 'seeker'); } else if (l < 3) f.whisk = true; } if (d < -30) h.dead = true; }
+  if (f.dents && f.sore <= 0 && (f.calm_ = (f.calm_ || 0) + dt) > 6) { f.dents--; f.calm_ = 0; f.said = 'Cooling down.'; } if (f.sore > 0) f.calm_ = 0; // left alone for a while, it mends a little
+  { const q = (f.s - L.hall.from) / (L.hall.to - L.hall.from), n = q > .63 ? 2 : q > .36 ? 1 : 0; if (n > (f.stage_ || 0)) { f.stage_ = n; f.said = n > 1 ? 'Everything they have. Hold on.' : 'They know you are here.'; L.ev.push(['alarm', .6]); } }
+  for (const p of L.pods) if (!p.out && p.s - f.s < 3.9 * f.v && p.s > f.s + 20 && f.s > L.hall.from + 12) { p.out = true; const c = L.mid(p.s); L.warm.push({ x: p.x, y: p.y, s: p.s, vx: (c[0] - p.x) * .5, vy: (c[1] - p.y) * .5, t: 0, beep: 0, hot: p.hot || 0 }); L.ev.push(['sam', .5 + .4 * (p.hot || 0)]); if (!L.told_) { L.told_ = true; f.said = 'It follows your heat. Turn away late.'; } }
+  for (const h of L.warm) { h.t += dt; const d = h.s - f.s, off = Math.hypot(h.x - f.x, h.y - f.y), cap = 7.6 + 1.2 * (h.hot || 0) + Math.max(0, off - 7) * .55, g = Math.min(1, dt * 3.2); if (d > 8.5 - 2 * (h.hot || 0)) { const c = L.slope(f.s), lead = Math.min(.9, d / 24) * .8, X = f.x + (f.vx + c[0] * f.v * L.assist) * lead, Y = f.y + (f.vy + c[1] * f.v * L.assist) * lead; h.vx += (Math.max(-cap, Math.min(cap, (X - h.x) * 1.9)) - h.vx) * g; h.vy += (Math.max(-cap, Math.min(cap, (Y - h.y) * 1.9)) - h.vy) * g; } h.x += h.vx * dt; h.y += h.vy * dt; h.s -= (5 + 3 * (h.hot || 0)) * dt; if ((h.beep -= dt) < 0 && d > 0) { h.beep = .09 + d / 120; L.ev.push(['beep', .8]); }
+    if (d < .5 && !h.gone) { h.gone = true; const l = Math.hypot(h.x - f.x, h.y - f.y); if (l < 1.2) { h.dead = true; h.hit = !(f.safe > 0); scorch(L, f, h.hot > .75 ? 2 : 1, 'seeker'); } else if (l < 3) f.whisk = true; } if (d < -30) h.dead = true; }
   if (L.warm.some(h => h.dead)) L.warm = L.warm.filter(h => !h.dead);
 }
 
@@ -89,7 +112,8 @@ class Level {
     this.rings = Math.ceil((p.len + BACK + 4) / RING) + 1;
     this.rad = new Float32Array(this.rings * SEG);
     const a1 = rnd() * 6, a2 = rnd() * 6;
-    for (let i = 0; i < this.rings; i++) for (let j = 0; j < SEG; j++) {
+    const dice0 = rnd, late = rngFrom(97 * id + 5), old = p.was ? Math.ceil((p.was + BACK + 4) / RING) + 1 : 1e9; // a cave made longer keeps its first part exactly as it was
+    for (let i = 0; i < this.rings; i++) for (let j = 0; j < SEG; j++) { const rnd = i < old ? dice0 : late;
       const s = i * RING - BACK, th = j / SEG * 2 * Math.PI;
       const slow = .07 * Math.sin(s * .21 + a1 + 2 * th) + .06 * Math.sin(s * .37 + a2 - 3 * th) + .05 * Math.sin(s * .11 + a2);
       // Ledges: the cave widens slowly, then steps in, so each step faces the flame and catches its light.
@@ -100,11 +124,12 @@ class Level {
       if (p.den) { const c = Math.abs(Math.cos(th)), q = Math.sin(th), w = wideAt(this, s) * (1 + slow * 1.1 + ledge * .1 - .05 + (rnd() - .5) * .12); this.rad[i * SEG + j] = q < 0 ? Math.min(w / Math.max(.01, c), FLOOR / -q) : 1 / Math.pow(Math.pow(c / w, 4) + Math.pow(q / (tallAt(this, s) * (1 + slow * 1.4 + ledge * .08 + (rnd() - .5) * .12)), 4), .25); continue; } // a cave with a floor somebody has swept
       if (p.duct) { const seam = Math.abs((i % 4) - 0) < .5 ? .95 : 1; this.rad[i * SEG + j] = p.r / Math.max(Math.abs(Math.cos(th)), Math.abs(Math.sin(th))) * seam; continue; } // sheet metal: square, with a rib every few metres
       if (p.hell) { const c = Math.sin(th), w = p.r * (1 + slow * 1.3 + ledge * .12 + (rnd() - .5) * .16); this.rad[i * SEG + j] = c < 0 ? Math.min(w, p.r * .74 / -c) : w; continue; } // a lake of lava lies along the bottom
-      if (p.form) { this.rad[i * SEG + j] = p.r * MAD.form[p.form](th, s, p.twist) * (1 + slow * .35); continue; }
-      this.rad[i * SEG + j] = p.r * (.98 + slow + ledge * .17 + (rnd() - .5) * .2); if (p.hall) { const k = hallAt(p, s); if (k > 0) this.rad[i * SEG + j] += k * (p.hall.w * (Math.sin(th) < 0 ? .74 : .92 + .08 * Math.cos(2 * th)) * (1 + slow * 1.5) - p.r); }
+      if (p.form) { const open = p.hall ? hallAt(p, s) : 0; this.rad[i * SEG + j] = (p.r + open * (p.hall ? p.hall.w - p.r : 0)) * MAD.form[p.form](th, s, p.twist) * (1 + slow * (.35 + open)); continue; }
+      this.rad[i * SEG + j] = p.r * (.98 + slow + ledge * .17 + (rnd() - .5) * .2); if (p.tight) this.rad[i * SEG + j] *= 1 - p.tight * Math.max(0, Math.min(1, (s - 135) / 130)); if (p.hall) { const k = hallAt(p, s); if (k > 0) this.rad[i * SEG + j] += k * (p.hall.w * (Math.sin(th) < 0 ? .74 : .92 + .08 * Math.cos(2 * th)) * (1 + slow * 1.5) - p.r); }
     }
     const boxes = p.nodes || 0; this.scars = []; this.nodes = []; this.obs = []; if (p.den) Object.assign(this, { home: [], doors: [], lane: [[0, 0]], trips: [], loose: [], bombs: [], ev: [], vans: [], foes: [], shots: [] });
-    if (p.vault) vaultFill(this); else if (p.den) { scrapN = 0; for (const [k, s] of PLAN) this.addObstacle(k, s); } else if (p.kinds.length) for (let s = p.duct ? 62 : p.chase ? 110 : 34, i = 0; s < p.len - 24; s += p.gap * (.85 + rnd() * .3), i++) { if (p.hall && s > p.hall.from - 8) break; const k = p.kinds[i % p.kinds.length], pad = k === 'trio' ? 19 : k === 'rollers' ? 9.5 : 0; s += pad; this.addObstacle(k, s); s += pad; }
+    if (p.vault) vaultFill(this); else if (p.course) for (const [k, s, much] of p.course) { this.addObstacle(k, s); const o = this.obs[this.obs.length - 1], [x, y] = [o.b[0], o.b[1]]; if (k === 'spike') { const l = Math.hypot(x, y), out = this.r * (1 - much) + Math.max(0, l - this.r * .4) * .3, g = Math.atan2(o.a[1], o.a[0]); o.b = [Math.cos(g) * out, Math.sin(g) * out, o.b[2]]; } if (k === 'column') { const n = [o.a[1] - y, x - o.a[0]], l = Math.hypot(...n), mx = (o.a[0] + x) / 2, my = (o.a[1] + y) / 2, sg = n[0] * mx + n[1] * my < 0 ? -1 : 1; for (const e of ['a', 'b']) o[e] = [o[e][0] - mx + sg * n[0] / l * much, o[e][1] - my + sg * n[1] / l * much, 0]; } } // much: how far a tooth reaches in, or how far a column stands from the middle
+    else if (p.den) { scrapN = 0; for (const [k, s] of PLAN) this.addObstacle(k, s); } else if (p.kinds.length) for (let s = p.duct ? 62 : p.chase ? 110 : 34, i = 0; s < p.len - 24; s += p.gap * (.85 + rnd() * .3), i++) { if (p.hall && s > p.hall.from - 8) break; const k = p.kinds[i % p.kinds.length], pad = k === 'trio' ? 19 : k === 'rollers' ? 9.5 : 0; s += pad; this.addObstacle(k, s); s += pad; }
     if (p.hall) hallFill(this); if (p.jungle) this.dig(); if (p.den) { this.trips.sort((a, b) => a.s - b.s); this.lane.sort((a, b) => a[0] - b[0]); }
     this.addNodes(boxes); if (this.jewel) this.addJewel(this.jewel);
     // Boost rings: fly through one for another burst. They keep clear of rock, and use their own dice so the caves stay as they were.
@@ -124,7 +149,7 @@ class Level {
   // jewel: { s: how far along, a: which way (0 right, a quarter turn is up), deep, long }. In the furnished cave it lies in the bath.
   addJewel(k) {
     if (k.bath) { const o = this.home.find(o => o.k === 'bath'), c = this.mid(o.s); this.gem = { s: o.s, x: o.c[0], y: c[1] - FLOOR + 2.55, got: false }; return; }
-    let s = this.len * k.s; if (this.obs.length) { const at = [...new Set(this.obs.filter(o => o.kind !== 'log').map(o => o.s))].filter(q => !this.obs.some(o => { const d = Math.abs(o.s - q); return d > 11 && d < (this.jungle ? 32 : 17); })).sort((a, b) => Math.abs(a - s) - Math.abs(b - s)); s = at[0] || s; this.obs = this.obs.filter(o => Math.abs(o.s - s) > 11); if (this.jumps) this.jumps = this.jumps.filter(o => Math.abs(o.s - s) > 14); } // it takes the place of one obstacle, so there is time to go and come back
+    let s = this.len * k.s; if (this.obs.length && !k.keep) { const at = [...new Set(this.obs.filter(o => o.kind !== 'log').map(o => o.s))].filter(q => !this.obs.some(o => { const d = Math.abs(o.s - q); return d > 11 && d < (this.jungle ? 32 : 17); })).sort((a, b) => Math.abs(a - s) - Math.abs(b - s)); s = at[0] || s; this.obs = this.obs.filter(o => Math.abs(o.s - s) > 11); if (this.jumps) this.jumps = this.jumps.filter(o => Math.abs(o.s - s) > 14); } // it takes the place of one obstacle, so there is time to go and come back
     for (let i = 0; i < this.rings; i++) { const d = Math.abs(i * RING - BACK - s) / k.long; if (d >= 1) continue; const e = 1 - d * d; for (let j = 0; j < SEG; j++) { const t = Math.abs(Math.atan2(Math.sin(j / SEG * 6.28318 - k.a), Math.cos(j / SEG * 6.28318 - k.a))); if (t < 1.25) this.rad[i * SEG + j] += k.deep * e * (1 - (t / 1.25) ** 2); } }
     const w = this.wall(s, k.a) - 2.2, [mx, my] = this.mid(s); this.gem = { s, x: mx + Math.cos(k.a) * w, y: my + Math.sin(k.a) * w, got: false };
   }
@@ -158,7 +183,8 @@ class Level {
       const th = rnd() * 3.14, c = Math.cos(th), q = Math.sin(th), ph = rnd() * 6.28, w = 1.5 + rnd() * .5; for (const k of [-1, 1]) this.obs.push({ kind: 'jaw', s, px: x, py: y, a: [c * k * (R + 2.6), q * k * (R + 2.6), 0], b: [c * k * .25, q * k * .25, 0], r0: 1.5, r1: .2, ph, w, dx: c * k * R * .72, dy: q * k * R * .72 }); return; }
     if (kind === 'moon') { this.addObstacle('gate', s); const a = this.obs[this.obs.length - 1], h = this.rnd() * 6.28; a.hx = a.hy = 0; a.h = Math.max(a.h, 1.85); a.mx = Math.cos(h) * this.r * .4; a.my = Math.sin(h) * this.r * .4; a.w = .9 + this.rnd() * .4; return; } // an opening that will not keep still
     const rnd = this.rnd, R = this.r, [cx, cy] = this.mid(s), o = { kind, s, px: cx, py: cy, ph: rnd() * 6.28 };
-    if (kind === 'roller') { // a great stone wheel, taller than anything on the path, rolling from side to side across it between two carved posts
+    if (kind === 'needle') Object.assign(o, { kind: 'roller', size: 1.95, deep: 2.3, a: [0, 0, -.9], b: [0, 0, .9], r0: 1.95, r1: 1.95, lo: -1.15, hi: 1.15, w: .7 }); // a smaller wheel, rocking to and fro in the bottom of the tunnel. there is room to pass over it
+    else if (kind === 'roller') { // a great stone wheel, taller than anything on the path, rolling from side to side across it between two carved posts
       const w = this.wall(s, 0), w2 = this.wall(s, Math.PI); this.obs.push({ kind: 'frame', s, px: cx, py: cy, x0: -w2 + .25, x1: w - .25, top: 1.5, a: [0, 0, 0], b: [0, 0, 0], r0: 0, r1: 0 });
       Object.assign(o, { a: [0, 0, -.9], b: [0, 0, .9], r0: ROLL, r1: ROLL, lo: ROLL + .9 - w2, hi: w - ROLL - .9, py: cy - FLOOR + ROLL, w: .82 + rnd() * .25 });
     } else if (kind === 'trunk') {
@@ -191,7 +217,7 @@ class Level {
   // Where an obstacle is at time t: pivot x, pivot y, angle.
   pose(o, t) {
     if (o.kind === 'slab') return [o.px + o.side * o.of.gap, o.py, 0];
-    if (o.kind === 'roller') { const k = .5 + .5 * Math.sin(o.w * t + o.ph + .3 * Math.sin(2 * (o.w * t + o.ph))), x = o.lo + (o.hi - o.lo) * k; return [o.px + x, o.py, -x / ROLL]; }
+    if (o.kind === 'roller') { const k = .5 + .5 * Math.sin(o.w * t + o.ph + .3 * Math.sin(2 * (o.w * t + o.ph))), x = o.lo + (o.hi - o.lo) * k; return [o.px + x, o.deep ? o.py - Math.sqrt(o.deep * o.deep - x * x) : o.py, -x / (o.size || ROLL)]; }
     if (o.kind === 'swing' || o.kind === 'vine') return [o.px, o.py, o.amp * Math.sin(o.w * t + o.ph)];
     if (o.kind === 'rotor') return [o.px, o.py, o.w * t + o.ph];
     if (o.kind === 'boulder') { const q = Math.sin(o.w * t + o.ph); return [o.px + o.mx * q, o.py + o.my * q, 0]; }
@@ -230,7 +256,7 @@ class Level {
         const p = o.w ? this.pose(o, t) : [o.px, o.py]; if (Math.abs(o.s - s) < .3 && Math.hypot(x - p[0] - o.hx, y - p[1] - o.hy) + m > o.h + .13) return 'gate'; // the ragged rim starts this far out
         continue;
       }
-      if (o.kind === 'roller') { const p = this.pose(o, t), d = Math.hypot(x - p[0], y - p[1]); if (Math.abs(o.s - s) < .92 && d < ROLL * .97 + m && d + m > EYE + .02) return 'roller'; continue; }
+      if (o.kind === 'roller') { const p = this.pose(o, t), d = Math.hypot(x - p[0], y - p[1]); if (Math.abs(o.s - s) < .92 && d < (o.size || ROLL) * .97 + m && d + m > EYE + .02) return 'roller'; continue; }
       if (o.kind === 'slab') { if (Math.abs(o.s - s) < .4 + m && (x - o.px) * o.side + m > o.of.gap) return 'slab'; continue; }
       if (o.kind === 'frame') { if (Math.abs(o.s - s) < .42 + m && y < o.py + o.top && (x < o.px + o.x0 + .42 + m || x > o.px + o.x1 - .42 - m)) return 'frame'; continue; }
       const [a, b] = this.rod(o, t), ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [x - a[0], y - a[1], -s - a[2]];
@@ -276,7 +302,7 @@ function follow(L, f, prey) {
 // Advance one tick. input: x, y in -1..1 and flare (Focus held) true/false. Sets f.end to 'won' or to what was hit.
 function fly(L, f, input, dt) {
   if (L.sky) return L.fly(f, input, dt);
-  const pace = L.vault ? vaultPace(f.s) : L.speed, lat = L.vault ? 6 + .42 * pace : L.lat;
+  const pace = L.vault ? vaultPace(f.s) : L.speed * (1 + (L.rush || 0) * Math.max(0, Math.min(1, (f.s - 125) / 130))), lat = L.vault ? 6 + .42 * pace : L.lat;
   const burning = input.flare && f.fuel > 0 && !f.dry;
   f.fuel = burning ? Math.max(0, f.fuel - dt / 1.6) : Math.min(1, f.fuel + dt / 6);
   if (f.fuel === 0) f.dry = true; else if (f.fuel > .2 || !input.flare) f.dry = false;
@@ -294,7 +320,8 @@ function fly(L, f, input, dt) {
   for (const q of L.boosts) if (!q.got && Math.abs(q.s - f.s) < .7 && Math.hypot(q.x - f.x, q.y - f.y) < (L.chase ? 2.1 : 1.45)) { q.got = true; q.t = 0; f.boost = Math.min(3, f.boost + 1); f.picked = true; }
   for (const q of L.nodes) if (!q.hit && Math.abs(q.s - f.s) < .6 && Math.hypot(q.x - f.x, q.y - f.y) < 2.2) { q.hit = true; f.got = q; }
   { const q = L.gem; if (q && !q.got && Math.abs(q.s - f.s) < .8 && Math.hypot(q.x - f.x, q.y - f.y) < 2) { q.got = true; q.t = 0; f.gem = true; } }
-  if (L.chase) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - o.py) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
+  if (L.chase || L.course) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - L.pose(o, f.t)[1]) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
+  if (L.course && !f.told_ && f.s > 22) { f.told_ = true; f.said = 'Thread the needle for a boost, or fly over it.'; } if (L.rush && !f.tight_ && f.s > 126) { f.tight_ = true; f.said = 'It gets tighter from here.'; }
   if (L.hall) { hallStep(L, f, dt); if (f.end) return; }
   if (f.prey) (L.den ? bolt : flee)(L, f, dt); if (f.end || f.kill) return; if (L.den) { brush(L, f); gang(L, f, dt); if (L.vault) vaultStep(L, f, dt); if (f.end) return; }
   if (L.endless && f.s >= L.len - .8) f.end = 'through'; else if (f.s >= L.len - .8) {
