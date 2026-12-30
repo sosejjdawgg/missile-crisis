@@ -291,7 +291,7 @@ function flee(L, f, dt) {
   if (!f.end && gap > C.lost) f.end = 'away'; if (!f.end && c.s >= L.len) f.end = 'river';
 }
 const BOOST = 1.5; // seconds one boost lasts; three can be carried
-const newFlight = L => ({ ...(L.chase && { prey: { s: L.chase.lead, v: 0, x: 0, vx: 0, ax: 0, leap: 0, jump: null, eye: null, want: 0, wait: WAIT, next: 0, nextDoor: 0 } }), x: 0, y: 0, s: 0, vx: 0, vy: 0, v: L.speed * .5, t: 0, fuel: 1, flare: 0, boost: L.chase ? 1 : 2, burn: 0, b: 0, end: null });
+const newFlight = L => ({ ...(L.chase && { prey: { s: L.chase.lead, v: 0, x: 0, vx: 0, ax: 0, leap: 0, jump: null, eye: null, want: 0, wait: WAIT, next: 0, nextDoor: 0 } }), x: 0, y: 0, s: 0, vx: 0, vy: 0, v: L.speed * .5, t: 0, fuel: 1, flare: 0, boost: L.chase || L.road ? 1 : 2, burn: 0, b: 0, end: null });
 
 // The next rocket of a chase takes over where the last one fell, a little way behind the jaguar, which is as tired as it was.
 function follow(L, f, prey) {
