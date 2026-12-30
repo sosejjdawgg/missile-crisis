@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="9f5a6ed3">
+<meta name="version" content="f0ddecc1">
 <script src="fresh.js?v=b34aa934"></script>
 <title>Missile Crisis</title>
 <meta name="description" content="A 3D missile game drawn entirely in dots of light, playable in the browser.">
@@ -18,7 +18,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B0908">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-<link rel="stylesheet" href="site.css?v=66b54a9b">
+<link rel="stylesheet" href="site.css?v=cf825bb9">
 </head>
 <body>
 <header>
@@ -31,6 +31,7 @@
   <canvas id="cave" aria-label="A rocket flying through a dark cave, drawn in dots of light"></canvas>
   <div class="words">
     <h1 aria-label="Missile Crisis"><svg viewBox="0 79.0 644 268.0" fill="#FFE8B3" fill-rule="evenodd" aria-hidden="true"><path d="M114.2 152.7L140.8 152.7L169.5 125.9L163.1 152.7L182.5 152.7L190.8 113.0L183.3 105.7L173.9 105.7L165.7 108.8L131.1 140.1L114.7 108.8L108.3 105.7L99.0 105.7L87.2 113.0L72.4 152.7L91.8 152.7L101.0 125.9ZM117.5 159.5L133.5 159.5L139.0 154.3L114.9 154.3ZM161.2 160.8L180.8 160.8L182.2 154.3L162.7 154.3ZM159.2 169.1L179.1 169.1L180.3 163.2L160.6 163.2ZM157.2 177.6L177.3 177.6L178.4 172.3L158.5 172.3ZM154.2 190.2L174.7 190.2L176.5 181.6L156.3 181.6ZM69.4 160.8L89.0 160.8L91.3 154.3L71.8 154.3ZM66.3 169.1L86.2 169.1L88.2 163.2L68.5 163.2ZM63.2 177.6L83.3 177.6L85.1 172.3L65.1 172.3ZM58.4 190.2L78.9 190.2L81.9 181.6L61.7 181.6ZM204.1 190.2L205.6 181.6L185.4 181.6L183.7 190.2ZM207.1 172.3L187.2 172.3L186.1 177.6L206.2 177.6ZM208.6 163.2L189.0 163.2L187.8 169.1L207.7 169.1ZM210.1 154.3L190.7 154.3L189.4 160.8L209.0 160.8ZM218.6 103.4L200.7 103.4L191.0 152.7L210.4 152.7ZM225.4 110.7L220.3 144.0L228.7 152.3L284.8 152.3L284.8 152.7L304.2 152.7L304.4 144.0L295.2 135.9L240.4 135.9L242.6 118.1L305.1 118.1L305.5 103.4L235.5 103.4ZM284.3 160.8L304.0 160.8L304.1 154.3L284.7 154.3ZM283.9 169.1L303.7 169.1L303.9 163.2L284.2 163.2ZM215.1 177.6L303.5 177.6L303.7 172.3L215.9 172.3ZM213.1 190.2L292.9 190.2L302.7 181.6L214.5 181.6ZM313.3 110.7L312.8 144.0L322.4 152.3L378.5 152.3L378.6 152.7L398.0 152.7L397.0 144.0L386.6 135.9L331.8 135.9L331.6 118.1L394.0 118.1L392.4 103.4L322.4 103.4ZM379.3 160.8L398.9 160.8L398.1 154.3L378.7 154.3ZM380.0 169.1L399.8 169.1L399.1 163.2L379.5 163.2ZM312.4 177.6L400.8 177.6L400.2 172.3L312.4 172.3ZM312.2 190.2L392.0 190.2L400.5 181.6L312.3 181.6ZM450.9 190.2L504.5 190.2L502.3 181.6L440.0 181.6ZM499.9 172.3L437.7 172.3L438.6 177.6L501.3 177.6ZM455.8 163.2L436.1 163.2L437.1 169.1L457.0 169.1ZM454.1 154.3L434.7 154.3L435.7 160.8L455.4 160.8ZM444.0 103.4L426.1 103.4L434.4 152.7L453.8 152.7ZM503.4 152.7L522.7 152.7L522.6 152.3L566.7 152.3L560.8 135.9L517.7 135.9L512.4 118.1L558.7 118.1L553.2 103.4L499.0 103.4L492.0 110.7ZM505.6 160.8L525.2 160.8L523.2 154.3L503.8 154.3ZM507.8 169.1L527.7 169.1L525.9 163.2L506.2 163.2ZM510.1 177.6L580.8 177.6L578.9 172.3L508.7 172.3ZM523.8 190.2L585.6 190.2L582.3 181.6L511.9 181.6ZM51.1 209.9L29.9 266.9L52.5 266.9L68.7 220.0L150.3 220.0L154.9 200.1L65.1 200.1ZM25.7 278.0L48.7 278.0L51.8 269.1L29.0 269.1ZM21.5 289.5L44.8 289.5L47.6 281.3L24.5 281.3ZM17.1 301.2L131.3 301.2L133.1 293.9L19.8 293.9ZM22.6 318.8L127.2 318.8L130.0 306.8L15.8 306.8ZM198.3 278.0L228.2 278.0L225.2 273.6L246.8 273.6L251.6 269.1L148.8 269.1L146.9 278.0L169.9 278.0L170.7 273.6L195.5 273.6ZM205.8 289.5L236.1 289.5L230.5 281.3L200.4 281.3ZM213.4 301.2L244.2 301.2L239.1 293.9L208.6 293.9ZM230.4 327.3L250.6 310.5L248.0 306.8L217.1 306.8ZM259.2 262.1L263.4 209.9L253.8 200.1L174.4 200.1L161.9 209.9L149.3 266.9L254.0 266.9ZM237.9 250.9L175.1 250.9L181.0 220.0L241.3 220.0ZM144.3 289.5L167.7 289.5L169.2 281.3L146.1 281.3ZM141.8 301.2L165.4 301.2L166.8 293.9L143.4 293.9ZM137.9 318.8L162.1 318.8L164.4 306.8L140.5 306.8ZM289.4 318.8L289.9 306.8L266.1 306.8L265.2 318.8ZM290.4 293.9L266.9 293.9L266.4 301.2L290.1 301.2ZM290.9 281.3L267.8 281.3L267.2 289.5L290.6 289.5ZM291.4 269.1L268.6 269.1L268.0 278.0L291.0 278.0ZM294.1 200.1L273.3 200.1L268.8 266.9L291.5 266.9ZM302.9 209.9L301.7 254.9L312.8 266.3L388.2 266.3L388.2 266.9L410.9 266.9L409.6 254.9L397.3 243.9L324.1 243.9L324.0 220.0L405.6 220.0L403.3 200.1L313.6 200.1ZM389.2 278.0L412.2 278.0L411.2 269.1L388.4 269.1ZM390.1 289.5L413.5 289.5L412.5 281.3L389.4 281.3ZM300.5 301.2L414.8 301.2L414.0 293.9L300.7 293.9ZM300.1 318.8L404.7 318.8L414.6 306.8L300.4 306.8ZM444.0 209.9L451.5 254.9L464.8 266.3L591.2 266.3L591.5 266.9L614.1 266.9L609.7 254.9L594.6 243.9L471.7 243.9L467.0 220.0L596.6 220.0L589.2 200.1L452.7 200.1ZM595.3 278.0L618.3 278.0L615.0 269.1L592.2 269.1ZM599.2 289.5L622.5 289.5L619.5 281.3L596.4 281.3ZM459.3 301.2L626.9 301.2L624.2 293.9L458.1 293.9ZM462.3 318.8L621.4 318.8L628.2 306.8L460.3 306.8Z"/><path fill="#FFA51F" d="M405.8 79.0L417.8 101.1L449.4 304.4L462.7 327.3L466.0 347.0L449.0 333.8L434.3 333.8L421.0 347.0L418.7 327.3L425.6 304.4L400.0 101.1Z"/></svg></h1>
+    <p class="next" id="next" hidden></p>
     <p class="beta">Open beta. © 2026 James Scott.</p>
     <a class="start main go" href="play/">Play the game</a>
   </div>
@@ -43,7 +44,8 @@
     <h2>Choose a mission</h2>
     <p id="jewels"></p>
     <ol id="list"></ol>
-    <div class="brief" aria-live="polite"><h3 id="mname"></h3><p id="mbrief"></p><ul id="orders"></ul></div>
+    <h3 id="mname" aria-live="polite"></h3>
+    <div class="brief" aria-live="polite"><p id="mbrief"></p><ul id="orders"></ul></div>
     <a class="start main" id="fly" href="play/"></a><p class="note" id="lock"></p>
   </div>
 </section>
@@ -67,18 +69,18 @@
   <img src="img/open-skies.webp?v=27b185bb" alt="A rocket low over a blue airbase at night, heading for one gold figure among red guards." loading="lazy">
   <div>
     <h2>Other duties</h2>
-    <p class="lead">Every open mission has a primary target, a secondary target and a bonus to find. Now and then the bonus is a delivery.</p>
+    <p class="lead">Most missions have a primary target, a secondary target and a jewel to find. Two missions also have a delivery.</p>
     <dl>
-      <div><dt>The cake</dt><dd>For the Morale Tent. The cake is unharmed. It is always unharmed.</dd></div>
-      <div><dt>The jewel</dt><dd>It turns, and it shines. One is hanging from a helicopter. Nobody will say why.</dd></div>
-      <div><dt>Left boots</dt><dd>Four hundred of them. The right ones are due next spring.</dd></div>
+      <div><dt>The cake</dt><dd>In OP. GIFTS &amp; TREATS, pick up the cake and fly it to the Morale Tent.</dd></div>
+      <div><dt>The jewel</dt><dd>One pink jewel is hidden in every mission. Fly through it to collect it.</dd></div>
+      <div><dt>Left boots</dt><dd>In OP. JOKER, pick up the boots and fly them to the quartermaster.</dd></div>
     </dl>
   </div>
 </section>
 
 <section class="cat" data-light="green">
   <canvas id="eyes" aria-hidden="true"></canvas><canvas id="run" aria-hidden="true"></canvas>
-  <div><h2>The black cat</h2><p>The General is gone. The General’s jaguar is not, and it has eaten our tapes.</p><p class="note">The bonus level, after the tenth mission. It has already seen you.</p></div>
+  <div><h2>The black cat</h2><p>Chase the jaguar through the jungle and hit it.</p><p class="note">The bonus level. Finish OP. ACE OF SPADES to open it.</p></div>
 </section>
 </main>
 
@@ -99,7 +101,7 @@
 <script src="sign.js?v=f42fef87"></script>
 <script src="lettering.js?v=6caf4083"></script>
 <script src="hero.js?v=a61fbc6f"></script>
-<script src="missions.js?v=d0485b97"></script>
+<script src="missions.js?v=55fb531a"></script>
 <script src="blast.js?v=5f9dc48d"></script>
 <script src="extras.js?v=36dc6413"></script>
 <script src="music.js?v=d544d13b"></script>
