@@ -77,3 +77,18 @@ class Briefing {
     return this.marks.map(m => { const [x, y, z] = m.at, w = M[3] * x + M[7] * y + M[11] * z + M[15]; return [((M[0] * x + M[4] * y + M[8] * z + M[12]) / w + 1) / 2 * W, (1 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w) / 2 * H]; });
   }
 }
+
+// The small playing card beside a mission's name. Lit for the target itself, faint for the missions that lead up to it.
+// S, H, D, C: the four suits. J: the joker's cap. A: all four suits. W: the jaguar, a paw.
+function suitCard(c, kind, lit, pal) {
+  const K = 3, w = 32, h = 45, g = c.getContext('2d'), P = i => '#' + [0, 1, 2].map(j => Math.round(Math.max(0, Math.min(1, pal[i * 3 + j])) * 255).toString(16).padStart(2, '0')).join(''); c.width = w * K; c.height = h * K; g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, w, h);
+  const ball = (x, y, a, b, r) => (x - a) ** 2 + (y - b) ** 2 < r * r, stem = (x, y) => y > .1 && y < .95 && Math.abs(x) < .1 + .32 * Math.max(0, y - .35);
+  const heart = (x, y) => { const X = x * 1.18, Y = -y * 1.18 + .12, q = X * X + Y * Y - .85; return q * q * q - X * X * Y * Y * Y * 1.25 < 0; };
+  const inside = { H: heart, D: (x, y) => Math.abs(x) / .72 + Math.abs(y) / .98 < 1, S: (x, y) => heart(x * 1.12, -y * .92 - .2) || stem(x, y * .92), C: (x, y) => ball(x, y, 0, -.48, .42) || ball(x, y, -.46, .16, .42) || ball(x, y, .46, .16, .42) || ball(x, y, 0, 0, .25) || stem(x, y),
+    J: (x, y) => y > .5 && y < .78 && Math.abs(x) < .72 || y <= .4 && y > -.62 + Math.abs(((x + 2.27) * 2.2) % 2 - 1) * .95 && Math.abs(x) < .72 + .2 * (.4 - y) && Math.abs(x) < .92 || ball(x, y, -.84, -.62, .16) || ball(x, y, 0, -.82, .16) || ball(x, y, .84, -.62, .16),
+    W: (x, y) => (x / .5) ** 2 + ((y - .38) / .42) ** 2 < 1 || ball(x, y, -.7, -.1, .2) || ball(x, y, -.27, -.52, .22) || ball(x, y, .27, -.52, .22) || ball(x, y, .7, -.1, .2) }, four = [['S', -.5, -.62], ['H', .5, -.62], ['D', -.5, .62], ['C', .5, .62]];
+  const hit = kind === 'A' ? (x, y) => four.some(([k, a, b]) => inside[k]((x - a) / .42, (y - b) / .42)) : inside[kind], dot = (x, y, r, i, a) => { g.globalAlpha = a; g.fillStyle = i < 0 ? '#FFB02E' : P(i); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const R = 11, step = kind === 'A' ? .8 : .98, on = lit ? 1 : .62; for (let y = 3, n = 0; y < h - 3; y += step, n++) for (let x = 3 + (n % 2) * step / 2; x < w - 3; x += step) { const u = (x - w / 2) / R, v = (y - h / 2) / R; if (hit(u, v)) { const l = .62 + .38 * Math.max(-1, Math.min(1, -(u + v) * .8)); dot(x, y, step * (.3 + .2 * l), lit ? -1 : 2, on * (.45 + .55 * l)); } }
+  const a = w - 3, b = h - 3, r = 4; for (let i = 0, N = 104; i < N; i++) { let d = i / N * 2 * (a + b), x, y; if (d < a) [x, y] = [d, 0]; else if ((d -= a) < b) [x, y] = [a, d]; else if ((d -= b) < a) [x, y] = [a - d, b]; else [x, y] = [0, b - (d - a)]; const cx = Math.max(r, Math.min(a - r, x)), cy = Math.max(r, Math.min(b - r, y)), l = Math.hypot(x - cx, y - cy); if (l > r) { x = cx + (x - cx) * r / l; y = cy + (y - cy) * r / l; } dot(x + 1.5, y + 1.5, .62, 2, (.35 + .65 * (1 - (x + y) / (a + b))) * (lit ? 1 : .7)); }
+  g.globalAlpha = 1;
+}
