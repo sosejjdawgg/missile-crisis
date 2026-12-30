@@ -21,7 +21,7 @@ function rngFrom(seed) {
 // kinds: obstacles used. gap: metres between them. wind: m/s of sideways push. goal: target radius.
 const LEVELS = [
   { name: 'VIRTUAL TRAINING 1', key: 'First light', jewel: { s: .66, a: 1.95, deep: 2.3, long: 24, clue: 'Up a chimney in the roof.' },    brief: 'A test flight. Follow the light, and get used to my voice.', len: 160, r: 4.4, speed: 16, bend: .26, reach: 26, assist: .55, kinds: [], gap: 0, goal: 2 },
-  { name: 'VIRTUAL TRAINING 2', key: 'Teeth', jewel: { s: .55, a: -1.2, deep: 2.2, long: 17, clue: 'Down in a hole, where a tooth is missing.' },          brief: 'Again, through the rock this time. Then we begin.', len: 300, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
+  { name: 'VIRTUAL TRAINING 2', key: 'Teeth', hall: { from: 350, to: 588, w: 14.5 }, jewel: { s: .275, a: -1.2, deep: 2.2, long: 17, clue: 'Down in a hole, where a tooth is missing.' },          brief: 'Again, through the rock this time. Further in, the cave opens out, and things in there will shoot at you. They are slow. Learn to dodge.', len: 600, r: 4.3, speed: 19, bend: .34, reach: 25, assist: .45, kinds: ['spike'], gap: 21, goal: 1.9 },
   { id: 4, name: 'OP. GIFTS & TREATS', mission: 'airbase', speed: 56, cold: true, who: 'The General', brief: 'There is a list of names, and the General is first. The base has been told to expect you. We do not know by whom.', after: 'The General had orders too. They came on our own frequency.' },
   { id: 40, name: 'OP. BIRTHDAY BOY', key: 'Home comforts', jewel: { bath: true, clue: 'In the bath.' }, den: true, chase: { lead: 17, v: 27.6, lost: 150 }, len: 1260, r: 4.3, speed: 24, bend: .2, reach: 27, assist: .62, kinds: ['rocks'], gap: 27, goal: 2, red: true, quarry: { name: 'The Lodger', clue: 'In the bath.', won: 'The Lodger has moved out', behind: ' m behind the Lodger', loose: 'You are losing the Lodger.' }, brief: 'The Lodger is wanted in nine countries, and by one furniture shop. He is somewhere in this cave, with armed friends and a sofa he never paid for. Mind the grenades. The van is parked across the way: in at one window, out at the other. If a door slams, use the little one.', after: 'The shop thanks you for your help. Every chair has been returned, in several thousand pieces.' },
   { id: 5, name: 'OP. SURPRISE PARTY', mission: 'highrise', speed: 54, land: [0, 1, 2, -1], who: 'The Broker', brief: 'The Broker paid for the war twice, once on each side.', after: 'The Broker kept receipts. One is made out to us.' },
@@ -51,6 +51,30 @@ function levelSpec(n) {
   };
 }
 
+// The wide place in the second cave, where one learns to dodge. Thin beams swing slowly from the walls, and small slow missiles follow your heat.
+// How open the cave is at s: 0 a tunnel, 1 as wide as it gets.
+const hallAt = (p, s) => { const e = (a, b) => { const t = Math.max(0, Math.min(1, (s - a) / (b - a))); return t * t * (3 - 2 * t); }; return e(p.hall.from, p.hall.from + 30) * (1 - e(p.hall.to - 56, p.hall.to)); };
+const BURNS = 3; // what a rocket can take in there: a beam is one, a missile two
+function hallFill(L) {
+  const at = L.hall.from; L.ev = []; L.warm = [];
+  // Rock teeth from floor and roof, well to the side of the way through: a: which way they grow from, reach: how close to the middle they come.
+  for (const [d, a, reach, r0] of [[34, 1.9, 5.5, 2], [47, -1.1, 4.5, 1.7], [64, -2.2, 5, 2.1], [78, .9, 5, 1.8], [98, 2.4, 5.5, 2], [112, -.9, 4.8, 1.9], [131, 1.3, 5.2, 2], [150, -2, 4.6, 1.8], [163, .5, 5.5, 1.9]]) { const s = at + d, c = Math.cos(a), q = Math.sin(a), [px, py] = L.mid(s), w = L.wall(s, a) + 1; L.obs.push({ kind: 'spike', s, px, py, ph: 0, a: [c * w, q * w, 0], b: [c * reach, q * reach, 0], r0, r1: .22 }); }
+  // from: where on the wall it sits. swing: how far it turns to either side of the middle, and how fast.
+  L.rays = [[40, 1.7, .42, .62, 0], [70, -.5, .45, .7, 2], [92, 2.6, .5, .66, 4], [118, .2, .45, .75, 1], [118, 3.3, .45, .75, 1], [146, -1.8, .5, .72, 3], [170, 1.2, .42, .8, 5]].map(([d, a, swing, w, ph]) => { const s = at + d, [mx, my] = L.mid(s), r = L.wall(s, a) - .25; return { s, a, swing, w, ph, x: mx + Math.cos(a) * r, y: my + Math.sin(a) * r }; });
+  L.pods = [[56, -1.6], [84, 2.2], [106, .4], [134, 2.9], [158, -.3], [161, -2.8], [182, 1.5]].map(([d, a]) => { const s = at + d, [mx, my] = L.mid(s), r = L.wall(s, a) - .4; return { s, x: mx + Math.cos(a) * r, y: my + Math.sin(a) * r, a, out: false, t: 0 }; });
+}
+const rayAim = (b, t) => b.a + Math.PI + b.swing * Math.sin(b.w * t + b.ph); // which way a beam points just now
+function scorch(L, f, n, how) { if (f.safe > 0 || f.end || f.sore > 0) return; f.dents = (f.dents || 0) + n; f.sore = .7; f.jolt = Math.max(f.jolt || 0, .7 * n); L.ev.push([how === 'laser' ? 'sizzle' : 'boom', .7]); if (f.dents >= BURNS) f.end = how; else f.said = f.dents > 1 ? 'Badly burnt. One more ends it.' : 'You are burnt. Do not touch the red.'; }
+function hallStep(L, f, dt) {
+  if (f.s < L.hall.from - 20) return; f.sore = Math.max(0, (f.sore || 0) - dt); if (!f.wide_ && f.s > L.hall.from - 14) { f.wide_ = true; f.said = 'It opens out here. Do not touch the red.'; }
+  { const c = L.mid(f.s), k = Math.max(0, Math.min(1, (f.s - L.hall.to + 62) / 50)) * 2.4; f.x -= (f.x - c[0]) * k * dt; f.y -= (f.y - c[1]) * k * dt; } // the way out draws you in a little
+  for (const b of L.rays) { const d = b.s - f.s; if (Math.abs(d) < f.v * dt * .5 + .25) { const a = rayAim(b, f.t), dx = f.x - b.x, dy = f.y - b.y, u = dx * Math.cos(a) + dy * Math.sin(a), w = Math.abs(dx * Math.sin(a) - dy * Math.cos(a)); if (u > -.3 && w < HIT + .16) scorch(L, f, 1, 'laser'); else if (w < 1.6 && !b.by) { b.by = true; f.whisk = true; } } }
+  for (const p of L.pods) if (!p.out && p.s - f.s < 58 && p.s > f.s + 20 && f.s > L.hall.from + 12) { p.out = true; const c = L.mid(p.s); L.warm.push({ x: p.x, y: p.y, s: p.s, vx: (c[0] - p.x) * .35, vy: (c[1] - p.y) * .35, t: 0, beep: 0 }); L.ev.push(['sam', .5]); if (!L.told_) { L.told_ = true; f.said = 'It follows your heat. Turn away late.'; } }
+  for (const h of L.warm) { h.t += dt; const d = h.s - f.s, cap = 8.5, g = Math.min(1, dt * 3.2); if (d > 5) { const c = L.slope(f.s), lead = Math.min(.9, d / 24) * .8, X = f.x + (f.vx + c[0] * f.v * L.assist) * lead, Y = f.y + (f.vy + c[1] * f.v * L.assist) * lead; h.vx += (Math.max(-cap, Math.min(cap, (X - h.x) * 1.9)) - h.vx) * g; h.vy += (Math.max(-cap, Math.min(cap, (Y - h.y) * 1.9)) - h.vy) * g; } h.x += h.vx * dt; h.y += h.vy * dt; h.s -= 5 * dt; if ((h.beep -= dt) < 0 && d > 0) { h.beep = .09 + d / 120; L.ev.push(['beep', .8]); }
+    if (d < .5 && !h.gone) { h.gone = true; const l = Math.hypot(h.x - f.x, h.y - f.y); if (l < 1.2) { h.dead = true; h.hit = !(f.safe > 0); scorch(L, f, 2, 'seeker'); } else if (l < 3) f.whisk = true; } if (d < -30) h.dead = true; }
+  if (L.warm.some(h => h.dead)) L.warm = L.warm.filter(h => !h.dead);
+}
+
 class Level {
   constructor(n, spec) {
     const p = Object.assign(this, { wind: 0, sway: 0, cold: false }, spec || levelSpec(n));
@@ -77,11 +101,11 @@ class Level {
       if (p.duct) { const seam = Math.abs((i % 4) - 0) < .5 ? .95 : 1; this.rad[i * SEG + j] = p.r / Math.max(Math.abs(Math.cos(th)), Math.abs(Math.sin(th))) * seam; continue; } // sheet metal: square, with a rib every few metres
       if (p.hell) { const c = Math.sin(th), w = p.r * (1 + slow * 1.3 + ledge * .12 + (rnd() - .5) * .16); this.rad[i * SEG + j] = c < 0 ? Math.min(w, p.r * .74 / -c) : w; continue; } // a lake of lava lies along the bottom
       if (p.form) { this.rad[i * SEG + j] = p.r * MAD.form[p.form](th, s, p.twist) * (1 + slow * .35); continue; }
-      this.rad[i * SEG + j] = p.r * (.98 + slow + ledge * .17 + (rnd() - .5) * .2);
+      this.rad[i * SEG + j] = p.r * (.98 + slow + ledge * .17 + (rnd() - .5) * .2); if (p.hall) { const k = hallAt(p, s); if (k > 0) this.rad[i * SEG + j] += k * (p.hall.w * (Math.sin(th) < 0 ? .74 : .92 + .08 * Math.cos(2 * th)) * (1 + slow * 1.5) - p.r); }
     }
     const boxes = p.nodes || 0; this.scars = []; this.nodes = []; this.obs = []; if (p.den) Object.assign(this, { home: [], doors: [], lane: [[0, 0]], trips: [], loose: [], bombs: [], ev: [], vans: [], foes: [], shots: [] });
-    if (p.vault) vaultFill(this); else if (p.den) { scrapN = 0; for (const [k, s] of PLAN) this.addObstacle(k, s); } else if (p.kinds.length) for (let s = p.duct ? 62 : p.chase ? 110 : 34, i = 0; s < p.len - 24; s += p.gap * (.85 + rnd() * .3), i++) { const k = p.kinds[i % p.kinds.length], pad = k === 'trio' ? 19 : k === 'rollers' ? 9.5 : 0; s += pad; this.addObstacle(k, s); s += pad; }
-    if (p.jungle) this.dig(); if (p.den) { this.trips.sort((a, b) => a.s - b.s); this.lane.sort((a, b) => a[0] - b[0]); }
+    if (p.vault) vaultFill(this); else if (p.den) { scrapN = 0; for (const [k, s] of PLAN) this.addObstacle(k, s); } else if (p.kinds.length) for (let s = p.duct ? 62 : p.chase ? 110 : 34, i = 0; s < p.len - 24; s += p.gap * (.85 + rnd() * .3), i++) { if (p.hall && s > p.hall.from - 8) break; const k = p.kinds[i % p.kinds.length], pad = k === 'trio' ? 19 : k === 'rollers' ? 9.5 : 0; s += pad; this.addObstacle(k, s); s += pad; }
+    if (p.hall) hallFill(this); if (p.jungle) this.dig(); if (p.den) { this.trips.sort((a, b) => a.s - b.s); this.lane.sort((a, b) => a[0] - b[0]); }
     this.addNodes(boxes); if (this.jewel) this.addJewel(this.jewel);
     // Boost rings: fly through one for another burst. They keep clear of rock, and use their own dice so the caves stay as they were.
     this.boosts = []; const dice = rngFrom(53 * id + 7); if (p.chase) this.fuelLine(dice); else for (let s = 78; s < p.len - 40; s += 105 + dice() * 40) { let q = s; for (const o of this.obs) if (Math.abs(o.s - q) < 5) q = o.s + 6; const [x, y] = this.mid(q), a = dice() * 6.28, d = this.r * .34; this.boosts.push({ s: q, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, got: false }); }
@@ -271,6 +295,7 @@ function fly(L, f, input, dt) {
   for (const q of L.nodes) if (!q.hit && Math.abs(q.s - f.s) < .6 && Math.hypot(q.x - f.x, q.y - f.y) < 2.2) { q.hit = true; f.got = q; }
   { const q = L.gem; if (q && !q.got && Math.abs(q.s - f.s) < .8 && Math.hypot(q.x - f.x, q.y - f.y) < 2) { q.got = true; q.t = 0; f.gem = true; } }
   if (L.chase) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - o.py) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
+  if (L.hall) { hallStep(L, f, dt); if (f.end) return; }
   if (f.prey) (L.den ? bolt : flee)(L, f, dt); if (f.end || f.kill) return; if (L.den) { brush(L, f); gang(L, f, dt); if (L.vault) vaultStep(L, f, dt); if (f.end) return; }
   if (L.endless && f.s >= L.len - .8) f.end = 'through'; else if (f.s >= L.len - .8) {
     const g = L.target(f.t);
@@ -281,7 +306,7 @@ function fly(L, f, input, dt) {
       f.safe = Math.max(0, f.safe - dt); if (f.end === 'wall') { const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .02; f.x -= dx / d * over; f.y -= dy / d * over; } else if (f.end && !f.safe) f.safe = .1; f.end = null; return;
     }
     if (f.end === 'wall' && L.hell && f.y - L.mid(f.s)[1] < -L.r * .74 + .9) f.end = 'lava'; f.rub = Math.max(0, (f.rub || 0) - dt * .4);
-    if (f.end === 'wall' && (L.duct || L.jungle || L.den || L.endless || (L.jewel && Math.abs(f.s - L.gem.s) < L.jewel.long)) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
+    if (f.end === 'wall' && (L.duct || L.jungle || L.den || L.endless || (L.hall && f.s > L.hall.from - 10) || (L.jewel && Math.abs(f.s - L.gem.s) < L.jewel.long)) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
       f.end = null; f.rub += dt * (L.endless ? 1.1 : 1.4); if (L.jungle) f.v *= Math.exp(-dt * 1.1); /* leaves drag */ const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .01; f.x -= dx / d * over; f.y -= dy / d * over;
       const out = Math.max(0, (f.vx * dx + f.vy * dy) / d); f.vx -= dx / d * out * 1.25; f.vy -= dy / d * out * 1.25; f.scrape = [dx / d, dy / d]; if (L.hits(f.x, f.y, f.s, f.t) === 'wall') f.end = 'wall';
     }
