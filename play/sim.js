@@ -106,7 +106,7 @@ class Level {
     const p = Object.assign(this, { wind: 0, sway: 0, cold: false }, spec || levelSpec(n));
     this.n = n; const id = p.id ?? n; // a level keeps its own dice wherever it sits in the campaign
     const rnd = this.rnd = rngFrom(7919 * id + 17);
-    this.lat = p.rift ? 13 : 6 + .42 * p.speed; // fastest sideways flight
+    this.lat = p.rift ? 11 : 6 + .42 * p.speed; // fastest sideways flight
     // The centre line is a few sine waves, faded in so that every cave starts straight.
     const wave = f => { const L = (62 + rnd() * 26) * f; return { k: 2 * Math.PI / L, a: 0, ph: rnd() * 6.28 }; };
     this.wx = [wave(1), wave(.62)]; this.wy = [wave(1.15), wave(.7)];
@@ -319,8 +319,8 @@ function fly(L, f, input, dt) {
   if (L.chase && f.t < WAIT + .25) input.boost = false;
   if (input.boost) { input.boost = false; if (f.boost > 0 && f.burn < .2) { f.boost--; f.burn = BOOST; f.fired = true; } }
   f.burn = Math.max(0, f.burn - dt); f.b += ((f.burn > 0 ? 1 : 0) - f.b) * Math.min(1, dt * 8);
-  f.v += (pace * (1 + .6 * f.b) - f.v) * Math.min(1, dt * (2.5 + 3 * f.b)); thrown(L, f, f, pace, dt); if (L.chase && !f.hot && f.t < WAIT + .25) f.v = Math.min(f.v, 5); // it waits on its flame while the jaguar stares back
-  const m = Math.hypot(input.x, input.y), k = m > 1 ? 1 / m : 1, e = Math.min(1, dt * 7);
+  f.v += (pace * (1 + .6 * f.b) - f.v) * Math.min(1, dt * (L.rift ? .9 + 3 * f.b : L.mouth && f.s < 45 ? 1.1 + 3 * f.b : 2.5 + 3 * f.b)); thrown(L, f, f, pace, dt); if (L.chase && !f.hot && f.t < WAIT + .25) f.v = Math.min(f.v, 5); // it waits on its flame while the jaguar stares back
+  const m = Math.hypot(input.x, input.y), k = m > 1 ? 1 / m : 1, e = Math.min(1, dt * (L.rift ? 4.5 : 7));
   f.vx += (input.x * k * lat - f.vx) * e; f.vy += (input.y * k * lat - f.vy) * e;
   const c = L.slope(f.s), w = L.windAt(f.t);
   f.x += (f.vx + c[0] * f.v * L.assist + w[0]) * dt;
@@ -337,9 +337,8 @@ function fly(L, f, input, dt) {
     const g = L.target(f.t);
     f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit || q.hidden) ? 'won' : 'undone') : 'missed';
   } else {
-    if (L.rift) { // nothing in a bonus stage ends the flight. Near a wall the air pushes back, softly at first, so the rocket is led along it and never knocked about
-      const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, gap = L.wall(f.s, Math.atan2(dy, dx)) - d, k = Math.max(0, Math.min(1, (4 - gap) / 2.8)), out = Math.max(0, f.vx * nx + f.vy * ny);
-      if (k > 0) { const slow = out * Math.min(1, k * k * dt * 26), back = k * k * 9 * dt + Math.max(0, 1.2 - gap) * Math.min(1, dt * 14); f.vx -= nx * slow; f.vy -= ny * slow; f.x -= nx * (back + out * k * k * dt); f.y -= ny * (back + out * k * k * dt); } f.end = null; return;
+    if (L.rift || f.s < 0) { // inside a pattern, or not yet in the tunnel behind it: nothing to strike. Far from the middle a soft spring leads the rocket back
+      const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy), over = d - ((L.rift ? L.room ?? RIFT.room : 3) - 2); if (over > 0) { f.vx -= dx / d * over * 24 * dt; f.vy -= dy / d * over * 24 * dt; } f.end = null; return;
     }
     f.end = L.hits(f.x, f.y, f.s, f.t);
     if (f.safe > 0) { // just relaunched: walls only turn it aside, and everything else is flown through

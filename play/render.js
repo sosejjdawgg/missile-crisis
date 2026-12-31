@@ -113,12 +113,13 @@ layout(location=0) in vec3 p; uniform mat4 uVP,uM; void main(){gl_Position=uVP*u
 const FS_DEPTH = `#version 300 es
 precision lowp float; out vec4 o; void main(){o=vec4(0.);}`;
 
-function scatter(m, n, rnd, smooth) {
+function scatter(m, n, rnd, smooth) { const g = scattering(m, n, rnd, smooth); let q; do q = g.next(); while (!q.done); return q.value; }
+function* scattering(m, n, rnd, smooth) {
   const acc = []; let sum = 0; const N = m.t.map(([a, b, c]) => V.cross(V.sub(m.v[b], m.v[a]), V.sub(m.v[c], m.v[a])));
   N.forEach(q => acc.push(sum += Math.hypot(...q)));
   let vn; if (smooth) { vn = m.v.map(() => [0, 0, 0]); m.t.forEach((t, i) => t.forEach(k => N[i].forEach((q, d) => vn[k][d] += q))); }
   const out = new Float32Array(n * 7);
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n; i++) { if (i % 400 === 399) yield;
     const x = rnd() * sum; let lo = 0, hi = acc.length - 1; while (lo < hi) { const h = (lo + hi) >> 1; acc[h] < x ? lo = h + 1 : hi = h; }
     let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const t = m.t[lo], w = [1 - u - v, u, v];
     const mix = l => [0, 1, 2].map(d => t.reduce((s, k, e) => s + l[k][d] * w[e], 0));
@@ -197,20 +198,23 @@ class Renderer {
     sizes.reduce((o, n, i) => (gl.enableVertexAttribArray(i), gl.vertexAttribPointer(i, n, gl.FLOAT, false, st, o), o + n * 4), 0);
     return { v, b, n: data.length * 4 / st };
   }
-  setLevel(L) {
+  setLevel(L) { // what was made ahead is taken as it is; the rest is made now
     const gl = this.gl; this.L = L; this.owned.forEach(o => { gl.deleteBuffer(o.b); gl.deleteVertexArray(o.v); }); this.owned = []; if (L.rift) { this.rocks = []; return; }
-    if (L.den) (this.den ||= new Den(this)).set(L); const rnd = rngFrom((L.id ?? L.n) * 31 + 3), H = L.rings, g = new Float32Array(H * SEG * 4);
+    if (L.den) (this.den ||= new Den(this)).set(L); let m = L.made; if (!m) { const g = L.making || this.making(L); let q; do q = g.next(); while (!q.done); m = q.value; } L.making = L.made = null; gl.deleteTexture(this.tex); Object.assign(this, m);
+  }
+  *making(L) { // everything the caves need on the graphics side, in small steps
+    const gl = this.gl, made = { tex: gl.createTexture(), owned: [], rocks: [] }, rnd = rngFrom((L.id ?? L.n) * 31 + 3), H = L.rings, g = new Float32Array(H * SEG * 4);
     for (let i = 0; i < H; i++) { const s = i * RING - L.back, [cx, cy] = L.mid(s); for (let j = 0; j < SEG; j++) { const t = j / SEG * 2 * Math.PI, r = L.rad[i * SEG + j]; g.set([cx + Math.cos(t) * r, cy + Math.sin(t) * r, -s, 1], (i * SEG + j) * 4); } }
-    gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SEG, H, 0, gl.RGBA, gl.FLOAT, g);
+    yield; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, made.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SEG, H, 0, gl.RGBA, gl.FLOAT, g);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
-    const sol = new Float32Array((H - 1) * SEG * 18); let o = 0;
+    yield; const sol = new Float32Array((H - 1) * SEG * 18); let o = 0;
     for (let i = 0; i < H - 1; i++) for (let j = 0; j < SEG; j++) { const q = (a, b) => { const k = (a * SEG + b % SEG) * 4; sol[o++] = g[k]; sol[o++] = g[k + 1]; sol[o++] = g[k + 2]; }; q(i, j); q(i, j + 1); q(i + 1, j); q(i + 1, j + 1); q(i + 1, j); q(i, j + 1); }
-    this.owned.push(this.solid = this.vao(sol, [3]));
-    const add = (m, n) => { const r = { dots: this.vao(scatter(m, n, rnd), [3, 3, 1]), solid: this.vao(flat(m), [3]) }; this.owned.push(r.dots, r.solid); return r; };
-    this.rocks = L.obs.map(ob => { const m = rockShape(ob, L.r, rnd); if (ob.kind !== 'slab' && ob.kind !== 'gate' && ob.kind !== 'roller' && ob.kind !== 'frame') fixWinding(m, ob.kind === 'boulder' ? () => [0, 0, 0] : axisPoint(ob.a, ob.b)); return { ob, ...add(m, L.hall && ob.s > L.hall.from ? 3800 : ob.kind === 'gate' ? N_ROCK * 1.6 | 0 : ob.kind === 'roller' ? 8200 : ob.kind === 'frame' || ob.kind === 'slab' ? 3000 : ob.kind === 'trunk' || ob.kind === 'fall' ? 2600 : ob.kind === 'drip' ? 700 : N_ROCK) }; });
+    yield; made.owned.push(made.solid = this.vao(sol, [3])); yield; const self = this;
+    const add = function* (m, n) { const r = { dots: self.vao(yield* scattering(m, n, rnd), [3, 3, 1]), solid: self.vao(flat(m), [3]) }; made.owned.push(r.dots, r.solid); return r; };
+    for (const ob of L.obs) { yield; const m = rockShape(ob, L.r, rnd); if (ob.kind !== 'slab' && ob.kind !== 'gate' && ob.kind !== 'roller' && ob.kind !== 'frame') fixWinding(m, ob.kind === 'boulder' ? () => [0, 0, 0] : axisPoint(ob.a, ob.b)); yield; made.rocks.push({ ob, ...(yield* add(m, L.hall && ob.s > L.hall.from ? 3800 : ob.kind === 'gate' ? N_ROCK * 1.6 | 0 : ob.kind === 'roller' ? 8200 : ob.kind === 'frame' || ob.kind === 'slab' ? 3000 : ob.kind === 'trunk' || ob.kind === 'fall' ? 2600 : ob.kind === 'drip' ? 700 : N_ROCK)) }); }
     const cap = shape(), S = 20; for (let i = 0; i < 5; i++) for (let j = 0; j < S; j++) { const t = j / S * 6.2832, r = i * L.r * .36; cap.v.push([Math.cos(t) * r, Math.sin(t) * r, rnd() * .7 - .9]); }
     for (let i = 0; i < 4; i++) for (let j = 0; j < S; j++) { const p = i * S + j, q = i * S + (j + 1) % S; cap.t.push([p, p + S, q], [q, p + S, q + S]); }
-    this.cap = add(cap, 1000);
+    made.cap = yield* add(cap, 1000); return made;
   }
   use(name, S) {
     const gl = this.gl, { p, u } = this.p[name]; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, S.vp); if (name === 'depth') return u;
