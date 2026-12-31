@@ -5,7 +5,7 @@
 // worked out once, kept, and drawn again at every size at the same time, and falling into it can go on for ever without a seam.
 // A dot of the ring: x, y (the plane of the pattern), z (how far it stands out towards the eye), t (which of the two colours), n (which way it faces), l (its own light).
 const RIFT = {
-  len: 640, speed: 47, seg: 96, burn: .95, reach: 2.7, near: 95, // metres, metres a second, points round a wall, seconds of boost from a ring, how near counts as through it, how far off the way in is seen
+  len: 440, speed: 42, seg: 96, burn: .5, reach: 3.1, near: 95, // metres, metres a second, points round a wall, seconds of boost from a ring, how near counts as through it, how far off the way in is seen
   names: ['spirals', 'mandelbrot', 'pearls', 'squares', 'stars'],
   // background, three colours that chase each other through the pattern, and the brightest light
   schemes: [
@@ -18,28 +18,27 @@ const RIFT = {
   // for the way in. slope: how deep the funnel is. turn: how it rolls. size: of a dot
   look: [{ slope: 1.35, turn: .3, size: 1 }, { slope: 1.1, turn: .05, size: .9 }, { slope: 1.2, turn: -.3, size: 1.05 }, { slope: 1.7, turn: .2, size: 1 }, { slope: 1.25, turn: -.15, size: .95 }],
   // the cut of each place. a: half the narrow way, b: half the wide way, p: how square, folds: how many rolls the walls are gathered into, deep: how deeply, lean: how far each gap turns from the last, lift: how far the pattern stands off the wall, across, along: how many patterns go round half the wall and how long one is
-  cut: [{ a: 7.5, b: 15, p: 2, folds: 6, deep: .2, wind: .035, lean: 1.2, lift: 1, across: 2, along: 25 }, { a: 7, b: 21, p: 2.6, folds: 10, deep: .3, wind: 0, lean: .55, lift: 1.1, across: 2, along: 25 }, { a: 8.5, b: 12, p: 2, folds: 8, deep: .12, beads: .2, wind: 0, lean: 1.5, lift: 1.9, across: 2, along: 25 }, { a: 7.5, b: 14, p: 14, folds: 0, deep: 0, wind: 0, lean: .7854, lift: -1.1, across: 2, along: 25 }, { a: 6.5, b: 24, p: 2.3, folds: 12, deep: .34, wind: 0, lean: .4, lift: .8, across: 2, along: 25 }],
+  cut: [{ a: 10, b: 15, p: 2, folds: 6, deep: .1, wind: .02, lean: .5, lift: .6, across: 2, along: 30 }, { a: 10, b: 20, p: 2.4, folds: 4, deep: .12, wind: 0, lean: .3, lift: .6, across: 2, along: 30 }, { a: 11, b: 14, p: 2, folds: 0, deep: 0, beads: .1, wind: 0, lean: .5, lift: 1, across: 2, along: 30 }, { a: 10, b: 14, p: 10, folds: 0, deep: 0, wind: 0, lean: .35, lift: -.7, across: 2, along: 30 }, { a: 10, b: 21, p: 2.2, folds: 6, deep: .12, wind: 0, lean: .3, lift: .5, across: 2, along: 30 }],
   pick(i, seed) { // every five passages show all five designs, never the same one twice running; each design goes through its colours the same way
     const deal = (k, salt) => { const r = rngFrom(seed * 17 + k * 131 + salt), a = [0, 1, 2, 3, 4]; for (let j = 4; j > 0; j--) { const q = Math.floor(r() * (j + 1)); [a[j], a[q]] = [a[q], a[j]]; } return a; };
     const g = Math.floor(i / 5); let a = deal(0, 3); for (let k = 1; k <= g; k++) { const b = deal(k, 3); if (b[0] === a[4]) b.push(b.shift()); a = b; } const d = a[i % 5]; return [d, deal(Math.floor(g / 5), 40 + d)[g % 5]];
   },
   plan(i, seed) { // where the narrow gaps lie and which way each one leans
-    const [d, c] = this.pick(i, seed), r = rngFrom(seed * 7 + i * 401 + 11), C = this.cut[d], gaps = []; let lean = 0, way = r() < .5 ? -1 : 1; for (let s = 92; s < this.len - 70; s += 88 + r() * 24) { gaps.push({ s, lean, w: 3.7 - .5 * r() }); lean += way * C.lean * (.75 + .5 * r()); if (C.lean < 1 && Math.abs(lean) > .8 || r() < .3) way = -Math.sign(lean || way); }
+    const [d, c] = this.pick(i, seed), r = rngFrom(seed * 7 + i * 401 + 11), C = this.cut[d], gaps = []; let lean = 0, way = r() < .5 ? -1 : 1; for (let s = 92; s < this.len - 90; s += 105 + r() * 25) { gaps.push({ s, lean, w: 6 - .6 * r() }); lean += way * C.lean * (.75 + .5 * r()); if (C.lean < 1 && Math.abs(lean) > .8 || r() < .3) way = -Math.sign(lean || way); }
     return { d, c, gaps, seed: seed + i };
   },
   frame(k, s) { // the cut at s, measured once for every angle
-    const C = this.cut[k.d], S = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); }; let shut = 0, lean = k.gaps[0].lean, w = 3.4; for (let i = 0; i < k.gaps.length; i++) { const g = k.gaps[i], v = 1 - S(4, 34, Math.abs(s - g.s)); if (v > shut) { shut = v; w = g.w; } if (i) lean += (g.lean - k.gaps[i - 1].lean) * S(k.gaps[i - 1].s + 12, g.s - 14, s); }
+    const C = this.cut[k.d], S = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); }; let shut = 0, lean = k.gaps[0].lean, w = 6; for (let i = 0; i < k.gaps.length; i++) { const g = k.gaps[i], v = 1 - S(4, 42, Math.abs(s - g.s)); if (v > shut) { shut = v; w = g.w; } if (i) lean += (g.lean - k.gaps[i - 1].lean) * S(k.gaps[i - 1].s, g.s, s); }
     const free = Math.max(1 - S(0, 45, s), S(this.len - 60, this.len - 15, s)); return { C, lean, s, a: (C.a + (w - C.a) * shut) * (1 - free) + 9 * free, b: (C.b + (Math.min(C.b, 12) - C.b) * shut) * (1 - free) + 9 * free, fold: C.deep * (1 - .6 * shut) * (1 - free), bead: (C.beads || 0) * (1 - shut) * (1 - free) * Math.abs(Math.cos(s * Math.PI / 20)) };
   },
   far(o, th) { // from the middle of the way to the wall, looking along the angle th
     const u = th - o.lean, C = o.C; let r = Math.pow(Math.pow(Math.abs(Math.cos(u)) / o.a, C.p) + Math.pow(Math.abs(Math.sin(u)) / o.b, C.p), -1 / C.p); if (C.folds) r *= 1 - o.fold * Math.abs(Math.sin((u + C.wind * o.s) * C.folds / 2)); return Math.max(1.9, r * (1 - o.bead));
   },
   wall(k, s, th) { if (this.last_?.k !== k || this.last_.s !== s) this.last_ = { k, s, o: this.frame(k, s) }; return this.far(this.last_.o, th); },
-  fill(L) { // rings to boost through: in every gap, and in long curving lines between them
-    const k = L.rift, r = rngFrom(k.seed * 3 + 1); L.boosts = []; const add = (s, x, y) => { const c = L.mid(s); L.boosts.push({ s, x: c[0] + x, y: c[1] + y, got: false, ring: true }); }; let last = 34, ph = r() * 6.28; const line = (from, to) => { const n = Math.max(1, Math.floor((to - from) / 19)); for (let i = 0; i < n; i++) { const s = from + (i + .5) * (to - from) / n, a = ph + i * .75, m = Math.min(4.2, L.wall(s, a) - 3); add(s, Math.cos(a) * m, Math.sin(a) * m); } ph += 2.4 + r(); };
-    for (const g of k.gaps) { line(last, g.s - 14); add(g.s, 0, 0); last = g.s + 16; } line(last, L.len - 50);
+  fill(L) { // rings to boost through, in one slow curve that leads down the middle and through every gap
+    const k = L.rift, r = rngFrom(k.seed * 3 + 1); L.boosts = []; const add = (s, x, y) => { const c = L.mid(s); L.boosts.push({ s, x: c[0] + x, y: c[1] + y, got: false, ring: true }); }; const a = r() * 6.28, turn = (r() < .5 ? -1 : 1) * .011; for (let s = 48; s < L.len - 45; s += 30) { const m = 2.1 * Math.sin((s - 48) * .017), near = k.gaps.reduce((q, g) => Math.min(q, Math.abs(g.s - s)), 99), e = m * Math.min(1, .35 + near / 40); add(s, Math.cos(a + s * turn) * e, Math.sin(a + s * turn) * e); }
   },
-  spec(i, seed, from) { return { id: 5000 + (seed * 31 + i) % 9999, endless: true, rift: this.plan(i, seed), name: from.name, len: this.len, r: 9, speed: this.speed, bend: .3, reach: 30, assist: .8, kinds: [], gap: 0, goal: 9, red: false, nodes: 0, sway: 0, wind: 0, turn: .7 }; },
+  spec(i, seed, from) { return { id: 5000 + (seed * 31 + i) % 9999, endless: true, rift: this.plan(i, seed), name: from.name, len: this.len, r: 9, speed: this.speed, bend: .2, reach: 30, assist: 1, kinds: [], gap: 0, goal: 9, red: false, nodes: 0, sway: 0, wind: 0, turn: .22 }; },
 };
 
 // ---- the five rings. Each is a generator, so it can be worked out a little at a time while a world is being flown.
@@ -139,30 +138,30 @@ float hh(vec2 p){ return fract(sin(dot(floor(p*7.+.5),vec2(127.1,311.7)))*43758.
 // px: the distance to the next dot. Whatever would be finer than that is left out, so nothing flickers.
 vec3 F(int k, vec2 p, float m, float px){
   if(k==0){ // spirals, with spirals in the gaps between them, and in the gaps of those
-    float s=1.; vec2 id; vec3 o=vec3(.5,.1,.16); for(int i=0;i<4;i++){ if(s*px>.13) break; vec2 q=hexa(p*s+float(i)*vec2(.31,.17),id); float r=length(q), R=.47; if(r<R){ float w=hh(id)<.5?1.:-1., a=atan(q.y,q.x)*w, l=log(r+.012), arm=sin(a*3.-l*4.6+m*2.), sub=sin(a*3.-l*4.6+m*2.+1.2)*sin(l*13.+a*2.); float up=smoothstep(-.35,.55,arm), b=px*s; o=vec3(fract(.12+.5*up+.16*l+float(i)*.21),up*smoothstep(R,R*.7,r),.12+up*(.62+.55*smoothstep(-.1,.7,sub)*step(b,.05))+.7*exp(-pow((r-R*.95)/max(.035,b),2.))+.9*exp(-r*r*240.)); break; } o=vec3(.62+.13*float(i),0.,.3); s*=2.03; } return o; }
+    float s=1.; vec2 id; vec3 o=vec3(.5,.1,.16); for(int i=0;i<2;i++){ if(s*px>.1) break; vec2 q=hexa(p*s+float(i)*vec2(.31,.17),id); float r=length(q), R=.47; if(r<R){ float w=hh(id)<.5?1.:-1., a=atan(q.y,q.x)*w, l=log(r+.012), arm=sin(a*3.-l*4.6+m*2.), sub=sin(a*3.-l*4.6+m*2.+1.2)*sin(l*13.+a*2.); float up=smoothstep(-.35,.55,arm), b=px*s; o=vec3(fract(.12+.5*up+.16*l+float(i)*.21),up*smoothstep(R,R*.7,r),.12+up*(.62+.55*smoothstep(-.1,.7,sub)*step(b,.05))+.7*exp(-pow((r-R*.95)/max(.035,b),2.))+.9*exp(-r*r*240.)); break; } o=vec3(.62+.13*float(i),0.,.3); s*=2.03; } return o; }
   if(k==1){ // Mandelbrot sets standing in rows, each with another in its heart, and lines of equal escape between them
     float s=1.; vec3 o=vec3(0.); vec2 q=p; q.x+=.5*mod(floor(q.y/1.),2.); q=vec2(fract(q.x)-.5,fract(q.y)-.5); s=1./2.75; vec2 c=vec2(-.62-q.y*2.75,q.x*2.75); float t=0.;
     for(int j=0;j<3;j++){ vec2 z=vec2(0.); float n=0., tr=9.; int N=j==0?34:22; for(int i=0;i<34;i++){ if(i>=N) break; z=cm(z,z)+c; tr=min(tr,dot(z,z)); if(dot(z,z)>40.) break; n+=1.; }
       if(dot(z,z)>40.){ float nu=n-log2(max(1.,log(length(z))/1.844)), b=.5+.5*sin(nu*6.2832*(n<6.?1.:.5)-m*3.); o=vec3(fract(t+.06*nu),clamp(nu*.09,0.,1.),.3+.03*min(nu,14.)+.6*b*b*smoothstep(1.,5.,nu)+(n>9.?.55:0.)); break; }
       o=vec3(fract(t+.55),.95,.07+.55*smoothstep(.12,.0,abs(tr-.12))); c=(c-vec2(-.16,0.))*3.7+vec2(-.16,0.); t+=.37; if(px*2.75*pow(3.7,float(j+1))>.5) break; } return o; }
   if(k==2){ // circles that touch, turned inside out again and again
-    vec2 z=p*1.7; float s=1.7, t=0., best=9.; for(int i=0;i<6;i++){ if(s*px>.7) break; z=mod(z+1.,2.)-1.; float r=dot(z,z); if(r<best){ best=r; t=float(i); } float q=(1.13+.09*sin(m))/r; z*=q; s*=q; }
+    vec2 z=p*1.7; float s=1.7, t=0., best=9.; for(int i=0;i<4;i++){ if(s*px>.4) break; z=mod(z+1.,2.)-1.; float r=dot(z,z); if(r<best){ best=r; t=float(i); } float q=(1.13+.09*sin(m))/r; z*=q; s*=q; }
     float d=sqrt(clamp(best,0.,1.)), e=abs(z.y)*.25/s; return vec3(fract(t*.23+.12*log(s)),1.-d,.22+.95*(1.-d)*(1.-d)+.55*smoothstep(.0,.05,e)*(1.-.5*d)+.6*smoothstep(.86,1.,d)); }
   if(k==3){ // Sierpinski's carpet, with a lamp or a pit in every window
-    vec2 z=fract(p*.5)*3., id=floor(p*.5); float s=1.5, h=1., t=0., l=.36; for(int i=0;i<4;i++){ if(s*px>.75) break; vec2 q=abs(z-1.5); float b=max(q.x,q.y)-.5, e=abs(b)/s; if(b<0.&&h>.9){ h=0.; t=.33+float(i)*.27; float d=-b*2., k=fract(d*2.5-m*.8+hh(id)); l=.1+.75*step(.55,k)*(1.-.35*d); } l+=.85*exp(-e*e/(px*px)*.8)*step(h,1.); id=id*3.+floor(z); z=fract(z)*3.; s*=3.; } return vec3(fract(t),h,min(l,1.6)); }
+    vec2 z=fract(p*.5)*3., id=floor(p*.5); float s=1.5, h=1., t=0., l=.36; for(int i=0;i<3;i++){ if(s*px>.4) break; vec2 q=abs(z-1.5); float b=max(q.x,q.y)-.5, e=abs(b)/s; if(b<0.&&h>.9){ h=0.; t=.33+float(i)*.27; float d=-b*2., k=fract(d*2.5-m*.8+hh(id)); l=.1+.75*step(.55,k)*(1.-.35*d); } l+=.85*exp(-e*e/(px*px)*.8)*step(h,1.); id=id*3.+floor(z); z=fract(z)*3.; s*=3.; } return vec3(fract(t),h,min(l,1.6)); }
   // stars with many legs, sewn like beads: rings of petals round an eye, the legs reaching from star to star, and smaller stars in every space left
-  float s=.8; vec2 id; vec3 o=vec3(.75,.12,.3); for(int i=0;i<3;i++){ if(s*px>.09) break; vec2 q=hexa(p*s+float(i)*vec2(.5,.2887),id); float r=length(q), a=atan(q.y,q.x), g=hh(id), n=i==0?12.:i==1?10.:8., R=.34+.06*g, b=px*s;
+  float s=.8; vec2 id; vec3 o=vec3(.75,.12,.3); for(int i=0;i<2;i++){ if(s*px>.08) break; vec2 q=hexa(p*s+float(i)*vec2(.5,.2887),id); float r=length(q), a=atan(q.y,q.x), g=hh(id), n=i==0?12.:i==1?10.:8., R=.34+.06*g, b=px*s;
     float leg=abs(sin(a*n*.5))*r*2./n*1.0, petal=R*(.86+.14*cos(a*n+m)); if(r<petal){ float u=r/petal*4., w=floor(u), f=u-w, bead=.5+.5*cos(a*n*(w<1.?.5:1.)+w*3.14159); o=vec3(fract(g*.3+w*.27+float(i)*.17),1.-r/petal*.6,.3+.85*bead*sin(f*3.14159)+(w<1.?.7:0.)); break; }
     if(i<2&&leg<max(b*1.1,.03)&&r<.62){ o=vec3(fract(.45+g*.3),.55,.95-.6*r); break; } o=vec3(fract(.72+.2*float(i)),.1,.34); s*=2.1; }
   return o; }
 
 void main(){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; vC=vec3(0.); vA=0.; int row=gl_VertexID/uCols, col_=gl_VertexID%uCols; float sp=uBand.x, n=floor((uS+uBand.y)/sp)+float(row), s=n*sp; if(s>uEnd) return; float th=(float(col_)+.5*mod(n,2.))/float(uCols);
   vec4 W=at(s,th), W2=at(s,th+.008); float ds=s-uS, big=W.w/float(uCols); float a=abs(th-.5)*2.; // the two halves mirror each other
-  vec2 p=vec2(a*uCut.x,s/uCut.y-uTime*.05); float px=max(2./float(uCols)*uCut.x,sp/uCut.y); vec3 f=F(uKind,p,uGrow+s*.012,px);
-  vec2 in_=normalize(W2.xy-W.xy+1e-5); in_=vec2(-in_.y,in_.x); vec3 P=vec3(W.xy+in_*f.y*uCut.z*min(1.,W.w*.022)*(.8+.7*uBeat),-s); gl_Position=uVP*vec4(P,1.); float w=gl_Position.w; if(w<.8){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  vec2 p=vec2(a*uCut.x,s/uCut.y); float px=max(2./float(uCols)*uCut.x,sp/uCut.y); vec3 f=F(uKind,p,uGrow+s*.012,px);
+  vec2 in_=normalize(W2.xy-W.xy+1e-5); in_=vec2(-in_.y,in_.x); vec3 P=vec3(W.xy+in_*f.y*uCut.z*min(1.,W.w*.022)*(1.+.12*uBeat),-s); gl_Position=uVP*vec4(P,1.); float w=gl_Position.w; if(w<.8){ gl_Position=vec4(2.,2.,2.,1.); return; }
   float band=smoothstep(uBand.y-.01,uBand.y+uBand.w,ds)*smoothstep(uBand.z,uBand.z-uBand.w*2.5-1.,ds); vec3 d=uFire-P; float fire=.28/(1.+dot(d,d)*.03), wave=exp(-pow((s-uWave)*.12,2.)), far=smoothstep(30.,130.,ds);
-  float l=f.z*(.5+.22*uBeat+fire+.9*wave)*(1.-.35*far)+.12*far; l*=smoothstep(.8,3.5,w)*smoothstep(uEnd,uEnd-14.,s);
-  vC=col(uC,f.x+uShift+.22*sin(s*.021+a*2.4)+.1*sin(s*.09-a*5.),l); float z=min(big,sp*1.7)*uPx/w*(.55+.5*min(1.2,l)); gl_PointSize=clamp(z,1.5*uBand.x/uBand.x,uPx*.03)+1.; float m=max(gl_PointSize,2.2); vA=band*smoothstep(.02,.14,l)*gl_PointSize*gl_PointSize/(m*m); gl_PointSize=m; }`;
+  float g=smoothstep(.22,1.15,f.z); float l=(.05+.53*g*g+.08*f.y*g)*(1.+.12*uBeat+fire*1.6+.35*wave)*(1.-.5*far); l*=smoothstep(.8,3.5,w)*smoothstep(uEnd,uEnd-14.,s);
+  vC=col(uC,uShift+.3*f.x+.12*sin(s*.012+a*1.5),l); float z=min(big,sp*1.7)*uPx/w*(.55+.5*min(1.2,l)); gl_PointSize=clamp(z,1.5*uBand.x/uBand.x,uPx*.03)+1.; float m=max(gl_PointSize,2.2); vA=band*smoothstep(.02,.14,l)*gl_PointSize*gl_PointSize/(m*m); gl_PointSize=m; }`;
 const VS_RIFT_SOLID = `#version 300 es
 precision highp float; precision highp int; uniform mat4 uVP; uniform int uFrom; 
 ${RIFT_AT}

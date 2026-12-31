@@ -106,7 +106,7 @@ class Level {
     const p = Object.assign(this, { wind: 0, sway: 0, cold: false }, spec || levelSpec(n));
     this.n = n; const id = p.id ?? n; // a level keeps its own dice wherever it sits in the campaign
     const rnd = this.rnd = rngFrom(7919 * id + 17);
-    this.lat = 6 + .42 * p.speed; // fastest sideways flight
+    this.lat = p.rift ? 13 : 6 + .42 * p.speed; // fastest sideways flight
     // The centre line is a few sine waves, faded in so that every cave starts straight.
     const wave = f => { const L = (62 + rnd() * 26) * f; return { k: 2 * Math.PI / L, a: 0, ph: rnd() * 6.28 }; };
     this.wx = [wave(1), wave(.62)]; this.wy = [wave(1.15), wave(.7)];
@@ -337,11 +337,14 @@ function fly(L, f, input, dt) {
     const g = L.target(f.t);
     f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit || q.hidden) ? 'won' : 'undone') : 'missed';
   } else {
-    f.end = L.hits(f.x, f.y, f.s, f.t, L.rift ? 1.2 : undefined);
+    if (L.rift) { // nothing in a bonus stage ends the flight. Near a wall the air pushes back, softly at first, so the rocket is led along it and never knocked about
+      const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, gap = L.wall(f.s, Math.atan2(dy, dx)) - d, k = Math.max(0, Math.min(1, (4 - gap) / 2.8)), out = Math.max(0, f.vx * nx + f.vy * ny);
+      if (k > 0) { const slow = out * Math.min(1, k * k * dt * 26), back = k * k * 9 * dt + Math.max(0, 1.2 - gap) * Math.min(1, dt * 14); f.vx -= nx * slow; f.vy -= ny * slow; f.x -= nx * (back + out * k * k * dt); f.y -= ny * (back + out * k * k * dt); } f.end = null; return;
+    }
+    f.end = L.hits(f.x, f.y, f.s, f.t);
     if (f.safe > 0) { // just relaunched: walls only turn it aside, and everything else is flown through
       f.safe = Math.max(0, f.safe - dt); if (f.end === 'wall') { const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .02; f.x -= dx / d * over; f.y -= dy / d * over; } else if (f.end && !f.safe) f.safe = .1; f.end = null; return;
     }
-    if (L.rift) { if (f.end === 'wall') { const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + 1.2 - L.wall(f.s, Math.atan2(dy, dx)) + .02, out = Math.max(0, (f.vx * dx + f.vy * dy) / d); f.x -= dx / d * over; f.y -= dy / d * over; f.vx -= dx / d * out * 1.2; f.vy -= dy / d * out * 1.2; f.scrape = [dx / d, dy / d]; } f.end = null; return; } // nothing in a bonus stage ends the flight: a wall only turns it
     if (f.end === 'wall' && L.hell && f.y - L.mid(f.s)[1] < -L.r * .74 + .9) f.end = 'lava'; f.rub = Math.max(0, (f.rub || 0) - dt * .4);
     if (f.end === 'wall' && (L.duct || L.jungle || L.den || L.endless || (L.hall && f.s > L.hall.from - 10) || (L.jewel && Math.abs(f.s - L.gem.s) < L.jewel.long)) && f.rub < .8) { // sheet metal: a brush scrapes and throws sparks, only grinding along it kills
       f.end = null; f.rub += dt * (L.endless ? 1.1 : 1.4); if (L.jungle) f.v *= Math.exp(-dt * 1.1); /* leaves drag */ const q = L.mid(f.s), dx = f.x - q[0], dy = f.y - q[1], d = Math.hypot(dx, dy) || 1, over = d + HIT - L.wall(f.s, Math.atan2(dy, dx)) + .01; f.x -= dx / d * over; f.y -= dy / d * over;
