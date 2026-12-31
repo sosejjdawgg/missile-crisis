@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. May not be copied, modified, redistributed or reused without written permission. See LICENSE. Contact: jamscoot22@gmail.com
 // The soundtrack: a dark analog synth sequencer that plays itself, one sixteenth note at a time, from what is happening in the game.
 // Nothing is recorded. Every note is computed once, in plain arithmetic, and then kept: playing it again costs a phone almost nothing.
 // (Live oscillators cost ten times as much, and starved the sound of a real phone until it broke up.)

@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. May not be copied, modified, redistributed or reused without written permission. See LICENSE. Contact: jamscoot22@gmail.com
 // The printed rocket in the manual, and whatever is waiting in the jungle.
 {
   const canvas = document.getElementById('print'), g = canvas.getContext('2d'), rnd = rngFrom(12), [hull, fins] = missileShape(); fixWinding(hull, q => [0, 0, q[2]]);

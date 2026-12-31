@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Missile Crisis. © 2026 James Scott. All rights reserved. Not open source: may not be copied, modified, redistributed or reused without written permission.
 """Keeps what search engines read in step with missions.js: the written mission list in index.html, and sitemap.xml. Run before tools/stamp.py."""
 import datetime, html, json, pathlib, re, subprocess
 root = pathlib.Path(__file__).resolve().parent.parent; site = 'https://sosejjdawgg.github.io/missile-crisis/'

@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. May not be copied, modified, redistributed or reused without written permission. See LICENSE. Contact: jamscoot22@gmail.com
 // Made from the game's play/sign.js by tools/sign.py.
 // Lettering and controls, built from dense dots standing in space and lit by one moving lamp.
 // The page keeps its real text and buttons for layout, touch and screen readers; this draws them.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Missile Crisis. © 2026 James Scott. All rights reserved. Not open source: may not be copied, modified, redistributed or reused without written permission.
 """Turns the game's own index.html (first argument) into play/index.html."""
 import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent; g = pathlib.Path(sys.argv[1]).read_text()

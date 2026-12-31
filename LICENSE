@@ -6,19 +6,25 @@ website. It is published so that people can play the game and test it. It is not
 open source, and no open source licence applies to it.
 
 "The Work" means the game and the website in this repository: the source code,
-the title artwork, pictures, music and sound, characters, story, text, level
-layouts and design, except for the third-party material listed in NOTICE.md.
+the title artwork, pictures, animation, videos and trailers, music and sound,
+characters, story, text, level layouts, screens and design, except for the
+third-party material listed in NOTICE.md.
 
 You may:
   - play the game at its public address, and share a link to it;
-  - take and share screenshots and recordings of your own play, as long as you
-    do not present the game as your own.
+  - film, stream, review and share your own play, including on channels that earn
+    money, as long as you do not present the game as your own.
 
 Without written permission from James Scott, you may not:
-  - copy, change, republish, host or distribute the Work or any part of it,
-    except where the law or the GitHub Terms of Service allow it;
-  - sell the Work or use it commercially;
-  - make another game or product from the Work;
+  - copy, clone, change, translate, republish, host, mirror, repackage or
+    distribute the Work or any part of it, except where the law or the GitHub
+    Terms of Service allow it;
+  - sell the Work, or otherwise use it commercially, except for recordings of
+    your own play as set out above;
+  - make another game, product, advert or merchandise from the Work;
+  - use the Work to train or build AI models;
+  - claim that you made the Work, or that James Scott endorses something without
+    agreeing to it;
   - remove or change the copyright notices.
 
 GitHub's Terms of Service let other GitHub users view and fork a public

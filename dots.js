@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. May not be copied, modified, redistributed or reused without written permission. See LICENSE. Contact: jamscoot22@gmail.com
 // A small helper shared by the page: draws many round dots with WebGL, and runs a picture only while it is on screen.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = innerWidth < 820;

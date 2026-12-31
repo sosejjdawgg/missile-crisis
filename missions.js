@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. May not be copied, modified, redistributed or reused without written permission. See LICENSE. Contact: jamscoot22@gmail.com
 // Mission select. Each picture is a real frame of the game; between missions it breaks into dust and the next one gathers.
 {
   const $ = id => document.getElementById(id), stage = $('missions'), img = $('shot'), canvas = $('morph');

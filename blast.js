@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. May not be copied, modified, redistributed or reused without written permission. See LICENSE. Contact: jamscoot22@gmail.com
 // A city of dots. Whatever loses its footing falls, and lands, and stays there.
 {
   const canvas = document.getElementById('blast'), FREE = 1, DOWN = 2;

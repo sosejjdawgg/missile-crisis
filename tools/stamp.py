@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Missile Crisis. © 2026 James Scott. All rights reserved. Not open source: may not be copied, modified, redistributed or reused without written permission.
 """Run before every commit. Gives each script and style sheet an address that changes with its content, and writes version.txt."""
 import hashlib, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent

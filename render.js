@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. May not be copied, modified, redistributed or reused without written permission. See LICENSE. Contact: jamscoot22@gmail.com
 // Draws everything as round dots. Solid shapes are also drawn invisibly into the depth buffer,
 // so that near rock hides what is behind it without ever showing a surface.
 const LAYERS = [[8000, 9], [8500, 19], [8000, 42], [4500, 90]]; // cave dots: how many, and how many metres ahead they cover
