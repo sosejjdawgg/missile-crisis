@@ -18,6 +18,7 @@ const TUNE = {
   final:    { u: 4, brass: .8, bass: .9, seq: 1, arp: .5, tick: .8, heart: 1, rise: 1 },
   impact:   { u: 9, brass: .5 },
   hit:      { u: 9, brass: 1, bass: .8, seq: .4, lead: 1, kick: .8, snare: .7, hat: .2 },
+  funk:     { u: 5, bass: 1, kick: 1, snare: 1, hat: 1, stab: 1, funk: 1 }, // the bonus stages of the endless run
   missed:   { u: 9, brass: .8, bass: .6, blip: .5, kick: .7, snare: .6, tick: .5, half: 1, fall: 1 },
   won:      { u: 9, brass: 1, bass: .6, lead: 1, blip: .5, kick: .5, snare: .4, half: 1 },
   lost:     { u: 9, brass: 1, lead: .6, bass: .5, half: 1, fall: 1 },
@@ -94,6 +95,19 @@ class Music {
   }
   sweep(t, len, from, to, v, up) { if (this.dry) return; const x = this.x, s = x.createBufferSource(), q = x.createBiquadFilter(), g = x.createGain(); s.buffer = this.kit.noise; s.loop = true; q.type = 'bandpass'; q.Q.value = 1.6; q.frequency.setValueAtTime(from, t); q.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(up ? .001 : v, t); g.gain.exponentialRampToValueAtTime(up ? v : .001, t + len); s.connect(q).connect(g).connect(this.high); s.start(t); s.stop(t + len + .02); }
 
+  // The bonus stages: a slapped bass that answers itself, a clipped keyboard on the off beats, a lazy snare and a run of brass every fourth bar.
+  funk(t, i, bar, b) {
+    const R = this.root, sw = t + (i % 2 ? b * .035 : 0), q = b / 4, turn = bar % 4 === 3, lift = [0, 0, 3, 5][Math.floor(bar / 2) % 4];
+    if ([0, 3, 6, 10].includes(i) || (turn && i === 13)) { this.hitDrum('kick', sw, .62, 1); if (!this.dry) { const d = this.duck.gain; d.setTargetAtTime(.55, sw, .01); d.setTargetAtTime(1, sw + .07, .06); } }
+    if (i === 4 || i === 12) { this.hitDrum('snare', sw, .6, 1.08); this.hitDrum('clap', sw, .3); } else if (i === 7 || i === 9 || i === 15) this.hitDrum('snare', sw, .1, 1.2);
+    this.hitDrum(i === 14 || i === 6 ? 'open' : 'hat', sw, i % 4 === 2 ? .3 : i % 2 ? .13 : .2, 1, this.drum, i % 2 ? .3 : -.3);
+    const line = turn ? [0, , 12, , 10, 12, , 7, , 10, , 5, 6, 7, 10, 11] : bar % 2 ? [0, , , 12, , 10, , 0, , 3, , 5, , 12, 10, ] : [0, , 12, , , 0, 10, , 12, , , 7, , 10, , 12], n = line[i];
+    if (n !== undefined) { const high = n >= 10; this.note(sw, hz(R + n + lift), q * (high ? .8 : 1.5), { type: 'sawtooth', v: high ? .46 : .6, cut: high ? 3600 : 1900, cut2: 170, q: high ? 9 : 6, bus: this.dirt }); this.note(sw, hz(R + n + lift), q * 1.4, { v: .52 }); }
+    if ([2, 5, 10, 13].includes(i) && !(bar % 2 && i === 13)) for (const [k, c] of [[24, 0], [31, 1], [34, 2], [39, 3]]) this.note(sw + c * .003, hz(R + k + lift), q * .75, { type: 'pulse', v: .16, cut: 1100 + 420 * ((i * 5 + bar * 3) % 7), cut2: 500, q: 10, bus: this.chip, send: .15 });
+    if (turn && i >= 8 && i % 2 === 0 || (bar % 4 === 0 && (i === 0 || i === 3))) for (const k of [24, 28, 31, 34]) this.note(sw, hz(R + k + (turn ? [0, 3, 5, 6][(i - 8) / 2] : 0)), q * 1.2, { type: 'sawtooth', v: .13, cut: 4200, cut2: 1300, q: 2, spread: 11, attack: .012, wet: .4 });
+    if (bar % 4 === 0 && i === 0) this.hitDrum('crash', t, .32, 1);
+  }
+
   // ---- things that happen at once, in key and as close to the beat as they can be
   hit(kind, v = 1, at = 0) {
     const t = Math.max(this.x.currentTime + .015, at), b = 60 / this.bpm, R = this.root; if (!this.next) return; this.log.push('!' + kind);
@@ -133,6 +147,7 @@ class Music {
     const T = TUNE[this.state], heat = this.heat += (W.heat - this.heat) * .16, push = this.rush > 0 ? 1 : 0; if (this.rush > 0) this.rush--;
     if (!this.dry) { this.delay.delayTime.setTargetAtTime(b * .75, t, .05); this.lp.frequency.setTargetAtTime(Math.max(240, (4200 + 6500 * this.heat) * Math.pow(.022, Math.max(W.focus * .95, W.hush)) * Math.pow(.16, W.low * .7)), t, .06); this.vol.gain.setTargetAtTime(.62 * (1 - .55 * W.hush), t, .1); }
     const root = R0 + (T.u >= 3 && T.u < 9 ? (bar % 2 && i >= 8 ? 1 : 0) : this.walk[Math.floor(bar / 2) % 4]);
+    if (T.funk) return this.funk(t, i, bar, b);
     // drums
     const beat = i % 4 === 0, kick = T.half ? i === 0 : T.build ? (this.since < 32 ? i % 8 === 0 : beat) : T.four ? beat : i % 8 === 0;
     if (kick && T.kick) { this.hitDrum('kick', t, T.kick * .55, .94); const d = this.duck.gain; if (!this.dry) { d.setTargetAtTime(.5, t, .012); d.setTargetAtTime(1, t + .08, .08); } }
