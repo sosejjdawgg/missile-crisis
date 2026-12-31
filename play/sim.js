@@ -38,6 +38,7 @@ const LEVELS = [
   { id: 100, name: 'HOUSE OF CARDS', card: 'A', tag: ' (Finale)', sky: true, len: 3400, speed: 80, cold: true, goals: ['The reactor', 'Enter the bunker shaft', 'Jewel in the shaft wall, halfway down.'], brief: 'Drop from orbit. Avoid asteroids, jets and lasers. Enter the bunker and strike the reactor.', after: 'The reactor is destroyed.',
     inside: { id: 101, name: 'Bunker shaft', vault: true, den: true, duct: true, won: 'Reactor destroyed', jewel: { s: .665, a: .5, deep: 2.6, long: 26, clue: 'Jewel in the shaft wall, halfway down.' }, len: 990, r: 4.4, speed: 27, bend: .15, reach: 32, assist: .6, kinds: [], gap: 0, goal: 3.4, cold: true, nodes: 0 } },
   { id: 77, name: 'BLACKJACK', card: 'W', jewel: { s: .5, a: .35, deep: 1.2, long: 34, clue: 'Jewel in a hollow beside the path.' }, bonus: true, jungle: true, tint: 'green', chase: { lead: 21, v: 38, lost: 130 }, len: 1750, r: 6.2, speed: 32, bend: .2, reach: 32, assist: .62, kinds: ['roller', 'rollers', 'log', 'roller', 'trio', 'trunk', 'rollers', 'log', 'roller', 'rollers', 'vine', 'trio', 'log'], gap: 36, goal: 2, cold: true, red: true, brief: 'Chase the black jaguar through the jungle. Strike before it crosses the river.', after: 'The jaguar is eliminated.' },
+  ...(typeof TYNE_SPEC === 'undefined' ? [] : [TYNE_SPEC]), // the race down the Tyne: tyne.js
 ];
 
 // Two finished missions that are out of the running order. To bring one back, move its line into LEVELS.
