@@ -23,7 +23,7 @@ There is no build step. Serve the folder with any static server, such as `python
 
 ## Publishing a change
 
-Run `python3 tools/stamp.py` before each commit. It gives every script and style sheet an address that changes with its content, so visitors never mix old and new files, and open pages refresh themselves.
+Run `python3 tools/found.py`, then `python3 tools/stamp.py`, before each commit. The first keeps the mission list and site map that search engines read up to date. It gives every script and style sheet an address that changes with its content, so visitors never mix old and new files, and open pages refresh themselves.
 
 ## Copyright and licence
 
