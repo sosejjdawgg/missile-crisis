@@ -40,7 +40,7 @@ MISSIONS.tyne = W => {
   TYNE.ground(); W.tyne = TYNE; Object.assign(W.m, { x: 112, y: 18, z: 1285, yaw: 0 }); W.range = 4000;
   const x = 322, z = -1012, top = { y: 0, style: 'plain' }; W.box(x, z, 7, 18, 3.2, top); W.box(x, z + 10, 4.5, 5, 6, { y: 3.2, style: 'office' }); W.box(x, z + 10, .4, .4, 6, { y: 9.2, style: 'post' }); W.box(x, z - 7, 4.8, 7, 1.4, { y: 3.2, style: 'plain' });
   const home = [112, 18, 1285]; W.again = Object.assign(() => ({ x: W.again.x, z: W.again.z }), { x: home[0], y: home[1], z: home[2], yaw: 0 });
-  const race = W.aim('primary', 'Round the barge and back', [x, 12, z], { r: -1e4 }); W.aims = [race, W.jewel([-28, 41, 0], 'Over the road on the Tyne Bridge, between other hangers than the rest.')]; W.rocketCount = 3; flockAt(W, 122, 560, 24); W.cut = { a0: 0, a1: -.1, d0: 184, d1: 170, h: -8 };
+  const race = W.aim('primary', 'Round the barge and back', [x, 12, z], { r: -1e4 }); W.aims = [race, W.jewel([-26, 41, 0], 'Over the road on the Tyne Bridge, between other hangers than the rest.')]; W.rocketCount = 3; flockAt(W, 122, 560, 24); W.cut = { a0: 0, a1: -.1, d0: 184, d1: 170, h: -8 };
   W.script = w => { if (!w.race) { w.race = new TyneRace(w, race); w.range = 1200; } w.race.step(); };
   const step = W.step; W.step = function (dt, inp) { step.call(this, dt, inp); this.race?.show.step(dt); };
 };

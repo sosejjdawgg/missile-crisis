@@ -5,7 +5,8 @@ const TYNE_SPEC = { id: 70, bonus: true, free: true, tune: 6, name: 'THE TYNE', 
   get ready() { return tyneReady; }, fetch() { return tyneComing ||= tyneFetch().catch(e => { tyneComing = null; throw e; }); },
   get after() { return TYNE_SPEC.result || 'Down the river and back again.'; } };
 async function tyneFetch() {
-  const here = document.querySelector('script[src*="tyne.js"]'), at = here ? here.src.replace(/tyne\.js.*$/, '') : ''; await Promise.all(['data', 'bridges', 'hit', 'draw', 'marks', 'street', 'city', 'show', 'level'].filter(f => !tyneFetch.got?.has(f)).map(f => new Promise((yes, no) => { const s = document.createElement('script'); s.async = false; s.src = at + 'tyne-' + f + '.js'; s.onload = () => { (tyneFetch.got ||= new Set()).add(f); yes(); }; s.onerror = () => { s.remove(); no(new Error('tyne-' + f)); }; document.head.append(s); })));
+  const here = document.querySelector('script[src*="tyne.js"]'), at = here ? here.src.replace(/tyne\.js.*$/, '') : '', tag = here ? (here.src.match(/\?[^#]*/) || [''])[0] : ''; // the same version tag as this file, so old and new never mix
+  await Promise.all(['data', 'bridges', 'hit', 'draw', 'marks', 'street', 'city', 'show', 'level'].filter(f => !tyneFetch.got?.has(f)).map(f => new Promise((yes, no) => { const s = document.createElement('script'); s.async = false; s.src = at + 'tyne-' + f + '.js' + tag; s.onload = () => { (tyneFetch.got ||= new Set()).add(f); yes(); }; s.onerror = () => { s.remove(); no(new Error('tyne-' + f)); }; document.head.append(s); })));
   await TYNE.open(); tyneReady = true;
 }
 // The land grid has to reach St James' Park, so it is made wider than the map editor needs. The same corner is written into the shaders.
