@@ -198,7 +198,7 @@ class Renderer {
     return { v, b, n: data.length * 4 / st };
   }
   setLevel(L) {
-    const gl = this.gl; this.L = L; this.owned.forEach(o => { gl.deleteBuffer(o.b); gl.deleteVertexArray(o.v); }); this.owned = []; if (L.rift) { this.rocks = []; this.rift.set(L); return; }
+    const gl = this.gl; this.L = L; this.owned.forEach(o => { gl.deleteBuffer(o.b); gl.deleteVertexArray(o.v); }); this.owned = []; if (L.rift) { this.rocks = []; return; }
     if (L.den) (this.den ||= new Den(this)).set(L); const rnd = rngFrom((L.id ?? L.n) * 31 + 3), H = L.rings, g = new Float32Array(H * SEG * 4);
     for (let i = 0; i < H; i++) { const s = i * RING - L.back, [cx, cy] = L.mid(s); for (let j = 0; j < SEG; j++) { const t = j / SEG * 2 * Math.PI, r = L.rad[i * SEG + j]; g.set([cx + Math.cos(t) * r, cy + Math.sin(t) * r, -s, 1], (i * SEG + j) * 4); } }
     gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SEG, H, 0, gl.RGBA, gl.FLOAT, g);
@@ -232,14 +232,14 @@ class Renderer {
     // Invisible solids.
     gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 24); u = this.use('depth', S);
     const solid = (o, m, a, n) => { gl.uniformMatrix4fv(u.uM, false, m); gl.bindVertexArray(o.v); gl.drawArrays(gl.TRIANGLES, a || 0, n || o.n); };
-    const i0 = Math.max(0, Math.floor((S.camS + L.back - (S.back ? VIEW : 0)) / RING) - 1), i1 = Math.min(L.rings - 1, i0 + Math.ceil(VIEW / RING) + (S.back ? 2 : 0)); if (L.den) this.den.solids(S, solid); if (L.rift) { this.rift.hide(S); u = this.use('depth', S); } else if (i1 > i0) solid(this.solid, ID, i0 * SEG * 6, (i1 - i0) * SEG * 6);
+    const i0 = Math.max(0, Math.floor((S.camS + L.back - (S.back ? VIEW : 0)) / RING) - 1), i1 = Math.min(L.on ? Math.floor((L.len + L.back) / RING) : L.rings - 1, i0 + Math.ceil(VIEW / RING) + (S.back ? 2 : 0)); if (L.den) this.den.solids(S, solid); if (!L.rift && i1 > i0) solid(this.solid, ID, i0 * SEG * 6, (i1 - i0) * SEG * 6);
     for (const r of near) if (r.ob.s > S.s - .6 && r.ob.kind !== 'drip' && r.ob.kind !== 'fall') solid(r.solid, M.get(r)); // rock already passed must not hide the missile
     if (S.body && !S.boom) solid(this.bodySolid, S.body);
     if (S.cat && !S.catBoom) solid(this.cat.solid, ID);
     const [ex, ey] = L.mid(L.len), capM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ex, ey, -L.len, 1]), far = L.len - S.camS < VIEW && !L.endless && !L.vault && !S.back; if (far) solid(this.cap.solid, capM);
     gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(false);
     // Dots.
-    if (S.gate_) count += this.rift.draw(S, S.gate_); if (L.rift) count += this.rift.walls(S); else {
+    if (S.gate_) count += this.rift.draw(S, S.gate_); if (!L.rift) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); u = this.use('cave', S); gl.uniform1i(u.uGrid, 0); gl.uniform1f(u.uBack, S.back ? 1 : 0); gl.uniform1f(u.uS, S.camS + (S.back ? -.4 : .4)); gl.uniform1f(u.uRun, L.run || 0); gl.uniform1f(u.uEnd, L.vault ? L.len + 17 : L.len); gl.uniform1f(u.uDuct, L.jungle ? 2 : L.duct ? 1 : L.hell ? 3 : L.skin || 0); gl.uniform1f(u.uTime, S.t); gl.uniform4fv(u.uScar, S.scars); gl.bindVertexArray(this.cave.v); for (let k = 0; k < (L.jungle ? this.post.level > 1 ? 3 : 2 : L.hall && hallAt(L, S.s + 25) > .3 ? (this.post.level > 1 ? 3 : 2) : L.hell || L.skin || (L.hall && hallAt(L, S.s + 25) > .1) ? 2 : 1); k++) { gl.uniform1f(u.uTwin, k); gl.drawArrays(gl.POINTS, 0, N_CAVE); count += N_CAVE; } }
     if (this.post.level) { u = this.use('mote', S); gl.uniform1f(u.uTime, S.t); gl.bindVertexArray(this.cave.v); const n = this.post.level > 1 ? 2200 : 1200; gl.drawArrays(gl.POINTS, 0, n); count += n; }
     u = this.use('obj', S);
@@ -247,7 +247,7 @@ class Renderer {
     for (const r of near) { if (r.ob.kind === 'drip' || r.ob.kind === 'fall') continue; const d = r.ob.s - S.camS; dots(r.dots, M.get(r), Math.floor(r.dots.n * Math.max(.16, Math.min(1, 15 / Math.max(d, 1)))), r.i, r.ob.kind === 'roller' ? .85 : r.ob.kind === 'frame' ? 1.1 : 1.7, Math.min(1, (VIEW * .75 - d) / 12, Math.max(0, (r.ob.s - S.s + 2.4) / 1.8)), 0, r.ob.kind === 'drip' || r.ob.kind === 'fall' ? 1.15 : L.skin ? .95 : L.jungle ? .2 : .06); }
     if (L.den) this.den.dots(S, dots);
     if (far) dots(this.cap.dots, capM, this.cap.dots.n, -1, 1, 1);
-    if (S.body) { gl.uniform3fv(u.uL1, S.bodyLight); gl.uniform1f(u.uI1, S.i1 * .85); gl.uniform1i(u.uRods, 0); gl.uniform1f(u.uGateR, 0); gl.uniform3f(u.uFin, 0, 0, 0); gl.uniform1f(u.uReach, 9); gl.uniform1f(u.uNear, .06); dots(this.body, S.body, N_BODY, -1, 1.1 * wink(S.safe), .62, S.boom, (L.rift ? 1 : .3) * S.i1); }
+    if (S.body) { gl.uniform3fv(u.uL1, S.bodyLight); gl.uniform1f(u.uI1, S.i1 * .85); gl.uniform1i(u.uRods, 0); gl.uniform1f(u.uGateR, 0); gl.uniform3f(u.uFin, 0, 0, 0); gl.uniform1f(u.uReach, 9); gl.uniform1f(u.uNear, .06); dots(this.body, S.body, N_BODY, -1, 1.1 * wink(S.safe), .62, S.boom, (L.rift ? .45 : .3) * S.i1); }
     if (S.cat) { const n = this.jag.n; u = this.use('cat', S); gl.uniform1f(u.uNear, .1); gl.uniform1f(u.uTime, S.t); gl.uniform1f(u.uAlb, .32); gl.uniform1f(u.uLift, 1 + Math.min(.7, Math.max(0, S.cat - 14) / 40)); gl.uniform1f(u.uSize, Math.max(.35, Math.min(1, 24 / S.cat))); gl.uniform1f(u.uBoom, S.catBoom); gl.bindVertexArray(this.cat.dots.v); gl.drawArrays(gl.POINTS, 0, n); count += n; }
     if (L.den) count += this.den.man(S);
     u = this.use('free', S); gl.bindVertexArray(this.freeV.v); gl.bindBuffer(gl.ARRAY_BUFFER, this.freeV.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.free, 0, S.nFree * 5); gl.drawArrays(gl.POINTS, 0, S.nFree); count += S.nFree;

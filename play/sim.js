@@ -122,7 +122,7 @@ class Level {
       const slow = .07 * Math.sin(s * .21 + a1 + 2 * th) + .06 * Math.sin(s * .37 + a2 - 3 * th) + .05 * Math.sin(s * .11 + a2);
       // Ledges: the cave widens slowly, then steps in, so each step faces the flame and catches its light.
       const q = s / 5.6 + .22 * Math.sin(2 * th + a1) + .16 * Math.sin(3 * th + a2), step = q - Math.floor(q), ledge = step < .78 ? step / .78 : (1 - step) / .22;
-      if (p.rift) { this.rad[i * SEG + j] = RIFT.wall(p.rift, s, th); continue; }
+      if (p.rift) { this.rad[i * SEG + j] = RIFT.room; continue; }
       if (p.vault) { this.rad[i * SEG + j] = vaultRad(s, th, slow, i % 4 ? 1 : .955); continue; }
       if (p.jungle) { // a trodden path between green walls: flat floor, steep sides, a low roof of leaves
         const c = Math.cos(th), q = Math.sin(th), tight = .5 + .5 * Math.sin(s * .031 + a1), w = p.r * (.86 + .3 * tight) + .35 * Math.sin(s * .21 + a2 + (c > 0 ? 2 : 0)); this.rad[i * SEG + j] = q < 0 ? Math.min(w / Math.max(.01, Math.abs(c)), FLOOR / -q) : 1 / Math.pow(Math.pow(Math.abs(c) / w, 3) + Math.pow(q / (p.r * 1.12 + slow * 6), 3), 1 / 3) * (1 + (rnd() - .5) * .06); continue; }
@@ -138,7 +138,7 @@ class Level {
     if (p.hall) hallFill(this); if (p.jungle) this.dig(); if (p.den) { this.trips.sort((a, b) => a.s - b.s); this.lane.sort((a, b) => a[0] - b[0]); }
     this.addNodes(boxes); if (this.jewel) this.addJewel(this.jewel);
     // Boost rings: fly through one for another burst. They keep clear of rock, and use their own dice so the caves stay as they were.
-    this.boosts = []; const dice = rngFrom(53 * id + 7); if (p.rift) RIFT.fill(this); else if (p.chase) this.fuelLine(dice); else for (let s = 78; s < p.len - 40; s += 105 + dice() * 40) { let q = s; for (const o of this.obs) if (Math.abs(o.s - q) < 5) q = o.s + 6; const [x, y] = this.mid(q), a = dice() * 6.28, d = this.r * .34; this.boosts.push({ s: q, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, got: false }); }
+    this.boosts = []; const dice = rngFrom(53 * id + 7); if (p.rift) ; else if (p.chase) this.fuelLine(dice); else for (let s = 78; s < p.len - 40; s += 105 + dice() * 40) { let q = s; for (const o of this.obs) if (Math.abs(o.s - q) < 5) q = o.s + 6; const [x, y] = this.mid(q), a = dice() * 6.28, d = this.r * .34; this.boosts.push({ s: q, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, got: false }); }
   }
   // Pits across the path, halfway between obstacles. The jaguar clears each one, and every low log, in a single leap.
   dig() {
@@ -326,14 +326,14 @@ function fly(L, f, input, dt) {
   f.x += (f.vx + c[0] * f.v * L.assist + w[0]) * dt;
   f.y += (f.vy + c[1] * f.v * L.assist + w[1]) * dt;
   f.s += f.v * dt; f.t += dt;
-  for (const q of L.boosts) if (!q.got && Math.abs(q.s - f.s) < .7 && Math.hypot(q.x - f.x, q.y - f.y) < (q.ring ? RIFT.reach : L.chase ? 2.1 : 1.45)) { q.got = true; q.t = 0; if (q.ring) { f.burn = Math.max(f.burn, RIFT.burn); f.chain = (f.chain || 0) + 1; f.rung = true; } else { f.boost = Math.min(3, f.boost + 1); f.picked = true; } }
+  for (const q of L.boosts) if (!q.got && Math.abs(q.s - f.s) < .7 && Math.hypot(q.x - f.x, q.y - f.y) < (L.chase ? 2.1 : 1.45)) { q.got = true; q.t = 0; f.boost = Math.min(3, f.boost + 1); f.picked = true; }
   for (const q of L.nodes) if (!q.hit && Math.abs(q.s - f.s) < .6 && Math.hypot(q.x - f.x, q.y - f.y) < 2.2) { q.hit = true; f.got = q; }
   { const q = L.gem; if (q && !q.got && Math.abs(q.s - f.s) < .8 && Math.hypot(q.x - f.x, q.y - f.y) < 2) { q.got = true; q.t = 0; f.gem = true; } }
   if (L.chase || L.course) for (const o of L.obs) if (o.kind === 'roller' && f.s > o.s && f.s - f.v * dt <= o.s && Math.hypot(f.x - L.pose(o, f.t)[0], f.y - L.pose(o, f.t)[1]) < EYE) { f.boost = Math.min(3, f.boost + 1); f.eye = true; } // through the hole in a roller: another boost
   if (L.course && !f.told_ && f.s > 22) { f.told_ = true; f.said = 'Thread the needle for a boost, or fly over it.'; } if (L.rush && !f.tight_ && f.s > 126) { f.tight_ = true; f.said = 'The tunnel narrows here.'; }
   if (L.hall) { hallStep(L, f, dt); if (f.end) return; }
   if (f.prey) (L.den ? bolt : flee)(L, f, dt); if (f.end || f.kill) return; if (L.den) { brush(L, f); gang(L, f, dt); if (L.vault) vaultStep(L, f, dt); if (f.end) return; }
-  if (L.endless && f.s >= L.len - .8) f.end = 'through'; else if (f.s >= L.len - .8) {
+  if (L.endless && f.s >= L.len + (L.on && !L.rift ? RIFT.out : -.8)) f.end = 'through'; else if (L.on && f.s >= L.len - .8 && !L.rift) f.end = null; else if (f.s >= L.len - .8) {
     const g = L.target(f.t);
     f.end = Math.hypot(f.x - g[0], f.y - g[1]) < L.goal ? (L.nodes.every(q => q.hit || q.hidden) ? 'won' : 'undone') : 'missed';
   } else {
