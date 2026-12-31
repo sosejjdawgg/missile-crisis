@@ -29,14 +29,14 @@ const MAD = {
 };
 function endlessWorld(i, seed, before) { // the i-th world of a run
   const r = rngFrom(seed * 13 + i * 977 + 5), pick = l => l[Math.floor(r() * l.length)], id = 1000 + Math.floor(r() * 1e6), base = { id, endless: true, goal: 9, red: false, nodes: 0 };
-  if (i === 0) return { ...base, name: 'Virtual training', len: 330, r: 4.4, speed: 19, bend: .3, reach: 26, assist: .5, kinds: ['spike', 'spike', 'column'], gap: 33 };
-  if (i === 1) return { ...base, name: 'Jungle', jungle: true, tint: 'green', cold: true, len: 420, r: 6.2, speed: 25, bend: .2, reach: 32, assist: .58, kinds: ['roller', 'log', 'trunk', 'roller', 'vine', 'rollers'], gap: 37 };
-  if (i === 2) return { ...base, name: 'Lava tunnel', hell: true, tint: 'hell', len: 440, r: 4.9, speed: 25, bend: .34, reach: 24, assist: .46, kinds: ['drips', 'fall', 'spike', 'drips', 'jaw', 'fall'], gap: 27, sway: 0 };
-  const e = 1 - Math.exp(-(i - 2) / 8), hard = { len: 300 + Math.floor(r() * 120), speed: 24 + 9 * e, bend: .32 + .1 * r(), reach: 20, assist: .42, gap: 30 + 2 * e, wind: 1.2 * e, turn: 0 };
+  if (i === 0) return { ...base, name: 'Virtual training', len: 660, r: 4.4, speed: 19, bend: .3, reach: 26, assist: .5, kinds: ['spike', 'spike', 'column'], gap: 33 };
+  if (i === 1) return { ...base, name: 'Jungle', jungle: true, tint: 'green', cold: true, len: 840, r: 6.2, speed: 25, bend: .2, reach: 32, assist: .58, kinds: ['roller', 'log', 'trunk', 'roller', 'vine', 'rollers'], gap: 37 };
+  if (i === 2) return { ...base, name: 'Lava tunnel', hell: true, tint: 'hell', len: 880, r: 4.9, speed: 25, bend: .34, reach: 24, assist: .46, kinds: ['drips', 'fall', 'spike', 'drips', 'jaw', 'fall'], gap: 27, sway: 0 };
+  const e = 1 - Math.exp(-(i - 2) / 8), hard = { len: 600 + Math.floor(r() * 240), speed: 24 + 9 * e, bend: .32 + .1 * r(), reach: 20, assist: .42, gap: 30 + 2 * e, wind: 1.2 * e, turn: 0 };
   const deck = MAD.worlds.map((w, k) => [rngFrom(seed * 31 + k * 71)(), w]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let w = deck[i - 3];
   if (!w) { // the deck is spent: deal new worlds, forever
     if (r() < .14) { const again = endlessWorld(pick([1, 2]), seed + i); r(); return { ...again, ...hard, id, speed: 27 + 4 * e, tint: pick(MAD.light), drift: pick(MAD.light), turn: r() * .8 }; }
     const danger = ['boulder', 'moon', 'gate', 'rotor', 'swing', 'jaw', 'column', 'spike', 'fan', 'drips']; r(); r(); const form = pick(Object.keys(MAD.form)); w = [MAD.called[form], form, pick(Object.keys(MAD.skin)), pick(MAD.light), pick(MAD.light), [pick(danger), pick(danger), pick(danger), pick(danger)], r() * 1.6]; }
-  const hall = i % 2 ? { from: hard.len, to: hard.len + 250, w: 20 + 5 * r(), heat: Math.min(1, (i - 3) / 9) } : null; if (hall) hard.len += 275; // every other world opens out, partway through, into a wide place with beams and missiles in it
+  const hall = i % 2 ? { from: hard.len, to: hard.len + 500, w: 20 + 5 * r(), heat: Math.min(1, (i - 3) / 9) } : null; if (hall) hard.len += 525; // every other world opens out, partway through, into a wide place with beams and missiles in it
   return { ...base, ...hard, ...(hall ? { hall } : null), name: w[0], r: w[1] === 'triangle' ? 4.6 : 4.3, form: w[1], twist: r() < .5 ? -1 : 1, skin: MAD.skin[w[2]], tint: w[3], drift: w[4], cold: ['teal', 'cold', 'violet'].includes(w[3]), kinds: w[5], turn: w[6] };
 }
