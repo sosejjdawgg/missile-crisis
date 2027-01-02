@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // Draws the open-air missions. Same rule as the caves: only round dots are visible, solids go to the depth buffer alone.
 // The low sun is the light. Its shadows come from two places: dunes are marched in the vertex shader,
 // and people, tents, trucks and rocks are drawn into a shadow map.

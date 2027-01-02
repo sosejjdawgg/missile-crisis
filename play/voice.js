@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // A dead radio barking in a language nobody speaks. Nothing is recorded: a buzzing throat and some hiss go through
 // four moving resonances, once, in plain arithmetic, and then the result is wrecked. Playing it costs one stored sound.
 // The words are invented. Each sound is: seconds, three resonances (Hz), throat, breath, hiss, hiss pitch (Hz).

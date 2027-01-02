@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // How the finale looks: the planet, its clouds, and the end of the machine under it. No surface is ever drawn, only dots.
 // Everything large moves by a formula in the graphics chip, so a hundred thousand dots cost the phone's processor next to nothing.
 const DC = `#version 300 es

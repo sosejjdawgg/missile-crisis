@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The store: four upgrades, paid for with the jewels found in the missions. Each one is shown working, in dots, on the rocket itself.
 class Shop {
   constructor(o) { // o: save, store (writes it), play (a sound), back (leave)

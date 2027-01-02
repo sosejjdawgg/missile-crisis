@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The briefing map: a small model of the mission built from the same data the level is flown in.
 // Everything on it is a dot. Heights and positions are real, squeezed to fit.
 const MAP_VS = `#version 300 es

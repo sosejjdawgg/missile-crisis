@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The finale. A rocket is let go by a satellite, falls through the edge of the air, the clouds, the jets and the guns,
 // and goes down a hole in the ground. What happens when it reaches the bottom is seen from outside.
 // First the rules of the fall (Sky), then the pictures (Doom). Everything is dots; most of them are moved by the graphics chip alone.

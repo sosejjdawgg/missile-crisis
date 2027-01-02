@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // What things are made of. One mesh serves both the picture and the collisions, so whatever looks solid is solid
 // and whatever looks like a gap is a gap. Loaded before everything that draws or collides.
 const V = {

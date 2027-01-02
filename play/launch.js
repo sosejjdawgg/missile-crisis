@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The launch, seen from inside the launcher: the clamps let go and the cable tears off, the bolt slams
 // shut, the pin comes through the plate, the engine fights its hold, then the barrel, and out sideways in the gas. All dots, like everything else.
 const LAUNCH_VS = `#version 300 es

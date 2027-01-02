@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The upgrades: what the store sells, what each one does in flight, and how it is drawn.
 // Prices are in jewels. Each entry of ups is one more level of the same item, always for one jewel.
 const WARES = [

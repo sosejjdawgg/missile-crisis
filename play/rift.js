@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The way from one endless world to the next: a pattern without an end hangs beyond the tunnel, and the rocket flies into it, through one heart after another.
 // Five designs, five colour schemes each.
 // Every pattern is exactly self-similar about its centre: turned and enlarged by one fixed step it lands on itself. So one ring of it is

@@ -4,7 +4,7 @@
 import hashlib, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
 sha = lambda b: hashlib.sha256(b).hexdigest()[:8]
-mark = lambda f: sha(b''.join(g.read_bytes() for g in [f, *(sorted(f.parent.glob('tyne-*.js')) if f.name == 'tyne.js' else [])]))  # tyne.js passes its address on to the tyne-* files, so it changes when any of them does
+mark = lambda f: sha(b''.join(g.read_bytes() for g in [f, *(sorted(f.parent.glob(f.stem + '-*.js')) if f.name in ('tyne.js', 'pilot.js') else [])]))  # these two pass their address on to the files named after them, so it changes when any of those does
 pages = [root / 'index.html', root / 'legal.html', root / 'play/index.html']
 clean = {p: re.sub(r'\n<meta name="version"[^>]*>', '', re.sub(r'\?v=\w{8}"', '"', p.read_text())) for p in pages}
 files = sorted(f for d in ('.', 'play', 'img') for f in (root / d).glob('*') if f.suffix in ('.js', '.css', '.webp', '.svg', '.jpg'))

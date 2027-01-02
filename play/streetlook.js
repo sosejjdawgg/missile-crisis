@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // How the street chase looks. The city is built twenty metres at a time, a little ahead of the rocket, and forgotten behind it,
 // so a circuit of six kilometres costs the phone no more than the four hundred metres it can see.
 const BAY = 20, BAYS = 36, BAY_DOTS = 9500, BAY_FACES = 2400, MOONWARD = V.norm([.52, .5, -.42]);

@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The street chase. A gold car runs a circuit of the city: avenues, a tunnel, a raised road, a market, a car park, a spiral ramp,
 // a jump, a motorway and the airport. This file holds the rules; streetlook.js draws it.
 // Places are given as x across the road, y above it, s along it.

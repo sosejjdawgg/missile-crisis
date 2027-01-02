@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 'use strict'; // also keeps the names in here from replacing the game's own
 // Lays the changes in maps.js over the missions: moved, resized, removed and added things, sculpted land, light and difficulty.
 // Everything here works from outside. With an empty MAPS the game behaves exactly as if this file were not loaded.

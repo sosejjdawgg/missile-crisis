@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // What a target leaves behind. The hit in slow motion, then the picture pulls back over a burning site
 // while fuel cooks off, smoke climbs, and the place answers: some run for their lives, some rush in, dig in and fire at an empty sky.
 // Everything here is only for the eye: it cannot destroy a target, hurt the player or stand in the way of the next rocket.

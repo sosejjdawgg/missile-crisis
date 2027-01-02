@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // Home comforts: a cave somebody has furnished, and the Lodger who runs through it. First the rules (furniture with weight,
 // doors, grenades, the man himself), then how it all looks. sim.js calls in here for any level marked den.
 // Every piece is a few boxes: [x, y, z, half width, half height, half depth], y measured from the floor, +z towards the player.

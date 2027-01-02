@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // How people move. world.js decides what someone wants (run, aim, cower, fall); this file turns that into a body.
 // Each frame: gait and gesture targets -> springs that give weight and overlap -> two-bone legs and arms with feet
 // planted on the ground -> 14 bone matrices that carry the dots. A blast or a stumble hands the body to a ragdoll,

@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // The endless run: one rocket, one world after another. The first three are always the same, in the same order.
 // After those each world draws its own shape, light, walls and dangers. They are simulations, and their names say only what they are.
 const MAD = {

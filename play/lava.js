@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // Falling lava: a gloopy, rocky liquid made of specks. It swells, sags, lets go, draws out a neck that thins and breaks into beads,
 // and lands in the lake with a slow splash. put(x, y, z, light, size); 40 more is fire.
 const GOO = .7; // how thick it is: 0 runs like water, 1 hardly lets go

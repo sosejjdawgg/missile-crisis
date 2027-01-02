@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // Under the mountain: the second half of the finale. A drilled hole, a guarded bunker, a bore hole a very long way down, and the reactor.
 // Rules first, then the lights. The guards and their crates are borrowed from den.js.
 const VAULT = { hole: 82, hall: 116, drop: 432, shaft: 468, room: 926, len: 990 }; // where each part begins

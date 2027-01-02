@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. Except where credited, this code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build. Contact: jamscoot22@gmail.com
 // Ties flight, picture, controls, sound and screens together.
 {
   const $ = id => document.getElementById(id), body = document.body, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,7 +49,14 @@
     rising = null; gear?.clear(); $('alt').nextElementSibling.textContent = 'm'; $('speed').nextElementSibling.textContent = 'm/s'; $('said').textContent = ''; saidT = 0; last = ''; input.boost = false; tries = L.duct || L.chase || L.sky || L.road ? 3 : 1; again = 0; list(); $('down').querySelector('h2').innerHTML = 'Target <br>eliminated';
     body.classList.remove('free'); reset(); const look_ = L.rift && RIFT.schemes[L.rift.d][L.rift.c].css, c = look_ ? [look_[0], look_[1], look_[2], look_[4]] : PAL[L.tint || (L.cold ? 'cold' : 'warm')]; pal = c.flatMap(rgb); base = pal; other = L.drift ? PAL[L.drift].flatMap(rgb) : null; body.style.setProperty('--rule', c[2]); body.style.setProperty('--sig', c[3]); body.classList.toggle('cold', !!L.cold); body.classList.toggle('green', L.tint === 'green'); $('bg').content = c[0]; }
   function reset() { cat = null; coals.fresh = null; cam = { x: 0, y: .5, tx: 0, ty: 0 }; roll = 0; tilt = [0, 0]; parts.forEach(p => p.life = 0); endT = 0; shake = 0; }
-  function screen(s) { mode = s; body.dataset.screen = s; hold(false); stick(null); if (s === 'title' || s === 'brief') equip(null); }
+  // The controller: on the main menu, and when a mission is lost. Until the dots are in, the menu waits in the dark; if they never come, the old pictures do.
+  let pilot = null, lostT = 0, sat = '', looked = 0, clear = null; try { pilot = new Pilot(R); pilot.fetch('menu').then(() => setTimeout(() => pilot.fetch('over'), 1500)); pilot.waiting = true; pilot.wait.menu.then(() => pilot.waiting = false); } catch (e) { console.warn(e); pilot = null; }
+  function seated(dt) { // true when the controller fills the picture
+    if (!pilot || (mode !== 'title' && mode !== 'over')) { sat = ''; return false; } if (mode === 'over' && (lostT += dt) < .95) { sat = ''; return false; }
+    const k = mode === 'title' ? 'menu' : 'over'; if (!pilot.ready(k)) { if (k === 'over' || !pilot.waiting) return false; const g = R.gl; g.bindFramebuffer(g.FRAMEBUFFER, null); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); return true; }
+    if (sat !== k) { sat = k; pilot.begin(); if (marked) threats(); looked = 0; } if (k === 'menu' && (looked -= dt) <= 0) { looked = .4; const a = $('title').querySelector('h1 svg').getBoundingClientRect(), b = $('where').getBoundingClientRect(); clear = b.top > a.bottom + 40 ? [a.bottom / H, b.top / H] : null; } pilot.draw(k, dt, W, H, fine, Math.min(1, .35 + .65 * worth()), calm, (c, v) => sound.play(c, v), clear); R.count = pilot.count; if (shop && body.dataset.screen === 'store') shop.draw(dt, pal); return true;
+  }
+  function screen(s) { mode = s; lostT = 0; body.dataset.screen = s; hold(false); stick(null); if (s === 'title' || s === 'brief') equip(null); }
   // What is carried on this attempt. It lasts through every rocket and every part of the mission.
   function equip(kit) { gear = kit ? new Gear(kit) : null; for (const w of WARES) body.classList.toggle('g-' + w.id, !!gear?.on.has(w.id)); if (!gear) return; const e = $('ward'); e.textContent = ''; for (let i = 0; i < (gear.max > FULL ? 16 : 8); i++) e.append(document.createElement('i')); e.style.width = gear.max > FULL ? '100px' : ''; charges.g = ''; }
   function start(k, spec) { if (due || !spec && !fetched(k)) return; if (!(spec && mode === 'play' && gear)) equip(save.kit || {}); inside = !!spec; if (levelSpec(k).sky) { deep().heavy(); doom.p.storm ||= R.prog(DM_STORM, DF); } if (again !== -1 || n !== k || spec) load(k, spec); again = 0; const retry = fell; if (fell) f.safe = SAFE; fell = false; screen('play'); body.classList.remove('spent'); $('hint').textContent = spec?.vault ? 'Three more rockets.' : spec ? 'Three rockets.' : HINTS[L.id ?? k] || ''; $('lname').textContent = L.name; $('lname').style.fontSize = ''; body.classList.remove('intro'); if (spec || !lift(retry)) { void body.offsetWidth; body.classList.add('intro'); } sound.on(); }
@@ -77,7 +84,7 @@
     const c = D ? D.rockets_ : L.chase ? 3 : tries; $('count').textContent = ['', 'One rocket', 'Two rockets', 'Three rockets', 'Four rockets', 'Five rockets', 'Six rockets'][c] + (saveBest() ? ', best time ' + save.best[n].toFixed(1) + ' s' : '');
     $('begin').textContent = 'Play'; $('far').textContent = 'Play endless mode' + (save.far ? ', best ' + metres(save.far) : '');
     const g = $('levels'); if (!g.children.length) LEVELS.forEach((q, i) => { const b = document.createElement('button'); b.textContent = q.free ? 'Bonus 1' : q.bonus ? 'Bonus 2' : i + 1; if (q.bonus && !q.free) b.style.order = 1; b.id = 'level-' + (i + 1); b.classList.toggle('bonus', !!q.bonus); b.onclick = () => { sound.on(); brief(i + 1); }; const j = document.createElement('i'); j.className = 'jw'; b.append(j); g.append(b); });
-    if (!$('shopb')) { const b = document.createElement('button'); b.id = 'shopb'; b.style.order = 2; b.textContent = 'Upgrades'; b.onclick = () => { sound.on(); shelves(); }; g.append(b); }
+    if (!$('shopb')) { const b = document.createElement('button'); b.id = 'shopb'; b.style.order = 2; b.style.gridColumn = 'span ' + (6 - 2 * LEVELS.filter(q => q.bonus).length % 6); b.textContent = 'Upgrades'; b.onclick = () => { sound.on(); shelves(); }; g.append(b); }
     [...g.children].slice(0, LEVELS.length).forEach((b, i) => { const ok = isOpen(i + 1), gem = !!save.jewels?.[i + 1]; b.disabled = !ok; b.classList.toggle('gem', gem); b.classList.toggle('now', i + 1 === n); b.setAttribute('aria-pressed', i + 1 === n); b.setAttribute('aria-label', called(i + 1) + (ok ? gem ? ', jewel found' : ', jewel not found' : ', locked')); });
     $('pick').textContent = save.open >= LAST ? 'Choose a mission.' : 'Finish ' + called(save.open) + ' to open the next.'; $('pick').textContent += ' ' + Object.keys(save.jewels || {}).length + ' of ' + LEVELS.length + ' jewels found.';
   }
@@ -102,7 +109,7 @@
   }
   function wreckage() { // the card at the end, made to be kept and sent on
     const d = run.dist + Math.min(f.s, L.len), best = d > (save.far || 0), old = save.far || 0; if (best) save.far = Math.floor(d); save.total = Math.floor((save.total || 0) + d); save.runs = (save.runs || 0) + 1; store();
-    $('dfar').textContent = Math.floor(d).toLocaleString('en'); $('dnew').textContent = best ? (old ? 'New record. The old one was ' + metres(old) + '.' : 'The first record.') : 'Record: ' + metres(save.far) + '.';
+    $('dfar').textContent = Math.floor(d).toLocaleString('en'); $('dnew').textContent = best ? (old ? 'New record. The old one was ' + metres(old) + '.' : 'The first record.') : 'Record: ' + metres(save.far || 0) + '.';
     $('dend').textContent = 'Simulation ' + (run.i + 1) + ', ' + L.name + '. ' + ((L.duct && DUCT[f.end]) || LOST[f.end] || ''); $('dtotal').textContent = metres(save.total) + ' flown in ' + save.runs + (save.runs > 1 ? ' runs' : ' run');
   }
   function pause(p) { if (p && mode === 'play') { $('restart').textContent = run ? 'Restart run' : 'Restart mission'; screen('pause'); sound.level(0, 0); } else if (!p && mode === 'pause') screen('play'); }
@@ -476,6 +483,7 @@
     mood(dt); if (mode === 'pause') dt = 0; clock += dt; const T = 1 / 120;
     if (film?.on) { if (mode === 'play' || mode === 'pause') { if (dt && !film.step(dt, k => sound.play(k))) lifted(); else { film.draw(dt, W, H, fine, pal, !!L.cold, COOL[L.tint], calm, Math.max(.45, DV ? DV.r.q : 1)); if (marked) threats(); $('said').style.opacity = 0; return; } } else { film.end(); body.classList.remove('film'); } }
     if (mode === 'brief') { const b = $('chart').getBoundingClientRect(), at = map.draw(dt, W, H, fine, pal, { x: b.left, y: b.top, w: b.width, h: b.height }, calm); [...$('tags').children].forEach((s, i) => { s.style.transform = `translate(${at[i][0].toFixed(1)}px,${at[i][1].toFixed(1)}px) translate(-50%,-50%)`; }); return; }
+    if (seated(dt)) { $('said').style.opacity = 0; return; }
     if (deeper > 0) { deeper -= dt; if (deeper <= 0) { const t = D.t, best = levelSpec(n).inside; start(n, best); f.t = t; return; } }
     if (D) return outdoors(dt); if (marked) threats();
     if (L.road) rear(); speak(dt);
