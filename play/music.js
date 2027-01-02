@@ -16,6 +16,8 @@ const TUNE = {
   launched: { u: 3, brass: .6, bass: 1, seq: 1, lead: .9, arp: .7, stab: .8, kick: 1, four: 1, snare: 1, hat: .6, tom: .6, siren: 1 },
   near:     { u: 4, brass: .3, bass: 1, seq: 1, lead: .4, arp: 1, stab: 1, kick: 1, four: 1, snare: 1, hat: .75, tom: .8, siren: .5, alarm: 1 },
   final:    { u: 4, brass: .8, bass: .9, seq: 1, arp: .5, tick: .8, heart: 1, rise: 1 },
+  rush:     { u: 2, brass: .35, bass: 1, seq: .9, lead: .8, arp: .6, kick: 1, four: 1, snare: .9, hat: .7, tom: .6, tick: 1.3 }, // against the clock: the theme over a ticking watch
+  dash:     { u: 4, brass: .35, bass: 1, seq: 1, lead: .7, arp: 1, stab: .8, kick: 1, four: 1, snare: 1, hat: .8, tom: .8, tick: 1.3, siren: .3, rise: 1, alarm: 1 }, // the last of it
   impact:   { u: 9, brass: .5 },
   hit:      { u: 9, brass: 1, bass: .8, seq: .4, lead: 1, kick: .8, snare: .7, hat: .2 },
   funk:     { u: 5, bass: 1, kick: 1, snare: 1, hat: 1, stab: 1, funk: 1 }, // the bonus stages of the endless run
@@ -48,7 +50,7 @@ const POTTER = (() => { let id = 0, w = null; const wait = new Map(); try { w = 
 class Music {
   constructor(ctx, out) {
     this.x = ctx; const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
-    this.want = { state: 'title', heat: 0, low: 0, focus: 0, beep: 0, hush: 0 }; this.state = 'title'; this.s = 0; this.next = 0; this.since = 0; this.heat = 0; this.rush = 0; this.log = []; this.tune(1);
+    this.want = { state: 'title', heat: 0, low: 0, focus: 0, beep: 0, hush: 0 }; this.state = 'title'; this.s = 0; this.next = 0; this.pace = 1; this.since = 0; this.heat = 0; this.rush = 0; this.log = []; this.tune(1);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16; { const thin = ctx.createBiquadFilter(); thin.type = 'highshelf'; thin.frequency.value = 500; thin.gain.value = 3; comp.connect(thin); const soft = ctx.createWaveShaper(), sc = new Float32Array(513); for (let i = 0; i < 513; i++) sc[i] = Math.tanh((i / 256 - 1) * 1.5) * .82; soft.curve = sc; thin.connect(G(.62, soft)); soft.connect(out); } // so that it still speaks through a phone
     this.vol = G(.62, comp); this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 16000; this.lp.Q.value = .8; this.lp.connect(this.vol);
     this.gate = G(1, this.lp); this.drum = G(.7, this.gate); this.duck = G(1, this.gate); // everything on `duck` makes room for the kick
@@ -136,8 +138,8 @@ class Music {
   // Schedule every step that falls before `until`.
   run(until, sync) {
     this.sync = sync; // before the game stops for a moment, the notes have to be ready at once
-    const now = this.x.currentTime; const gap = 15 / this.bpm; if (!this.next) this.next = now + .06; if (this.next < now + .012) { const k = Math.ceil((now + .012 - this.next) / gap); this.late = (this.late || 0) + 1; this.next += k * gap; this.s += k; } // after a hold-up, rejoin on the beat rather than play notes late
-    while (this.next < until) { this.step(this.next); this.next += 15 / this.bpm; this.s++; } this.sync = false;
+    const now = this.x.currentTime; const gap = 15 / (this.bpm * this.pace); if (!this.next) this.next = now + .06; if (this.next < now + .012) { const k = Math.ceil((now + .012 - this.next) / gap); this.late = (this.late || 0) + 1; this.next += k * gap; this.s += k; } // after a hold-up, rejoin on the beat rather than play notes late
+    while (this.next < until) { if (this.s % 16 === 0) this.pace = this.want.pace || 1; this.step(this.next); this.next += 15 / (this.bpm * this.pace); this.s++; } this.sync = false;
   }
   step(t) {
     const W = this.want, s = this.s, i = s % 16, bar = Math.floor(s / 16), b = 60 / this.bpm, R0 = this.root, R = this.rnd ||= Math.random; this.now = t; this.since++; if (this.ask !== this.n && (i === 0 || W.state !== this.state || !this.root)) this.tune(this.ask);
@@ -145,12 +147,12 @@ class Music {
     if (W.state !== this.state) { const up = TUNE[W.state].u >= TUNE[this.state].u; if (TUNE[W.state].u === 9 || TUNE[this.state].u === 9 && this.since > 3 && i % 4 === 0 || (up ? i % 4 === 0 : i === 0 && this.since >= 16)) {
       const was = this.state; this.state = W.state; this.since = 0; this.log.push(W.state); const T = TUNE[W.state]; if (T.fall && !TUNE[was].fall) this.hit('fall', 1, t); else if (W.state === 'impact') this.hit('blast', 1, t); else if (up && T.u > 0 && T.u < 9 && was !== 'deploy') this.hitDrum('crash', t, .25 + .08 * T.u, .7); if (was === 'deploy' || (was === 'missed' && T.u < 9)) { this.hitDrum('crash', t, .6, .7); this.s = 0; return this.step(t); } } }
     const T = TUNE[this.state], heat = this.heat += (W.heat - this.heat) * .16, push = this.rush > 0 ? 1 : 0; if (this.rush > 0) this.rush--;
-    if (!this.dry) { this.delay.delayTime.setTargetAtTime(b * .75, t, .05); this.lp.frequency.setTargetAtTime(Math.max(240, (4200 + 6500 * this.heat) * Math.pow(.022, Math.max(W.focus * .95, W.hush)) * Math.pow(.16, W.low * .7)), t, .06); this.vol.gain.setTargetAtTime(.62 * (1 - .55 * W.hush), t, .1); }
+    if (!this.dry) { this.delay.delayTime.setTargetAtTime(b * .75 / this.pace, t, .05); this.lp.frequency.setTargetAtTime(Math.max(240, (4200 + 6500 * this.heat) * Math.pow(.022, Math.max(W.focus * .95, W.hush)) * Math.pow(.16, W.low * .7)), t, .06); this.vol.gain.setTargetAtTime(.62 * (1 - .55 * W.hush), t, .1); }
     const root = R0 + (T.u >= 3 && T.u < 9 ? (bar % 2 && i >= 8 ? 1 : 0) : this.walk[Math.floor(bar / 2) % 4]);
     if (T.funk) return this.funk(t, i, bar, b);
     // drums
     const beat = i % 4 === 0, kick = T.half ? i === 0 : T.build ? (this.since < 32 ? i % 8 === 0 : beat) : T.four ? beat : i % 8 === 0;
-    if (kick && T.kick) { this.hitDrum('kick', t, T.kick * .55, .94); const d = this.duck.gain; if (!this.dry) { d.setTargetAtTime(.5, t, .012); d.setTargetAtTime(1, t + .08, .08); } }
+    if (kick && T.kick) { this.hitDrum('kick', t, T.kick * .55, .94); const d = this.duck.gain; if (!this.dry) { d.setTargetAtTime(.5, t, .012); d.setTargetAtTime(1, t + .08, .08 / this.pace); } }
     if (T.half ? i === 8 : i === 4 || i === 12) this.hitDrum('snare', t, Math.max(T.snare, push * .7) * .5, .9);
     if (T.hat && i % 2 === 0) this.hitDrum('hat', t, T.hat * (beat ? .3 : .42), .82);
     const fill = T.u > 0 && T.u < 9 && (bar % 4 === 3 || T.tom > .7 && bar % 2) && i >= 10; if (fill && i % 2 === 0 || T.tom > .9 && (i === 6 || i === 14)) this.hitDrum('tom', t, .75 * Math.max(T.tom, .6), [1.3, 1.3, 1.1, .92, .78][Math.max(0, (i - 8) / 2)] || 1, this.drum, (i - 12) / 8);
@@ -171,7 +173,7 @@ class Music {
     // one lonely call every two bars, with a long echo
     if (T.blip && s % 32 === 6) this.note(t, hz(R0 + 48 + this.call[Math.floor(s / 32) % 4]), b * .9, { type: 'triangle', v: .13 * T.blip, send: 1, wet: .6 });
     if (T.siren && i % 8 === 0) this.note(t, hz(root + 24), b * 1.9, { type: 'sawtooth', to: hz(root + 30), v: .08 * T.siren, cut: 1500, cut2: 3200, q: 3, spread: 11, wet: .5, attack: .1, bus: this.high });
-    if (T.alarm) { const k = W.beep > .78 ? 1 : W.beep > .45 ? 2 : 4; if (i % k === 0) { const f = hz(R0 + 48 + (i % (k * 2) ? 0 : 1)); this.note(t, f, .055, { type: 'square', v: .06 + .05 * W.beep, bus: this.high }); if (W.beep > .9) this.note(t + b / 8, f, .04, { type: 'square', v: .09, bus: this.high }); } }
+    if (T.alarm && (this.state !== 'dash' || W.beep > 0)) { const k = W.beep > .78 ? 1 : W.beep > .45 ? 2 : 4; if (i % k === 0) { const f = hz(R0 + 48 + (i % (k * 2) ? 0 : 1)); this.note(t, f, .055, { type: 'square', v: .06 + .05 * W.beep, bus: this.high }); if (W.beep > .9) this.note(t + b / 8, f, .04, { type: 'square', v: .09, bus: this.high }); } }
     // brass: a slow swell of open fifths with the minor third buried in it. Under fire it turns sour.
     if (T.brass && i === 0) for (const q of [0, 7, 12, T.u >= 3 && T.u < 9 ? 13 : 15]) this.note(t, hz(root + 12 + q), b * 4.5, { type: 'sawtooth', v: .075 * T.brass, cut: 260, cut2: 800 + 1300 * heat, q: 1.5, spread: 12, attack: b * .8, hold: b * 1.3, bus: this.phase, wet: .5 });
     // the last seconds before the target: two heartbeats a bar and a rising floor

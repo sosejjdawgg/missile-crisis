@@ -1,28 +1,33 @@
 // Missile Crisis. © 2026 James Scott. All rights reserved. This code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build.
 // The Tyne as a level: the way through the bridges, what can be struck, and the light on the water. Loads after mapkit.js and touches no other mission.
 // Gates that will not hold still: how far each swings, across and up, and how fast.
-const TYNE_SWAY = { 6: [10, 2, 1.1], 14: [6, 0, 1.1], 20: [12, 4, 1], 21: [10, 0, 1.2] };
+const TYNE_SWAY = { 11: [10, 2, 1.1], 28: [12, 4, 1], 29: [10, 0, 1.2] };
 // The gates, in order: x, height, z, half-width, and what is called out on the way to it.
 const TYNE_WAY = [
-  [114, 16, 1040, 10, 'Under the Redheugh.'], [44, 14, 834, 9, 'Under the King Edward.'], [58, 15, 629, 9], [20, 13, 196, 8, 'High Level Bridge. Take the arch.'], [26, 17, 115, 8, 'Over the Swing Bridge, under the Tyne.'], [0, 14, 0, 9], [-8, 12, -210, 9], [60, 20, -440, 8, 'Through the Millennium Bridge.'], [116, 16, -700, 10], [184, 16, -850, 11, 'Round the barge.'],
-  [292, 18, -1046, 13], [366, 18, -1062, 14], [366, 18, -984, 14, 'Halfway. Now back, by another way.'], [196, 16, -800, 11],
-  [92, 17, -600, 9, 'The tight side of the arch.'], [84, 14, -442, 7], [24, 34, -120, 9, 'Up. Over the road, under the arch of the Tyne Bridge.'], [2.9, 40, 0, 7], [-34, 16, 116, 8, 'Dive. The far side of the Swing Bridge.'], [-22, 12, 196, 7], [0, 24, 420, 9, 'Up and over the Queen Elizabeth.'], [36, 49, 629, 9], [138, 13, 834, 8, 'Down. The other arch of the King Edward.'], [112, 47, 1040, 9, 'Over the Redheugh, to the finish.'], [112, 22, 1200, 14, 'The finish.'],
+  [114, 16, 1040, 10, 'Under the Redheugh.'], [44, 14, 834, 9, 'Under the King Edward.'], [58, 15, 629, 9], [20, 13, 196, 8, 'High Level Bridge. Take the arch.'], [26, 17, 115, 8, 'Over the Swing Bridge, under the Tyne.'], [0, 14, 0, 9],
+  [186, 41, -94, 12, 'Hard right. Bring it all the way round.'], [240, 43, -42, 11], [142, 35, 5.8, 8, 'Now the Tyne Bridge, end to end. Down the road, inside the arch.'], [-95, 33.5, -3.9, 7, 'Hold it straight.'], [-152, 56, -74, 12, 'Right. Over the rooftops.'],
+  [10, 24, -292, 10, 'Dive for the river.'], [60, 20, -440, 8, 'Through the Millennium Bridge.'], [116, 16, -700, 10], [184, 16, -850, 11, 'Round the barge.'],
+  [292, 18, -1046, 13], [366, 18, -1062, 14], [366, 18, -984, 14, 'Halfway. Now back, by another way.'], [197, 27, -770, 11],
+  [198, 24, -590, 8, 'The gap behind the Baltic. Thread it.'], [198, 28, -505, 8], [140, 25, -438, 9, 'Hard right. Under the arch of the Millennium Bridge, bank to bank.'], [6, 26, -456, 8], [-46, 40, -392, 11, 'Left, and climb.'],
+  [24, 34, -120, 9, 'Up. Over the road, under the arch of the Tyne Bridge.'], [2.9, 40, 0, 7], [-34, 16, 116, 8, 'Dive. The far side of the Swing Bridge.'], [-22, 12, 196, 7], [0, 24, 420, 9, 'Up and over the Queen Elizabeth.'], [36, 49, 629, 9], [138, 13, 834, 8, 'Down. The other arch of the King Edward.'], [112, 47, 1040, 9, 'Over the Redheugh, to the finish.'], [112, 22, 1200, 14, 'The finish.'],
 ];
+// Where the way turns hard, or runs the length of a bridge, a gate says which way it faces. The line through it, and the way you start again from it, face the same way.
+const TYNE_FACE = { 6: [1.15, 0, 0], 7: [0, -.05, 1.17], 8: [-1.15, 0, -.047], 9: [-1.1, 0, -.045], 10: [.15, 0, -1.1], 11: [.2, -.1, -1], 18: [-.05, 0, 1], 19: [0, 0, 1], 20: [0, 0, 1.1], 21: [-1.15, 0, -.13], 22: [-1.1, .1, -.19], 23: [.1, 0, 1.1] };
+const TYNE_PACE = { 6: 58, 7: 52, 8: 54, 9: 68, 10: 56, 11: 64, 16: 58, 17: 56, 19: 66, 20: 62, 21: 48, 22: 64, 23: 54, 24: 66 };
 // The two races. pace: metres a second on the way to a gate. par: how long the steady flier takes until you have a run of your own. lead: its head start.
 const TYNE_RIVER = {
-  spec: () => TYNE_SPEC, way: TYNE_WAY, sway: TYNE_SWAY, turn: 13, home: [112, 18, 1285, 0], beyond: [112, 26, 1330], through: [0, 1, 3, 4, 5, 7, 15, 17, 18, 19, 21, 22, 23], key: 'missile-crisis-tyne-ghost', par: 76, lead: 70, side: 5, big: 4.6, guns: true,
-  pace: i => 62 + Math.min(20, i * 1.1) - (i > 9 && i < 14 ? 10 : 0), calm: i => i > 9 && i < 14,
+  spec: () => TYNE_SPEC, way: TYNE_WAY, sway: TYNE_SWAY, face: TYNE_FACE, turn: 18, home: [112, 18, 1285, 0], beyond: [112, 26, 1330], through: [0, 1, 3, 4, 5, 12, 25, 26, 27, 29, 30, 31], key: 'missile-crisis-tyne-ghost', par: 92, lead: 70, side: 5, big: 4.6,
+  pace: i => TYNE_PACE[i] ?? 62 + Math.min(20, i * .85) - (i > 14 && i < 19 ? 10 : 0), calm: i => i in TYNE_PACE || i > 14 && i < 19,
   direct(S, dt, i, s) {
-    const W = S.W, m = W.m, r = S.rnd, H = S.helis, lead = S.along(s + (i < 13 ? 85 : 70)), down = i < 6 || i > 19, go = (c, x, y, z, yaw, k) => S.fly(c, x, y, z, yaw, dt, k);
-    if (down) go(H.chase, lead.p[0] + (i > 19 ? -34 : 34), 68, lead.p[2], yawOf(m.x - H.chase.x, m.z - H.chase.z), 1.6); else go(H.chase, 210, 88, -160, S.t * .3, .5); S.lamp = down && !W.off;
+    const W = S.W, m = W.m, r = S.rnd, H = S.helis, lead = S.along(s + (i < 18 ? 85 : 70)), down = i < 6 || i > 27, go = (c, x, y, z, yaw, k) => S.fly(c, x, y, z, yaw, dt, k);
+    if (down) go(H.chase, lead.p[0] + (i > 27 ? -34 : 34), 68, lead.p[2], yawOf(m.x - H.chase.x, m.z - H.chase.z), 1.6); else go(H.chase, 210, 88, -160, S.t * .3, .5); S.lamp = down && !W.off;
     const cross = (c, gate, back, y, dir, off) => { const p = S.along(S.S[gate + 1] - back), d = S.S[gate + 1] - back - s; go(c, p.p[0] + dir * (Math.max(-420, Math.min(420, d * .62)) + off), y + Math.abs(d) * .05, p.p[2], dir > 0 ? -Math.PI / 2 : Math.PI / 2, 12); };
-    if (i < 13) { cross(H.a, 7, 128, 27, 1, 7); cross(H.b, 7, 60, 34, -1, 4); cross(H.c, 3, 190, 29, -1, 6); } else { cross(H.a, 15, 96, 31, -1, 6); cross(H.b, 20, 60, 37, 1, 6); cross(H.c, 21, 100, 24, 1, 9); } go(H.bend, 322 + Math.cos(S.t * .5) * 16, 47, -1012 + Math.sin(S.t * .5) * 16, S.t * .5 + 3.14);
-    if (!W.off) { // interceptors on the long straights, and rockets fired across the river just ahead of you all the way
-      for (const [g, past, x, z] of [[3, 40, 150, 300], [6, 60, 130, -300], [8, 30, 60, -760], [14, 20, 150, -640], [16, 20, -90, 20], [20, 30, -70, 560], [22, 20, 190, 900]]) if (i === g && s > S.S[g] + past) S.once('sam' + g, () => { const p = TYNE.dry(x, z); W.launch(p[0], ground(...p) + 3, p[1], 'sam', true); });
-      if ((S.wait = (S.wait ?? 1.4) - dt) < 0) { S.wait = i < 10 || i > 13 ? 1.7 - .03 * i + r() * .8 : 3; S.volley(s + m.v * (i > 13 ? 1.05 : 1.15), r() < .5 ? -1 : 1, m.y + 9 + r() * 16); } }
-    if ((S.next -= dt) < 0) { if (i >= 11 && i <= 16) { S.next = i >= 14 ? .16 : .3; const a = r(); S.fire(57 + Math.cos(a * 3.14) * 78, -440 + (r() - .5) * 60 + (r() < .3 ? 70 : 0)); } else if (i >= 17 && i <= 18) { S.next = .22; S.fire(r() < .5 ? -95 - r() * 30 : 95 + r() * 30, (r() - .3) * 90, 62 + r() * 45); } else if (i >= 23 || W.end === 'won') { S.next = .15; S.fire(112 + (r() < .5 ? -1 : 1) * (45 + r() * 70), 1130 + r() * 170, 45 + r() * 60); } else S.next = .3; } // fireworks: the Millennium Bridge from the turn until you are through it, the Tyne Bridge as you come over the road, and both banks at the finish
-    if (i === 15) S.once('gate', () => { for (let k = 0; k < 9; k++) S.fire(57 - 70 + k * 17.5, -400, 48 + 26 * Math.sin(k / 8 * 3.14), .8); });
-    S.sky = i < 12 ? ['city', 40, 132, i < 8 ? -330 : -1250, 0] : [S.place, ...(i < 18 ? [40, 126, -40] : [80, 122, 830]), Math.PI];
+    if (i < 18) { cross(H.a, 12, 128, 27, 1, 7); cross(H.b, 12, 60, 34, -1, 4); cross(H.c, 3, 190, 29, -1, 6); } else { cross(H.a, 24, 96, 31, -1, 6); cross(H.b, 28, 60, 37, 1, 6); cross(H.c, 29, 100, 24, 1, 9); } go(H.bend, 322 + Math.cos(S.t * .5) * 16, 47, -1012 + Math.sin(S.t * .5) * 16, S.t * .5 + 3.14);
+    // Five missiles in the whole race, each from a place worth looking at: the castle keep, the roof of the Baltic, the barge as you come round it, the top of the Tyne Bridge, and the Redheugh.
+    if (!W.off) for (const [g, past, x, y, z] of [[3, 60, -232, 56, 181], [12, 30, 163, 48, -524], [15, 10, 322, 12, -1012], [27, 20, 88, 62, 0], [30, 30, 114, 50, 1040]]) if (i === g && s > S.S[g] + past) S.once('shot' + g, () => S.shot([x, y, z], s, m));
+    if ((S.next -= dt) < 0) { if (i >= 16 && i <= 24) { S.next = i >= 19 ? .16 : .3; const a = r(); S.fire(57 + Math.cos(a * 3.14) * 78, -440 + (r() - .5) * 60 + (r() < .3 ? 70 : 0)); } else if ((i >= 25 && i <= 26) || i === 8) { S.next = .22; S.fire(r() < .5 ? -95 - r() * 30 : 95 + r() * 30, (r() - .3) * 90, 62 + r() * 45); } else if (i >= 31 || W.end === 'won') { S.next = .15; S.fire(112 + (r() < .5 ? -1 : 1) * (45 + r() * 70), 1130 + r() * 170, 45 + r() * 60); } else S.next = .3; } // fireworks: the Millennium Bridge from the turn until you are through it, the Tyne Bridge as you come over the road, and both banks at the finish
+    if (i === 22) S.once('gate', () => { for (let k = 0; k < 9; k++) S.fire(57 - 70 + k * 17.5, -400, 48 + 26 * Math.sin(k / 8 * 3.14), .8); });
+    S.sky = /* out of the Tyne Bridge, straight ahead and then again over the river as you come round */ i > 6 && i < 11 && s < S.S[10] + 50 ? ['weyaye', -350, 126, -14, -Math.PI / 2] : i === 10 || i === 11 ? ['weyaye', 120, 116, -450, yawOf(270, -368)] : i < 17 ? ['city', 40, 132, i < 13 ? -330 : -1250, 0] : [S.place, ...(i < 26 ? [40, 126, -40] : [80, 122, 830]), Math.PI];
   },
 };
 const TYNE_CITY = {
@@ -38,21 +43,25 @@ const TYNE_CITY = {
     const at = S.along(S.S[Math.min(this.way.length, i + 3)]), yaw = yawOf(at.p[0] - m.x, at.p[2] - m.z); if (S.sky?.i !== i) { S.sky = [i < 13 ? 'city' : S.place, at.p[0] + Math.sin(yaw) * 230, ground(at.p[0], at.p[2]) + 118, at.p[2] - Math.cos(yaw) * 230, yaw]; S.sky.i = i; } if (i >= 13) S.sky[0] = S.place;
   },
 };
+const clockText = t => Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(1);
 class TyneRace {
   constructor(W, aim, R) {
     this.W = W; this.aim = aim; this.R = R; this.i = 0; this.missed = 0; this.clean = 0; this.before = false; const way = this.way = R.way; this.took = -9; this.streak = 0; this.show = new TyneShow(W, this);
-    this.T = way.map((g, i) => { if (R.line) { const S = this.show, a = S.along(S.S[i + 1] - 5).p, b = S.along(S.S[i + 1] + 5).p; return V.norm([b[0] - a[0], (b[1] - a[1]) * .4, b[2] - a[2]]); } const a = way[i - 1] || R.home, b = way[i + 1] || [112, 20, 1400], u = V.norm([g[0] - a[0], g[1] - a[1], g[2] - a[2]]), v = V.norm([b[0] - g[0], b[1] - g[1], b[2] - g[2]]), t = V.norm([u[0] + v[0], u[1] + v[1], u[2] + v[2]]); return /* a gate at a bridge faces straight through it */ R.through.includes(i) ? [0, 0, Math.sign(t[2])] : t; }); this.aimAt();
+    this.T = way.map((g, i) => { if (R.line) { const S = this.show, a = S.along(S.S[i + 1] - 5).p, b = S.along(S.S[i + 1] + 5).p; return V.norm([b[0] - a[0], (b[1] - a[1]) * .4, b[2] - a[2]]); } if (R.face?.[i]) return V.norm(R.face[i]); const a = way[i - 1] || R.home, b = way[i + 1] || [112, 20, 1400], u = V.norm([g[0] - a[0], g[1] - a[1], g[2] - a[2]]), v = V.norm([b[0] - g[0], b[1] - g[1], b[2] - g[2]]), t = V.norm([u[0] + v[0], u[1] + v[1], u[2] + v[2]]); return /* a gate at a bridge faces straight through it */ R.through.includes(i) ? [0, 0, Math.sign(t[2])] : t; }); this.aimAt();
   }
   gate(i) { const g = this.way[i], w = this.R.sway[i]; if (!w) return g; const a = this.W.clock * w[2] + i; return [g[0] + Math.sin(a) * w[0], g[1] + Math.cos(a * 1.3) * w[1], g[2], g[3]]; }
   pace(i) { return this.R.pace(Math.min(i, this.way.length - 1)); }
   get status() { return this.show.status; }
-  get mood() { const u = this.i / this.way.length; return { state: this.i > 22 ? 'final' : this.i > 13 ? 'launched' : this.i > 5 ? 'fire' : 'chase', heat: Math.min(1, .5 + .5 * u + .1 * (this.W.m.b || 0)) }; }
-  aimAt() { const g = this.way[this.i]; this.before = false; this.aim.at = [g[0], g[1], g[2]]; this.aim.name = this.i === this.way.length - 1 ? 'The finish' : `Gate ${this.i + 1} of ${this.way.length}`; const W = this.W, p = this.way[this.i - 1], a = W.again; if (p) { const dx = g[0] - p[0], dz = g[2] - p[2]; a.x = p[0]; a.z = p[2]; a.y = p[1]; a.yaw = this.R.line ? yawOf(this.T[this.i - 1][0], this.T[this.i - 1][2]) : yawOf(dx, dz); } W.speed = this.pace(this.i); }
+  // The music races the clock: it gets faster a quarter of the way at a time, and when the time to beat is nearly gone it starts to count.
+  get mood() { const u = this.i / this.way.length, left = this.show.target - this.W.t, end = u > .8 || left < 10; return { state: end ? 'dash' : 'rush', heat: Math.min(1, .45 + .5 * u + .1 * (this.W.m.b || 0)), beep: left < 10 ? Math.max(.1, Math.min(1, 1 - left / 10)) : 0, pace: 1.32 + .07 * Math.floor(Math.max(u, Math.min(1, this.W.t / this.show.target)) * 3.99) }; }
+  // What the clock says: the time, and under it the time to beat, or for a moment after each gate how you stand against it.
+  get clock() { const S = this.show, W = this.W, t = W.t, s = S.t - (S.passedAt ?? -9) < 2 ? S.split : null, two = v => v.toFixed(1); return { time: Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + two(Math.floor(t * 10) / 10 % 60), note: s === null ? (S.foe.mine ? 'Best ' : 'Beat ') + clockText(S.target) : (S.lost ? 'Missed, 3 s. ' : '') + (s > 0 ? '+' : '\u2212') + two(Math.abs(s)) + ' s', tone: s === null ? (t > S.target ? 'late' : '') : s > 0 ? 'late' : 'good' }; }
+  aimAt() { const g = this.way[this.i]; this.before = false; this.aim.at = [g[0], g[1], g[2]]; this.aim.name = this.i === this.way.length - 1 ? 'The finish' : `Gate ${this.i + 1} of ${this.way.length}`; const W = this.W, p = this.way[this.i - 1], a = W.again; if (p) { const dx = g[0] - p[0], dz = g[2] - p[2]; a.x = p[0]; a.z = p[2]; a.y = p[1]; a.yaw = this.R.line || this.R.face?.[this.i - 1] ? yawOf(this.T[this.i - 1][0], this.T[this.i - 1][2]) : yawOf(dx, dz); } W.speed = this.pace(this.i); }
   next(hit) {
     const W = this.W, m = W.m, g = this.gate(this.i), d = Math.hypot(m.x - g[0], m.y - g[1], m.z - g[2]); this.took = W.clock;
     if (hit) { const tight = d < g[3] * .45; W.sounds.push('pick'); this.streak = tight ? this.streak + 1 : 0; if (tight) { this.clean++; W.boost = Math.min(3, W.boost + 1); W.hull = Math.min(HULL, W.hull + 1.5); } const [hx, hz] = heading(m.yaw); for (let k = 0; k < 70; k++) { const a = k / 70 * 6.283; W.puff(g[0] + Math.cos(a) * g[3] * .8 * -hz, g[1] + Math.sin(a) * g[3] * .8, g[2] + Math.cos(a) * g[3] * .8 * hx, hx * m.v * .8, Math.sin(a) * 6, hz * m.v * .8, .3 + Math.random() * .5, 1.5, .9); } if (tight && !this.way[this.i + 1]?.[4]) W.say(this.streak > 1 ? `Clean, ${this.streak} in a row. Boost.` : 'Clean. Boost.'); }
     else { this.streak = 0; this.missed++; W.t += 3; W.say('Missed. Three seconds.'); }
-    this.show.passed(this.i); if (++this.i >= this.way.length) { this.show.finished(); this.R.spec().result = `You came ${nth(this.show.placed)}. ${this.missed ? this.missed + (this.missed > 1 ? ' gates' : ' gate') + ' missed' : 'No gates missed'}, ${this.clean} clean.`; this.aim.done = this.aim.found = this.aim.shown = true; W.after = null; W.end = 'won'; W.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; W.sounds.push('band'); return; }
+    this.show.passed(this.i, hit); if (++this.i >= this.way.length) { this.show.finished(); this.R.spec().result = `You came ${nth(this.show.placed)}. ${this.missed ? this.missed + (this.missed > 1 ? ' gates' : ' gate') + ' missed' : 'No gates missed'}, ${this.clean} clean.`; this.aim.done = this.aim.found = this.aim.shown = true; W.after = null; W.end = 'won'; W.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; W.sounds.push('band'); return; }
     if (this.i === this.R.turn) W.say(`Halfway. ${W.t.toFixed(1)} seconds.`); else if (hit && this.way[this.i][4]) W.say(this.way[this.i][4]); this.aimAt();
   }
   step() {
@@ -72,9 +81,8 @@ MISSIONS.tyne = W => {
   TYNE.ground(); W.tyne = TYNE; Object.assign(W.m, { x: 112, y: 18, z: 1285, yaw: 0 }); W.range = 4000;
   const x = 322, z = -1012, top = { y: 0, style: 'plain' }; W.box(x, z, 7, 18, 3.2, top); W.box(x, z + 10, 4.5, 5, 6, { y: 3.2, style: 'office' }); W.box(x, z + 10, .4, .4, 6, { y: 9.2, style: 'post' }); W.box(x, z - 7, 4.8, 7, 1.4, { y: 3.2, style: 'plain' });
   const home = [112, 18, 1285]; W.again = Object.assign(() => ({ x: W.again.x, z: W.again.z }), { x: home[0], y: home[1], z: home[2], yaw: 0 });
-  const race = W.aim('primary', 'Round the barge and back', [x, 12, z], { r: -1e4 }); W.aims = [race, W.jewel([-26, 41, 0], 'Over the road on the Tyne Bridge, between other hangers than the rest.')]; W.rocketCount = 3; W.laserMax = 1; for (const [x, z] of [[190, 700], [-70, 330], [170, -230], [-60, -620]]) W.laser(...TYNE.dry(x, z)); flockAt(W, 122, 560, 24); W.cut = { a0: 0, a1: -.1, d0: 184, d1: 170, h: -8 };
+  const race = W.aim('primary', 'Round the barge and back', [x, 12, z], { r: -1e4 }); W.aims = [race, W.jewel([-26, 41, 0], 'Over the road on the Tyne Bridge, between other hangers than the rest.')]; W.rocketCount = 5; flockAt(W, 122, 560, 24); W.cut = { a0: 0, a1: -.1, d0: 184, d1: 170, h: -8 };
   W.script = w => { if (!w.race) { w.race = new TyneRace(w, race, TYNE_RIVER); w.range = 1200; } w.race.step(); };
-  const hurt = W.hurt; W.hurt = function (k, why, src) { return hurt.call(this, why === 'laser' ? k * .34 : why === 'sam' ? k * .7 : k, why, src); }; // you have to hold your line here, so one beam costs less than it does elsewhere
   const step = W.step; W.step = function (dt, inp) { step.call(this, dt, inp); this.race?.show.step(dt); };
 };
 // Second race: the streets.

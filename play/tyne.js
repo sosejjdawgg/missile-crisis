@@ -1,7 +1,7 @@
 // Missile Crisis. © 2026 James Scott. All rights reserved. This code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build.
 // The Tyne in the running order. Only this small file loads with the game; the city itself comes when the mission is picked.
 let tyneReady = false, tyneComing = null;
-const TYNE_SPEC = { id: 70, bonus: true, free: true, label: 'Bonus 1', tune: 6, name: 'THE TYNE', card: 'S', mission: 'tyne', cold: true, speed: 62, land: [0, 1, 2, -1], who: 'The finish', brief: 'A race down the Tyne through all seven bridges, round the barge at the bend, and back by another way. Every gate you miss costs three seconds.', 
+const TYNE_SPEC = { id: 70, bonus: true, free: true, label: 'Bonus 1', tune: 6, name: 'THE TYNE', card: 'S', mission: 'tyne', cold: true, speed: 62, land: [0, 1, 2, -1], who: 'The finish', brief: 'A time trial down the Tyne and back. Past the Tyne Bridge, round, and through it from end to end. Round the barge, behind the Baltic, and home by another way. Every gate you miss costs three seconds.', 
   get ready() { return tyneReady; }, fetch() { return tyneComing ||= tyneFetch().catch(e => { tyneComing = null; throw e; }); },
   get after() { return TYNE_SPEC.result || 'Down the river and back again.'; } };
 // Two more in the same city. Each opens when the races named in `needs` have been won.

@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="a3f03b93">
+<meta name="version" content="e73e8270">
 <script src="../fresh.js?v=fbe1b60d"></script>
 <title>Play Missile Crisis, free 3D missile game</title>
 <meta name="description" content="Play Missile Crisis, a free 3D missile game drawn entirely in dots of light. Steer with a finger or the keyboard. No install.">
@@ -62,6 +62,7 @@ nav .bonus{grid-column:span 3;font-size:15px;padding-right:8px}@media(max-width:
 @media(min-width:900px){#stick{right:5vw}#flare,#boost,#decoy{left:5vw}}
 @media(prefers-reduced-motion:reduce){.intro #intro{animation-name:still}@keyframes still{0%,94%{opacity:1}100%{opacity:0}}}
 [data-screen=play] #pad{background:linear-gradient(#00000090,#00000000 14%,#00000000 86%,#000000a0)}[data-screen=title] #pad{background:linear-gradient(#00000090,#00000000 40%,#00000000 54%,#000000d8 76%)}
+#clock{display:none!important}.race[data-screen=play] #intro{top:max(15%,140px)}.race[data-screen=play] #clock{display:block!important;left:0;right:0;margin:auto;width:220px;top:70px;text-align:center;line-height:1.1}#clock b{display:inline-block;font-size:42px;font-stretch:88%;font-weight:800;font-variant-numeric:tabular-nums;color:transparent}#clock small{display:block;font-size:15px;font-weight:700;color:#E9E6E0;text-shadow:0 0 5px #000,0 0 2px #000}#clock small.good{color:#FFB347}#clock small.late{color:#FF5A4A}.plain #clock b{color:var(--sig)}.cut #clock,.shot #clock{opacity:0}@media(max-height:520px){#clock{top:64px}#clock b{font-size:34px}.race[data-screen=play] #said{top:132px!important}}
 #watch{display:none!important}.world[data-screen=play] #watch{display:block!important;left:0;right:0;margin:auto;width:110px;top:16px;line-height:1.2;text-align:center}
 #sight{display:block;color:#fff;font-weight:600;font-size:14px;white-space:nowrap;text-shadow:0 0 5px #000}#sight.red{color:#FF5A4A}#sight.warm{color:#FFC25A}#alt.low{color:var(--sig)}
 #hull{height:4px;margin:6px auto 5px;width:84px}#away{display:block;color:#FFC25A;font-weight:600;font-size:13px;white-space:nowrap;text-align:center;margin:2px -40px 0}#away.red{color:#FF5A4A}#rockets{color:#C9C6BF;font-weight:500;font-size:12.5px}
@@ -121,6 +122,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <div class="hud" id="aim"><small id="goal">Target</small><br><b id="dist">120</b> <small>m</small></div>
 <button class="hud" id="pause" aria-label="Pause"><svg width="20" height="22" fill="#fff"><path d="M1 0h6v22H1zM13 0h6v22h-6z"/></svg></button>
 <div class="hud" id="intro"><h2 id="lname"></h2><p class="sub" id="hint"></p></div>
+<div class="hud" id="clock" role="timer"><b id="ctime">0:00.0</b><small id="cnote"></small></div>
 <div class="hud" id="watch"><span id="sight">Unseen</span><div id="hull"></div><small id="rockets"></small><small id="away"></small></div>
 <div class="hud" id="list"></div>
 <p class="hud" id="said"></p>
@@ -148,7 +150,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 
 <script src="endless.js?v=1aaf82b3"></script>
 <script src="lava.js?v=b049be7b"></script>
-<script src="tyne.js?v=6080a851"></script>
+<script src="tyne.js?v=2a86caae"></script>
 <script src="sim.js?v=0ddda518"></script>
 <script src="hull.js?v=991bfce6"></script>
 <script src="post.js?v=724a5d68"></script>
@@ -171,15 +173,15 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="street.js?v=53e2b4ac"></script>
 <script src="streetlook.js?v=f2b0b6cd"></script>
 <script src="briefing.js?v=c148e810"></script>
-<script src="music.js?v=a7fd7c17"></script>
+<script src="music.js?v=51326ecf"></script>
 <script src="voice.js?v=b70e3c85"></script>
-<script src="sign.js?v=9146da10"></script>
+<script src="sign.js?v=03f6d5c1"></script>
 <script src="gear.js?v=b1a4af4d"></script>
 <script src="dev.js?v=45e06355"></script>
 <script src="shop.js?v=a6669655"></script>
 <script src="maps.js?v=b2025ce4"></script>
 <script src="mapkit.js?v=938c7773"></script>
 <script>tyneLand();</script>
-<script src="game.js?v=8ff3b3a2"></script>
+<script src="game.js?v=0092d949"></script>
 </body>
 </html>
