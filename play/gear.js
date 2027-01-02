@@ -4,7 +4,7 @@
 const WARES = [
   { id: 'decoy', name: 'Decoy', cost: 2, text: 'Drops a hologram of your rocket for enemies to fire at. Recharges in 10 seconds.', ups: [] },
   { id: 'shield', name: 'Shield', cost: 1, text: 'Absorbs as much damage as your whole hull.', ups: ['Double strength', 'Reflects damage back'] },
-  { id: 'squad', name: 'Mini Squadron', cost: 3, text: 'Three small rockets orbit yours and fire by themselves. Each reloads in 10 seconds.', ups: [] },
+  { id: 'squad', name: 'Mini Squadron', cost: 3, text: 'Three small rockets orbit yours and fire by themselves. They reload one at a time, 10 seconds each.', ups: [] },
   { id: 'rise', name: 'Resurrection', cost: 3, text: 'When your last rocket is lost, it rises from the wreckage. Once per mission.', ups: [] },
 ];
 const UP_COST = 1, SLOTS = 1, FULL = 14; // FULL: the shield holds as much as the hull of a rocket in the open
@@ -58,11 +58,12 @@ class Gear {
 
   // ---- the shield. Everything that hurts asks here first and gets back what is left of the blow.
   soak(n, max, how, src) {
-    if (!(this.shield > 0) || !(n > 0)) return n; const u = n / max * FULL, k = Math.min(u, this.shield); this.shield = this.shield - k < .01 ? 0 : this.shield - k; this.glow = Math.min(1.5, this.glow + .35 + k * .16); this.from = Math.random() * 6.283; this.play(this.shield > 0 ? 'ward' : 'wardoff'); if (this.mirror) this.riposte(how, src); return (u - k) / FULL * max;
+    if (this.safe) return 0;    if (!(this.shield > 0) || !(n > 0)) return n; const u = n / max * FULL, k = Math.min(u, this.shield); this.shield = this.shield - k < .01 ? 0 : this.shield - k; this.glow = Math.min(1.5, this.glow + .35 + k * .16); this.from = Math.random() * 6.283; this.play(this.shield > 0 ? 'ward' : 'wardoff'); if (this.mirror) this.riposte(how, src); return (u - k) / FULL * max;
   }
-  save(f) { if (!f.end || !(this.shield > 0) || OVER.has(f.end)) return false; this.bash(); f.end = null; f.safe = Math.max(f.safe || 0, 1.1); f.jolt = Math.max(f.jolt || 0, 1.2); return true; }
+  save(f) { if (this.safe && f.end && !OVER.has(f.end)) { f.end = null; f.safe = Math.max(f.safe || 0, .5); return true; } if (!f.end || !(this.shield > 0) || OVER.has(f.end)) return false; this.bash(); f.end = null; f.safe = Math.max(f.safe || 0, 1.1); f.jolt = Math.max(f.jolt || 0, 1.2); return true; }
   bash() { this.shield = Math.max(0, this.shield - FULL); this.glow = 1.6; this.from = null; this.play(this.shield > 0 ? 'ward' : 'wardoff'); }
   saves(D, hit) { // in the open: the ground and bare rock are bounced off, unless a target is right there
+    if (this.safe) { D.safe = Math.max(D.safe || 0, .25); return true; }
     if (!(this.shield > 0) || !['sand', 'rock', 'mast'].includes(hit)) return false; const m = D.m; if (D.todo().some(a => { const g = a.found && !a.jewel && !a.errand && D.spot(a); return g && Math.hypot(g[0] - m.x, g[1] - m.y, g[2] - m.z) < 14; })) return false;
     this.bash(); D.safe = Math.max(D.safe || 0, 1.1); D.shake = Math.max(D.shake, 2.2); m.pitch = Math.max(m.pitch, .3); return true;
   }
@@ -115,7 +116,7 @@ class Gear {
 
   // ---- every step of flight
   step(L, f, dt) {
-    this.L = L; this.f = f; this.t += dt; this.wait = Math.max(0, this.wait - dt); this.pause -= dt; this.echo -= dt; this.did -= dt; this.glow *= Math.exp(-dt * 3.2); for (const c of this.crew) c.load = Math.min(1, c.load + dt / RECHARGE);
+    this.L = L; this.f = f; this.t += dt; this.wait = Math.max(0, this.wait - dt); this.pause -= dt; this.echo -= dt; this.did -= dt; this.glow *= Math.exp(-dt * 3.2); { const c = this.crew.filter(c => c.load < 1).sort((a, b) => b.load - a.load)[0]; if (c) c.load = Math.min(1, c.load + dt / RECHARGE); } // one at a time
     if (L.aims) { const m = L.m, c = Math.cos(m.pitch), [hx, hz] = heading(m.yaw), Z = [hx * c, Math.sin(m.pitch), hz * c], X = [Math.cos(m.yaw), 0, Math.sin(m.yaw)]; this.fr = { P: [m.x, m.y, m.z], X, Y: V.cross(X, Z), Z, R: 1.9 }; }
     else if (L.road || L.sky) { const [X, Y, Z] = L.axes(f.s); this.fr = { P: L.at(f.x, f.y, f.s), X, Y, Z, R: L.road ? 1.05 : 1.6 }; } else this.fr = { P: [f.x, f.y, -f.s], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, -1], R: 1.1 };
     this.float(L, f, dt); if (this.holo && !L.aims) this.draws(L, f);
@@ -156,7 +157,7 @@ class Gear {
       const left = this.shield / this.max, g = this.glow, seen = this.shield > 0 ? 1 : Math.min(1, g * 1.2); if (seen > .03) { const N = 460, flick = left < .3 && S(t * 31) > .3 ? .4 : 1; for (let i = 0; i < N; i++) { const u = 1 - 2 * (i + .5) / N, q = Math.sqrt(1 - u * u), a = i * 2.399963 + t * .25, w = this.shield > 0 ? 1 : 1 + (1 - seen) * 1.6, rim = Math.pow(1 - Math.abs(u), 2); let l = .055 + .1 * Math.pow(.5 + .5 * S(u * 7 - t * 3), 8) + .06 * rim; if (g > .02) { const d = this.from === null ? 0 : 1 - C(a - this.from) * q, wave = Math.exp(-Math.pow((d - (1.5 - g) * 1.4) * 2.6, 2)); l += g * (.22 + 1.3 * (this.from === null ? .55 : wave)); } put(...at(P, C(a) * q * 1.02 * k * w, S(a) * q * 1.02 * k * w, u * 2.45 * k * w - .3), l * seen * flick, .62 + .3 * Math.min(1, g), GHOST); }
         if (this.mirror && this.shield > 0) for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283, s = i % 2 ? 1 : -1, z = S(a * 2 + t * 1.7 * s) * .9; put(...at(P, C(a) * 1.08 * k, S(a) * 1.08 * k, z * k), .3 + .7 * Math.pow(.5 + .5 * S(a * 3 - t * 6 * s), 6) + .5 * g, .62, GHOST); } }
     }
-    if (o.on !== false) for (const c of this.crew) { const p = this.at(c.i), G = ghost_(), s = .3 * k, full = c.load >= 1; for (let i = 0; i < 84; i++) { const q = (i * 6 % 510) * 7, z = G[q + 2], u = (1.3 - z) / 3.4, live = u < c.load; if (!live && i % 2) continue; const face = .5 + .5 * Math.max(0, G[q + 4]); put(...at(p, G[q] * s * 1.25, G[q + 1] * s * 1.25, -z * s), live ? (full ? .95 : .55) * face + (full ? 0 : .8 * Math.max(0, 1 - Math.abs(u - c.load) * 12)) : .14, .62, full ? 0 : GHOST); } for (let i = 0; i < 12; i++) { const u = (i * .618 + t * 5) % 1, w = .06 * (1 - u); put(...at(p, C(i * 2.4) * w, S(i * 2.4) * w, -(1.35 * s + u * .55)), (1.5 - u) * (full ? 1 : .45), .62, 4); } }
+    if (o.on !== false) for (const c of this.crew) { const p = this.at(c.i), G = ghost_(), s = .3 * k, full = c.load >= 1; for (let i = 0; i < 84; i++) { const q = (i * 6 % 510) * 7, z = G[q + 2], u = (1.3 - z) / 3.4, live = u < c.load; if (!live) continue; const face = .5 + .5 * Math.max(0, G[q + 4]); put(...at(p, G[q] * s * 1.25, G[q + 1] * s * 1.25, -z * s), live ? (full ? .95 : .55) * face + (full ? 0 : .8 * Math.max(0, 1 - Math.abs(u - c.load) * 12)) : .14, .62, full ? 0 : GHOST); } if (full) for (let i = 0; i < 12; i++) { const u = (i * .618 + t * 5) % 1, w = .06 * (1 - u); put(...at(p, C(i * 2.4) * w, S(i * 2.4) * w, -(1.35 * s + u * .55)), (1.5 - u) * (full ? 1 : .45), .62, 4); } }
     for (const b of this.bolts) { if (!b.last) continue; const u = Math.min(1, b.t / b.T); for (let i = 0; i < 34; i++) { const w = u - i * .011 * (1 + i * .03); if (w < 0) break; const p = this.path(b, w), d = far(p), e = i * .006; put(p[0] + S(i * 9) * e, p[1] + C(i * 7) * e, p[2] + S(i * 5) * e, i < 5 ? 1.9 : 1.5 * (1 - i / 34), (i < 5 ? 1.15 : .85) * d, i < 5 ? GHOST : 4); } }
     for (const r of this.rays) { const l = 1.9 * (1 - r.t / .24), D = near3(P, r.p), n = Math.min(260, 70 + D | 0); for (let i = 0; i < n; i++) { const u = (i + Math.random()) / n, p = P.map((v, j) => v + (r.p[j] - v) * u), w = .05 * far(p); put(p[0] + (Math.random() - .5) * w, p[1] + (Math.random() - .5) * w, p[2] + (Math.random() - .5) * w, l, .75 * far(p), GHOST); } for (let i = 0; i < 30; i++) { const a = i * 2.4, w = .5 * far(r.p) * Math.sqrt(i / 30); put(...at(r.p, C(a) * w, S(a) * w, 0), l, 1 * far(r.p), GHOST); } }
     for (const b of this.pops) { const u = b.t / .8, w = (.5 + 2.1 * (1 - Math.exp(-b.t * 8))) * b.k, n = 170, d = far(b.p); for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), a = i * 2.399963, m = w * (.55 + .6 * ((i * .618) % 1)); put(b.p[0] + C(a) * q * m, b.p[1] + y * m + u * u * b.k, b.p[2] + S(a) * q * m, 2.1 * Math.pow(1 - u, 1.6 + (i % 3) * .5), .95 * d, 4); } if (b.t < .3) for (let i = 0; i < 50; i++) { const a = i / 50 * 6.283; put(...at(b.p, C(a) * b.t * 16 * b.k * .6, S(a) * b.t * 16 * b.k * .6, 0), 1.5 * (1 - b.t / .3), .8 * d, 0); } }

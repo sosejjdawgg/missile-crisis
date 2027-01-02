@@ -3,7 +3,7 @@
 const TYNE_RUIN = { key: 'missile-crisis-tyne-ruins', R: 24, span: 32, most: 900,
   names: { tyne: 'The Tyne Bridge', high: 'The High Level Bridge', swing: 'The Swing Bridge', millennium: 'The Millennium Bridge', edward: 'The King Edward Bridge', metro: 'The Metro bridge', redheugh: 'The Redheugh Bridge' },
   read() { try { const l = JSON.parse(localStorage.getItem(this.key) || '[]'); return Array.isArray(l) ? l.filter(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) : []; } catch { return []; } },
-  write(l) { try { l.length ? localStorage.setItem(this.key, JSON.stringify(l)) : localStorage.removeItem(this.key); } catch { } } };
+  write(l) { if (typeof DEV !== 'undefined' && DEV.on) return; try { l.length ? localStorage.setItem(this.key, JSON.stringify(l)) : localStorage.removeItem(this.key); } catch { } } };
 // What has been hit and what is down. It knows nothing of the picture; it hands that a list of what to change.
 class TyneRuin {
   constructor() {

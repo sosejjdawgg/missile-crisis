@@ -25,11 +25,11 @@
   if (save.best?.[2] < 34) delete save.best[2]; if (save.best?.[1] < 13) delete save.best[1]; // times from when the first two caves were half as long
   // the jungle moved to the end as a bonus: whoever could play it still can
   // The Tyne missions are last in the list, so that saved numbers hold, but they are the first three bonuses, and the first is always open. The jaguar is the fourth: it opens when every main mission is done.
-  const LAST = LEVELS.findIndex(q => q.card === 'W') + 1, isOpen = k => { const q = LEVELS[k - 1]; return !!q && (!!q.free || (q.needs ? q.needs.every(j => save.best[j] !== undefined) : k <= save.open)); }; // some bonuses open when the ones they need are won
+  const LAST = LEVELS.findIndex(q => q.card === 'W') + 1, isOpen = k => { const q = LEVELS[k - 1]; return !!q && (DEV.open || !!q.free || (q.needs ? q.needs.every(j => save.best[j] !== undefined) : k <= save.open)); }; // some bonuses open when the ones they need are won
   const JEWELS = LEVELS.filter(q => !q.roam).length;
-  const store = () => { try { localStorage.setItem('cave-navigator', JSON.stringify(save)); } catch { } };
+  const store = () => { if (DEV.on) return; try { localStorage.setItem('cave-navigator', JSON.stringify(save)); } catch { } };
 
-  if (save.open > LAST + 1) save.open = LAST + 1; // past the last level lies the endless run
+  if (save.open > LAST + 1) save.open = LAST + 1; DEV.load(save); // past the last level lies the endless run
   let R; try { R = new Renderer($('view')); } catch (e) { console.error(e); body.dataset.screen = 'broken'; return0(); }
   // The page stays dark until the lettering can be drawn from dots in its own typeface, so nothing plainer is ever seen first.
   let signs = null; try { signs = new Sign($('sign')); } catch (e) { console.warn(e); body.classList.add('plain'); }
@@ -59,8 +59,8 @@
   }
   function screen(s) { mode = s; lostT = 0; body.dataset.screen = s; if (film?.on && s !== 'play' && s !== 'pause') { film.end(); body.classList.remove('film'); } plan(s === 'brief' || s === 'pause' && !run); hold(false); stick(null); if (s === 'title' || s === 'brief') equip(null); }
   // What is carried on this attempt. It lasts through every rocket and every part of the mission.
-  function equip(kit) { gear = kit ? new Gear(kit) : null; for (const w of WARES) body.classList.toggle('g-' + w.id, !!gear?.on.has(w.id)); if (!gear) return; const e = $('ward'); e.textContent = ''; for (let i = 0; i < (gear.max > FULL ? 16 : 8); i++) e.append(document.createElement('i')); e.style.width = gear.max > FULL ? '100px' : ''; charges.g = ''; }
-  function start(k, spec) { if (due || !spec && !fetched(k)) return; if (!(spec && mode === 'play' && gear)) equip(save.kit || {}); inside = !!spec; if (levelSpec(k).sky) { deep().heavy(); doom.p.storm ||= R.prog(DM_STORM, DF); } if (again !== -1 || n !== k || spec) load(k, spec); again = 0; const retry = fell; if (fell) f.safe = SAFE; fell = false; screen('play'); body.classList.remove('spent'); $('hint').textContent = spec?.vault ? 'Three more rockets.' : spec ? 'Three rockets.' : HINTS[L.id ?? k] || ''; $('lname').textContent = L.name; $('lname').style.fontSize = ''; body.classList.remove('intro'); if (spec || !lift(retry)) { void body.offsetWidth; body.classList.add('intro'); } sound.on(); }
+  function equip(kit) { gear = kit ? new Gear(kit) : null; if (gear) gear.safe = DEV.safe; for (const w of WARES) body.classList.toggle('g-' + w.id, !!gear?.on.has(w.id)); if (!gear) return; const e = $('ward'); e.textContent = ''; for (let i = 0; i < (gear.max > FULL ? 16 : 8); i++) e.append(document.createElement('i')); e.style.width = gear.max > FULL ? '100px' : ''; charges.g = ''; }
+  function start(k, spec) { if (due || !spec && !fetched(k)) return; if (!(spec && mode === 'play' && gear)) equip(DEV.worn(save.kit)); inside = !!spec; if (levelSpec(k).sky) { deep().heavy(); doom.p.storm ||= R.prog(DM_STORM, DF); } if (again !== -1 || n !== k || spec) load(k, spec); again = 0; const retry = fell; if (fell) f.safe = SAFE; fell = false; screen('play'); body.classList.remove('spent'); $('hint').textContent = spec?.vault ? 'Three more rockets.' : spec ? 'Three rockets.' : HINTS[L.id ?? k] || ''; $('lname').textContent = L.name; $('lname').style.fontSize = ''; body.classList.remove('intro'); if (spec || !lift(retry)) { void body.offsetWidth; body.classList.add('intro'); } sound.on(); }
   // The launch film comes before the flight: whole the first time, only the barrel and the blast when trying again.
   let film = null, launch = null, reel = null; function lift(retry) { if (window.__manual && !window.__film) return false; film = L.sky ? reel ||= new Release(deep()) : launch ||= new Launch(R); film.begin(retry ? (L.sky ? 1 : FILM.bore + .5) : 0, L); body.classList.add('film'); return true; }
   function lifted() { film.end(); if (L.sky) { Object.assign(f, { s: 70, v: launchOf(L).v0, b: 1, burn: 0, safe: 1, kick: { t: 0, ...launchOf(L) } }); shake = .5; body.classList.remove('film', 'intro'); void body.offsetWidth; body.classList.add('intro'); return; } // straight into flight, at the speed the barrel gave it: no pause, no second start
@@ -90,8 +90,10 @@
     const g = $('levels'); if (!g.children.length) LEVELS.forEach((q, i) => { const b = document.createElement('button'); b.textContent = q.label || (q.bonus ? 'Bonus 4' : i + 1); if (q.bonus && !q.label) b.style.order = 1; b.id = 'level-' + (i + 1); b.classList.toggle('bonus', !!q.bonus); b.onclick = () => { sound.on(); brief(i + 1); }; const j = document.createElement('i'); j.className = 'jw'; j.hidden = !!q.roam; b.append(j); g.append(b); });
     if (!$('shopb')) { const b = document.createElement('button'); b.id = 'shopb'; b.textContent = 'Upgrades'; b.onclick = () => { sound.on(); shelves(); }; $('far').before(b); }
     [...g.children].slice(0, LEVELS.length).forEach((b, i) => { const ok = isOpen(i + 1), gem = !!save.jewels?.[i + 1]; b.disabled = !ok; b.classList.toggle('gem', gem); b.classList.toggle('now', i + 1 === n); b.setAttribute('aria-pressed', i + 1 === n); b.setAttribute('aria-label', called(i + 1) + (ok ? LEVELS[i].roam ? '' : gem ? ', jewel found' : ', jewel not found' : ', locked')); });
-    $('pick').textContent = save.open >= LAST ? 'Choose a mission.' : 'Finish ' + called(save.open) + ' to open the next.'; { const q = LEVELS[n]; if (q?.needs && L.label && !isOpen(n + 1)) $('pick').textContent = 'Finish ' + called(n) + ' to open ' + q.name + '.'; } $('pick').textContent += ' ' + Object.keys(save.jewels || {}).length + ' of ' + JEWELS + ' jewels found.';
+    $('pick').textContent = save.open >= LAST ? 'Choose a mission.' : 'Finish ' + called(save.open) + ' to open the next.'; { const q = LEVELS[n]; if (q?.needs && L.label && !isOpen(n + 1)) $('pick').textContent = 'Finish ' + called(n) + ' to open ' + q.name + '.'; } $('pick').textContent += ' ' + Object.keys(save.jewels || {}).length + ' of ' + JEWELS + ' jewels found.'; if (DEV.on) $('pick').textContent = 'Test mode. Nothing is saved.';
   }
+  function bench() { screen('dev'); const home = () => title(n); DEV.show({ back: home, off: () => { }, go: (k, spec) => { brief(k); start(k); if (film?.on) { film.end(); body.classList.remove('film'); } start(k, spec); } }); }
+  addEventListener('click', e => { if (mode === 'title' && !due && !e.target.closest?.('button,a') && e.clientX > innerWidth - 64 && e.clientY > innerHeight - 64) bench(); });
   const saveBest = () => save.best[n];
   function shelves() { const from = mode; shop ||= new Shop({ save, store, play: k => sound.play(k), back: () => { if (shop.from === 'brief') brief(n); else title(n); } }); shop.from = from; if (mode === 'brief') title(n); shop.open(); body.dataset.screen = 'store'; }
   function list() { // the objectives, kept in the corner while flying
@@ -110,14 +112,14 @@
   function enter(from) { // the next world. Speed, boosts and the line you were flying carry over.
     const keep = run, spec = keep.next?.L && from ? keep.next.spec : endlessWorld(keep.i, keep.seed); if (from && keep.next) spec.made_ = keep.next.L; keep.next = null; load(LEVELS.length + 1, spec); run = keep; run.worlds.push(spec.name); body.classList.add('endless');
     if (from) { const g = from.f, c = from.c, k = Math.min(1, (from.full ? 99 : 1.6) / (Math.hypot(g.x - c[0], g.y - c[1]) || 1)); Object.assign(f, { t: g.t, v: g.v, boost: from.full ? 3 : Math.min(3, g.boost + 1), burn: g.burn, b: g.b, fuel: Math.max(.5, g.fuel), flare: g.flare, vx: g.vx, vy: g.vy, x: (g.x - c[0]) * k, y: (g.y - c[1]) * k, s: 1 }); flash = from.full ? 0 : 1; } L.on = !!R.rift;
-    const retry = fell; if (!from) { equip(save.kit || {}); if (fell) f.safe = SAFE; fell = false; spin = 0; screen('play'); } body.classList.remove('spent'); $('lname').textContent = spec.name; { const long = Math.max(...spec.name.split(' ').map(q => q.length)); $('lname').style.fontSize = long > 9 ? `min(${(66 / long).toFixed(1)}vw, 54px)` : ''; } $('hint').textContent = run.i ? 'Simulation ' + (run.i + 1) : 'One rocket.'; body.classList.remove('intro'); if (from || !lift(retry)) { void body.offsetWidth; body.classList.add('intro'); }
+    const retry = fell; if (!from) { equip(DEV.worn(save.kit)); if (fell) f.safe = SAFE; fell = false; spin = 0; screen('play'); } body.classList.remove('spent'); $('lname').textContent = spec.name; { const long = Math.max(...spec.name.split(' ').map(q => q.length)); $('lname').style.fontSize = long > 9 ? `min(${(66 / long).toFixed(1)}vw, 54px)` : ''; } $('hint').textContent = run.i ? 'Simulation ' + (run.i + 1) : 'One rocket.'; body.classList.remove('intro'); if (from || !lift(retry)) { void body.offsetWidth; body.classList.add('intro'); }
   }
   function wreckage() { // the card at the end, made to be kept and sent on
     const d = run.dist + Math.min(f.s, L.len), best = d > (save.far || 0), old = save.far || 0; if (best) save.far = Math.floor(d); save.total = Math.floor((save.total || 0) + d); save.runs = (save.runs || 0) + 1; store();
     $('dfar').textContent = Math.floor(d).toLocaleString('en'); $('dnew').textContent = best ? (old ? 'New record. The old one was ' + metres(old) + '.' : 'The first record.') : 'Record: ' + metres(save.far || 0) + '.';
     $('dend').textContent = 'Simulation ' + (run.i + 1) + ', ' + L.name + '. ' + ((L.duct && DUCT[f.end]) || LOST[f.end] || ''); $('dtotal').textContent = metres(save.total) + ' flown in ' + save.runs + (save.runs > 1 ? ' runs' : ' run');
   }
-  function pause(p) { if (p && mode === 'play') { $('restart').textContent = run ? 'Restart run' : 'Restart mission'; if (!run) standing(); screen('pause'); sound.level(0, 0); } else if (!p && mode === 'pause') screen('play'); }
+  function pause(p) { if (p && mode === 'play') { $('restart').textContent = run ? 'Restart run' : 'Restart mission'; $('win').hidden = !DEV.on || !!run; if (!run) standing(); screen('pause'); sound.level(0, 0); } else if (!p && mode === 'pause') screen('play'); }
 
   // ---- loose dots: flame, smoke, dust, target. Flame and smoke live in the missile's own frame.
   const N_FLAME = 620, N_SMOKE = 620, N_DUST = 330, parts = Array.from({ length: N_FLAME + N_SMOKE }, (_, i) => ({ smoke: i >= N_FLAME, life: 0, wait: Math.random() * .5, p: [0, 0, 0], v: [0, 0, 0] }));
@@ -398,7 +400,7 @@
   addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && skipShot()) { e.preventDefault(); return; } if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) pause(mode === 'play'); return; } if (e.code === 'Enter' && (mode === 'brief' || mode === 'title') && document.activeElement?.tagName !== 'BUTTON') { start(n); return; } if (mode === 'play' && DIR[e.code]) { e.preventDefault(); keys.add(e.code); steer(); } else if (e.code === 'Space' && mode === 'play') { e.preventDefault(); hold(true); } else if ((e.key === 'Shift' || e.code === 'KeyB') && !e.repeat) boost(); else if ((e.code === 'KeyE' || e.code === 'KeyC') && !e.repeat) decoy(); });
   addEventListener('keyup', e => { if (keys.delete(e.code)) steer(); if (e.code === 'Space' && mode === 'play') { e.preventDefault(); hold(false); } });
   addEventListener('blur', () => { keys.clear(); pause(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); sound.sleep(document.hidden); });
-  $('begin').onclick = () => pickEndless ? endless() : start(n); $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('far').onclick = $('dagain').onclick = () => endless(); $('again').onclick = $('restart').onclick = () => run ? endless() : start(n, inside ? levelSpec(n).inside : undefined); $('next').onclick = () => brief(after()); $('replay').onclick = () => brief(n);
+  $('begin').onclick = () => pickEndless ? endless() : start(n); $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('win').onclick = () => { pause(false); if (film?.on) lifted(); (D || f).end = 'won'; f.end = 'won'; }; $('far').onclick = $('dagain').onclick = () => endless(); $('again').onclick = $('restart').onclick = () => run ? endless() : start(n, inside ? levelSpec(n).inside : undefined); $('next').onclick = () => brief(after()); $('replay').onclick = () => brief(n);
   document.querySelectorAll('.leave').forEach(b => b.onclick = () => title(run ? 0 : n));
   const mute = () => { $('mute').textContent = save.mute ? 'Sound: off' : 'Sound: on'; $('mute').setAttribute('aria-pressed', !save.mute); }; $('mute').onclick = () => { save.mute = !save.mute; mute(); store(); }; mute();
   const quiet = () => { $('music').textContent = save.quiet ? 'Music: off' : 'Music: on'; $('music').setAttribute('aria-pressed', !save.quiet); }; $('music').onclick = () => { save.quiet = !save.quiet; quiet(); store(); }; quiet();
@@ -486,6 +488,7 @@
   function tick(dt) { step(dt); signs?.draw(dt, W, H, dpr, pal, body.dataset.screen, calm, window.__manual ? 0 : tier > 2 ? 2 : 1); }
   function turnPlan(dt) { const b = $('chart').getBoundingClientRect(), at = map.draw(dt, W, H, fine, pal, { x: b.left, y: b.top, w: b.width, h: b.height }, calm); [...$('tags').children].forEach((s, i) => { s.style.transform = `translate(${at[i][0].toFixed(1)}px,${at[i][1].toFixed(1)}px) translate(-50%,-50%)`; }); }
   function step(dt) {
+    if (mode === 'dev') return;
     mood(dt); if (mode === 'brief' || mode === 'pause' && !run) return turnPlan(dt); if (mode === 'pause') dt = 0; clock += dt; const T = 1 / 120;
     if (film?.on) { if (mode === 'play' || mode === 'pause') { if (dt && !film.step(dt, k => sound.play(k))) lifted(); else { film.draw(dt, W, H, fine, pal, !!L.cold, COOL[L.tint], calm, Math.max(.45, DV ? DV.r.q : 1)); if (marked) threats(); $('said').style.opacity = 0; return; } } else { film.end(); body.classList.remove('film'); } }
     if (seated(dt)) { $('said').style.opacity = 0; return; }
@@ -520,7 +523,9 @@
   // The pace keeper. It looks at every second of flight, steps down at once when pictures come late, and remembers for next time.
   // If stepping down does not help, the phone itself is holding the rate (saving battery, say), so the good picture comes back.
   let prev = 0, sum = 0, seen = 0, rest = 0, calmFor = 0, before = null, capped = false, floor = 0;
+  let ticks = 0, spell = 0; function pace_(raw) { if (!DEV.fps) { if (spell) { spell = ticks = 0; $('fps').textContent = ''; } return; } ticks++; spell += raw; if (spell < 500) return; $('fps').textContent = Math.round(ticks * 1000 / spell) + ' fps\n' + Math.round(R.count / 1000) + 'k dots\nlevel ' + (TIERS.length - tier) + ' of ' + TIERS.length; spell = 1e-9; ticks = 0; }
   function keep(raw) {
+    pace_(raw);
     if (raw > 160) { rest = 12; return; } if (rest > 0) { rest--; return; } if (mode !== 'play' && !(film && film.on)) { sum = seen = 0; return; }
     sum += raw; if (++seen < 32) return; const avg = sum / seen; sum = seen = 0; if (capped) return;
     if (before && avg > before.avg * .94) { if (++before.vain >= 3) { capped = true; before = null; ease(floor); save.pace = floor; store(); return; } } else if (before && avg <= before.avg * .94) before = null;
