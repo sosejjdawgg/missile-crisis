@@ -1,6 +1,6 @@
 # Missile Crisis
 
-A 3D missile guiding game drawn entirely in dots of light. Twelve missions, a race down the Tyne, a jungle chase after a jaguar, then an endless run through worlds that are never the same twice.
+A 3D missile guiding game drawn entirely in dots of light. Twelve missions, three missions over Newcastle, a jungle chase after a jaguar, then an endless run through worlds that are never the same twice.
 
 **Open beta. © 2026 James Scott. All rights reserved. Except where credited, the game, code, artwork, music, characters and videos may not be copied, modified, redistributed or reused without written permission.**
 

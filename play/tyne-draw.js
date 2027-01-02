@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. This code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build.
 // Turns a bridge into pieces the open-air renderer can draw. Each piece is 32 m long, so far pieces use few dots.
 const TYNE_DRAW = {
   piece: 32, dense: { tyne: [7, .9], millennium: [8, 1.1], high: [3.4, .7], swing: [5, .9], metro: [4, .8], edward: [3.6, .7], redheugh: [4, .55] }, // dots per square metre on bars and on blocks, before the renderer thins them with distance
@@ -17,7 +17,7 @@ const TYNE_DRAW = {
         const base = scatter(m, Math.min(9000, Math.round(area * this.dense[key][j])), rnd); solid.push(...flat(m)); for (let i = 0; i < base.length; i += 7) { const d = [...base.subarray(i, i + 7)], up = d[1]; if (rnd() < share * (j ? .6 : 1) && up > .5) { const g = 2 + glow * (.45 + .55 * rnd()) * (.75 + .25 * d[4]) * (j ? .7 : 1); d[3] *= g; d[4] *= g; d[5] *= g; } q.push(d); } });
       for (const l of lamps) for (let i = 0; i < 9; i++) { const a = rnd() * 6.283, u = rnd() * 2 - 1, e = Math.sqrt(1 - u * u), g = .35; q.push([l[0] - mid + Math.cos(a) * e * g, l[1] + u * g, l[2] + Math.sin(a) * e * g, Math.cos(a) * e * 3.3, u * 3.3, Math.sin(a) * e * 3.3, rnd() * .1]); }
       for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
-      const o = { dots: TYNE.thin(r.R.vao(new Float32Array(q.flat()), [3, 3, 1]), at.x, at.z), solid: r.R.vao(new Float32Array(solid), [3]), x: at.x + c * mid, y: at.y || 0, z: at.z + s * mid, r: Math.hypot(this.piece / 2, w), h, alb: 1.15, yaw: at.yaw, src: { bridge: key }, get small() { return 36 * (r.q ?? 1) - h; } }; o.own = [o.dots, o.solid]; o.count = q.length;
+      const o = { dots: TYNE.thin(r.R.vao(new Float32Array(q.flat()), [3, 3, 1]), at.x, at.z), solid: r.R.vao(new Float32Array(solid), [3]), x: at.x + c * mid, y: at.y || 0, z: at.z + s * mid, r: Math.hypot(this.piece / 2, w), h, alb: 1.15, yaw: at.yaw, span: k, src: { bridge: key }, get small() { return 36 * (r.q ?? 1) - h; } }; o.own = [o.dots, o.solid]; o.count = q.length;
       o.M = new Float32Array([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, o.x, o.y, o.z, 1]); out.push(o);
     }
     r.objs.push(...out); return { K, pieces: out };

@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. This code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build.
 // What the missile touches on the Tyne: bridge steel bar by bar, bridge stone block by block, and the city by its scanned heights.
 class TyneSolid {
   constructor(bridges, city, road) { this.road = road; // bridges: [{ key, x, z, yaw, K }], city(x, z): height of whatever is built there, or 0
@@ -17,6 +17,7 @@ class TyneSolid {
         const ax = q[3] - q[0], ay = q[4] - q[1], az = q[5] - q[2], t = Math.max(0, Math.min(1, ((u - q[0]) * ax + (y - q[1]) * ay + (w - q[2]) * az) / (ax * ax + ay * ay + az * az))), X = u - q[0] - ax * t, Y = y - q[1] - ay * t, Z = w - q[2] - az * t; if (X * X + Y * Y + Z * Z < (q[6] + e) ** 2) return b.key;
       }
     }
-    return this.city && y < this.city(x, z) + e ? 'city' : this.road?.(x, y, z, e) ? 'road' : null;
+    if (this.city && y < this.city(x, z) + e) { const r = typeof TYNE_ROOMS === 'undefined' ? null : TYNE_ROOMS.at(x, z); if (!r || r.hit(x, y, z, e)) return 'city'; }
+    return this.road?.(x, y, z, e) ? 'road' : null;
   }
 }

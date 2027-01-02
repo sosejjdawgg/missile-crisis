@@ -1,4 +1,4 @@
-// Missile Crisis. © 2026 James Scott. All rights reserved. Open beta build. Contact: jamscoot22@gmail.com
+// Missile Crisis. © 2026 James Scott. All rights reserved. This code, artwork, music, characters and design may not be copied, modified, redistributed or reused without written permission. Open beta build.
 // The seven bridges of the Tyne, in metres, upstream to downstream. Each is built about its own middle:
 // x runs along the bridge, z across it (+z downstream), and y = 0 is high water.
 // 'known' holds published figures, 'scan' what the Environment Agency's laser scan measured, 'guess' what neither shows.
