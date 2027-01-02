@@ -3,17 +3,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="efdfbc78">
+<meta name="version" content="258af409">
 <script src="fresh.js?v=fbe1b60d"></script>
 <title>Missile Crisis: free 3D missile game, play in your browser</title>
 <link rel="canonical" href="https://sosejjdawgg.github.io/missile-crisis/">
-<meta name="description" content="Missile Crisis is a free 3D missile game drawn entirely in dots of light. Steer a guided missile through caves, cities and jungle. Play in your browser, no install.">
+<meta name="description" content="Missile Crisis is a free 3D missile game drawn entirely in dots of light. Steer a guided missile through caves, jungle and the real streets of Newcastle upon Tyne. Play in your browser, no install.">
 <meta name="author" content="James Scott">
 <meta name="copyright" content="© 2026 James Scott. All rights reserved.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Missile Crisis">
 <meta property="og:title" content="Missile Crisis">
-<meta property="og:description" content="Missile Crisis is a free 3D missile game drawn entirely in dots of light. Steer a guided missile through caves, cities and jungle. Play in your browser, no install.">
+<meta property="og:description" content="Missile Crisis is a free 3D missile game drawn entirely in dots of light. Steer a guided missile through caves, jungle and the real streets of Newcastle upon Tyne. Play in your browser, no install.">
 <meta property="og:url" content="https://sosejjdawgg.github.io/missile-crisis/">
 <meta property="og:image" content="https://sosejjdawgg.github.io/missile-crisis/img/share-2.jpg">
 <meta property="og:image:width" content="1200">
@@ -23,13 +23,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B0908">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-<link rel="stylesheet" href="site.css?v=90628c04">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Missile Crisis", "url": "https://sosejjdawgg.github.io/missile-crisis/", "description": "Missile Crisis is a free 3D missile game drawn entirely in dots of light. Steer a guided missile through caves, cities and jungle. Play in your browser, no install.", "image": "https://sosejjdawgg.github.io/missile-crisis/img/share-2.jpg", "author": {"@type": "Person", "name": "James Scott"}, "copyrightHolder": {"@type": "Person", "name": "James Scott"}, "copyrightYear": 2026, "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires WebGL 2", "gamePlatform": "Web browser", "playMode": "SinglePlayer", "inLanguage": "en", "isAccessibleForFree": true, "creativeWorkStatus": "Open beta", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}}</script>
+<link rel="stylesheet" href="site.css?v=b12cdc37">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Missile Crisis", "url": "https://sosejjdawgg.github.io/missile-crisis/", "description": "Missile Crisis is a free 3D missile game drawn entirely in dots of light. Steer a guided missile through caves, jungle and the real streets of Newcastle upon Tyne. Play in your browser, no install.", "image": "https://sosejjdawgg.github.io/missile-crisis/img/share-2.jpg", "author": {"@type": "Person", "name": "James Scott"}, "copyrightHolder": {"@type": "Person", "name": "James Scott"}, "copyrightYear": 2026, "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires WebGL 2", "gamePlatform": "Web browser", "playMode": "SinglePlayer", "inLanguage": "en", "isAccessibleForFree": true, "creativeWorkStatus": "Open beta", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}}</script>
 </head>
 <body>
 <header>
   <a class="mark" href="#top"><img src="img/title.svg?v=4b69e4ea" alt="Missile Crisis, back to the top" width="1288" height="536"></a>
-  <nav><a href="#missions">Missions</a><a href="#city">City demo</a><a href="#manual">How to play</a><button id="sound" aria-pressed="false">Music off</button></nav>
+  <nav><a href="#missions">Missions</a><a href="#newcastle">Newcastle <span class="wide">upon Tyne</span>demo</a><a href="#manual">How to play</a><button id="sound" aria-pressed="false">Music off</button></nav>
 </header>
 
 <main id="top">
@@ -65,9 +65,25 @@
   </div>
 </section>
 
-<section class="city" id="city">
-  <div class="top"><div><h2>Nothing has to stay standing</h2><p>Walls break, floors fall, and the rubble stays where it lands. Tap the city to send a rocket.</p></div><button id="rebuild">Rebuild the city</button></div>
-  <canvas id="blast" aria-label="A city drawn in dots. Tapping it fires a rocket that knocks part of it down."></canvas>
+<section class="city" id="newcastle" data-light="cold">
+  <div class="top"><div><h2>Newcastle upon Tyne</h2>
+    <p data-for="bridge">Fly the real city. Tap a bridge to bring it down.</p>
+    <p data-for="quay" hidden>Race along the river, through the arch of the Millennium Bridge and back.</p>
+    <p data-for="town" hidden>Tap a building to bring it down. In FREE ROAM, whatever falls stays down.</p>
+    <p data-for="secret" hidden>Both races hide a jewel. Free roam hides something worse. Set it off and the whole city goes.</p></div></div>
+  <canvas id="town" aria-label="The middle of Newcastle drawn in dots, with the Tyne Bridge. Tapping it fires a rocket that knocks part of it down."></canvas>
+  <div class="views"><p id="fell" aria-live="polite"></p><div role="group" aria-label="Choose a view"><button data-view="bridge">Tyne Bridge</button><button data-view="quay">Quayside</button><button data-view="town">City</button><button data-view="secret">Secrets</button></div><button id="rebuild">Rebuild the city</button></div>
+</section>
+
+<section class="reel" data-light="cold">
+  <h2>Three missions over the Tyne</h2>
+  <div>
+    <figure><picture><source media="(prefers-reduced-motion:no-preference)" srcset="img/tyne-race-live.webp"><img src="img/tyne-race.webp?v=c6b2ea58" alt="A rocket racing up the Tyne at night towards the Tyne Bridge and a full moon" width="520" height="325" loading="lazy"></picture><figcaption><b>THE TYNE</b>Race along the river, under and over its bridges. Open from the start.</figcaption></figure>
+    <figure><picture><source media="(prefers-reduced-motion:no-preference)" srcset="img/tyne-streets-live.webp"><img src="img/tyne-streets.webp?v=904dc096" alt="A rocket flying through the streets of Newcastle at night" width="520" height="325" loading="lazy"></picture><figcaption><b>THE STREETS</b>Race through Central Station, round the Monument and down Grey Street. Opens when you finish THE TYNE.</figcaption></figure>
+    <figure><picture><source media="(prefers-reduced-motion:no-preference)" srcset="img/tyne-ruin-live.webp"><img src="img/tyne-ruin.webp?v=790272a3" alt="The Tyne Bridge breaking apart as a rocket hits it" width="520" height="325" loading="lazy"></picture><figcaption><b>FREE ROAM</b>The whole city, with no clock and no limit on rockets. Opens when you finish THE STREETS.</figcaption></figure>
+  </div>
+  <a class="start main" href="play/?mission=14">Play THE TYNE</a>
+  <p class="note"><a href="legal.html">Where the city data comes from</a></p>
 </section>
 
 <section class="manual" id="manual">
@@ -83,12 +99,14 @@
 <section class="errands" data-light="cold">
   <img src="img/open-skies.webp?v=27b185bb" alt="A rocket low over a blue airbase at night, heading for one gold figure among red guards." loading="lazy">
   <div>
-    <h2>Other duties</h2>
-    <p class="lead">Most missions have a primary target, a secondary target and a jewel to find. Two missions also have a delivery.</p>
+    <h2>Jewels and upgrades</h2>
+    <p class="lead">One pink jewel is hidden in every mission except FREE ROAM. Fly through it to collect it, then spend your jewels on upgrades in the game. You can carry one upgrade at a time.</p>
     <dl>
-      <div><dt>The cake</dt><dd>In OPENING HAND, pick up the cake and fly it to the Morale Tent.</dd></div>
-      <div><dt>The jewel</dt><dd>One pink jewel is hidden in every mission. Fly through it to collect it, then spend it on upgrades in the game.</dd></div>
-      <div><dt>Left boots</dt><dd>In JOKER, pick up the boots and fly them to the quartermaster.</dd></div>
+      <div><dt>Shield</dt><dd>1 jewel. Absorbs as much damage as your whole hull.</dd></div>
+      <div><dt>Decoy</dt><dd>2 jewels. Drops a hologram of your rocket for enemies to fire at.</dd></div>
+      <div><dt>Mini Squadron</dt><dd>3 jewels. Three small rockets orbit yours and fire by themselves. They reload one at a time, 10 seconds each.</dd></div>
+      <div><dt>Resurrection</dt><dd>3 jewels. When your last rocket is lost, it rises from the wreckage. Once per mission.</dd></div>
+      <div><dt>Deliveries</dt><dd>In OPENING HAND, fly the cake to the Morale Tent. In JOKER, fly the boots to the quartermaster.</dd></div>
     </dl>
   </div>
 </section>
@@ -104,7 +122,7 @@
 <footer>
   <picture><source media="(max-width:820px)" srcset="img/masters-tall.webp"><img src="img/masters.webp?v=6861ede0" alt="Five tall figures in robes, black against a burning sun" loading="lazy" width="1920" height="1081"></picture>
   <div><h2>Follow the light</h2><a class="start main go" href="play/">Play the game</a><p>Missile Crisis is a free 3D missile game. It plays in the browser, on a phone or a computer. No install.</p></div>
-  <nav><a href="#missions">Missions</a><a href="#city">City demo</a><a href="#manual">How to play</a><a href="#top">Back to top</a></nav>
+  <nav><a href="#missions">Missions</a><a href="#newcastle">Newcastle <span class="wide">upon Tyne</span>demo</a><a href="#manual">How to play</a><a href="#top">Back to top</a></nav>
   <p class="own">© 2026 James Scott. All rights reserved. Except where credited, the game, code, artwork, music, characters and videos may not be copied, modified, redistributed or reused without written permission. <a href="legal.html">Copyright and terms</a><br>Open beta build. It will change, and it may break or lose progress.</p>
 </footer>
 
@@ -113,12 +131,12 @@
 <script src="jaguar.js?v=2702cf93"></script>
 <script src="render.js?v=c2090ba9"></script>
 <script src="dots.js?v=28f494b8"></script>
-<script src="sign.js?v=51a88a2b"></script>
+<script src="sign.js?v=677244e1"></script>
 <script src="lettering.js?v=5e71766f"></script>
 <script src="hero.js?v=9d914c27"></script>
 <script src="missions.js?v=75aabe16"></script>
 <script src="cells.js?v=8b2c8020"></script>
-<script src="blast.js?v=70a17c99"></script>
+<script src="newcastle.js?v=ac794336"></script>
 <script src="extras.js?v=46a978f8"></script>
 <script src="music.js?v=c08e4a97"></script>
 <script src="sound.js?v=85a60102"></script>

@@ -22,7 +22,7 @@ const ICE = ['#050A10', '#0A3350', '#4FD6FF', '#EFFFFF'];
 const RED = ['#0B0908', '#5A0604', '#FF2B1C', '#FFD9CF'];
 const PARTS = [ // what is drawn from dots on this page, and how: depth in pixels, brightness
   ['h1 svg', { kind: 'logo', which: 0, deep: 12, step: 1.6, sway: .07 }], ['h1 svg path:last-child', { kind: 'logo', which: 1, deep: 12, step: 1.9, sway: .07 }], ['h2', { kind: 'text', deep: 17, sway: .03 }], ['dt,h3', { kind: 'text', deep: 8, sway: .02 }],
-  ['.main', { kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }], ['#list i', { kind: 'slab', deep: 7, letters: true, face: .26 }], ['#rebuild', { kind: 'slab', deep: 8, face: .24 }],
+  ['.main', { kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }], ['#list i', { kind: 'slab', deep: 7, letters: true, face: .26 }], ['#rebuild,.views>div button', { kind: 'slab', deep: 8, face: .24 }],
 ];
 class Sign {
   constructor(canvas) {

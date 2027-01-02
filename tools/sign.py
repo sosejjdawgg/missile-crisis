@@ -8,7 +8,7 @@ def sub(a, b):
 a = s.index('const PARTS = ['); b = s.index('];\n', a); logo = re.search(r"\['h1 svg', .*?\}\], \['h1 svg path:last-child', .*?\}\],", s[a:b])[0]
 s = s[:a] + f"""const PARTS = [ // what is drawn from dots on this page, and how: depth in pixels, brightness
   {logo} ['h2', {{ kind: 'text', deep: 17, sway: .03 }}], ['dt,h3', {{ kind: 'text', deep: 8, sway: .02 }}],
-  ['.main', {{ kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }}], ['#list i', {{ kind: 'slab', deep: 7, letters: true, face: .26 }}], ['#rebuild', {{ kind: 'slab', deep: 8, face: .24 }}],
+  ['.main', {{ kind: 'slab', deep: 14, letters: true, face: .3, cut: 14 }}], ['#list i', {{ kind: 'slab', deep: 7, letters: true, face: .26 }}], ['#rebuild,.views>div button', {{ kind: 'slab', deep: 8, face: .24 }}],
 """ + s[b:]
 sub('{ step: o.step || fine, deep: o.deep });', '{ step: Math.max(1.1, Math.min(2, fs / 18)), deep: Math.min(o.deep, fs * .26), lum: fs < 34 ? 1.25 : 1.05 });')
 sub('for (let i = 0; i < face.length; i += 9) { const k = 1 - face[i + 5];', 'if (w < 40) { face.length = 0; walls = []; } // too small for a block: the figure stands alone\n      for (let i = 0; i < face.length; i += 9) { const k = 1 - face[i + 5];')
