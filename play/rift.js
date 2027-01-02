@@ -21,6 +21,9 @@ const RIFT = {
     const deal = (k, salt) => { const r = rngFrom(seed * 17 + k * 131 + salt), a = [0, 1, 2, 3, 4]; for (let j = 4; j > 0; j--) { const q = Math.floor(r() * (j + 1)); [a[j], a[q]] = [a[q], a[j]]; } return a; };
     const g = Math.floor(i / 5); let a = deal(0, 3); a.splice(a.indexOf(1), 1); a.unshift(1); for (let k = 1; k <= g; k++) { const b = deal(k, 3); if (b[0] === a[4]) b.push(b.shift()); a = b; } const d = a[i % 5]; return [d, deal(Math.floor(g / 5), 40 + d)[g % 5]];
   },
+  // The colours change on the way through: the pattern's own, then another of its schemes, then those of the tunnel it lets out into.
+  // k from 0 to 2. to: the four colours of that tunnel
+  tones(d, c, to, k) { const mix = (a, b, u) => { const o = []; for (let i = 0; i < a.length; i += 3) { const q = [0, 1, 2].map(j => a[i + j] + (b[i + j] - a[i + j]) * u), top = Math.max(...q), m = Math.max(a[i], a[i + 1], a[i + 2]) * (1 - u) + Math.max(b[i], b[i + 1], b[i + 2]) * u; o.push(...q.map(v => top > 0 ? v * m / top : v)); } return o; }; const own = this.schemes[d][c].rgb, second = this.schemes[d][(c + 2) % 5].rgb; if (k <= 1 || !to) return mix(own, second, Math.min(1, k)); const g = i => to.slice(i * 3, i * 3 + 3); return mix(second, [...g(0), ...g(2), ...mix(g(2), g(3), .4), ...mix(g(2), g(1), .4), ...g(3)], k - 1); },
   plan(i, seed) { const [d, c] = this.pick(i, seed); return { d, c }; },
   spec(i, seed, from) { return { id: 5000 + (seed * 31 + i) % 9999, endless: true, rift: this.plan(i, seed), name: from.name, len: this.len, r: 9, speed: this.speed, bend: 0, reach: 30, assist: 1, kinds: [], gap: 0, goal: 9, red: false, nodes: 0, sway: 0, wind: 0, turn: 0 }; },
 };
@@ -102,11 +105,12 @@ precision highp float; in vec3 vC; in float vA; out vec4 o; void main(){ float r
 // The way in. One ring of the pattern, drawn once for every size that can be seen; the small ones with fewer dots.
 const VS_RIFT = `#version 300 es
 precision highp float; layout(location=0) in vec4 a; layout(location=1) in vec4 b;
-uniform mat4 uVP; uniform vec3 uO, uFire, uC[5]; uniform vec2 uTurn; uniform float uScale, uSlope, uD, uPx, uSize, uOn, uTime, uLev, uReach, uMag; out vec3 vC; out float vA;
+uniform mat4 uVP; uniform vec3 uO, uFire, uC[5]; uniform vec2 uTurn; uniform float uScale, uSlope, uD, uPx, uSize, uOn, uTime, uLev, uReach, uMag; uniform vec4 uHole[2]; uniform float uAsp; out vec3 vC; out float vA;
 ${RIFT_COL}
 void main(){ vec2 c=uTurn; mat2 R=mat2(c.x,c.y,-c.y,c.x); vec2 q=R*a.xy*uScale; float r=length(q), z=(a.z+uSlope*length(a.xy))*uScale; vec3 P=vec3(uO.xy+q,uO.z+z);
   gl_Position=uVP*vec4(P,1.); float w=gl_Position.w; if(w<.7){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; vC=vec3(0.); vA=0.; return; }
-  vec3 N=normalize(vec3(R*b.xy,b.z)), Lh=uFire-P; float far=length(Lh), fall=1./(1.+pow(far/uReach,2.)), rel=r/uD, l=b.w*(.2+1.75*fall*(.45+.55*max(0.,dot(N,Lh/far))))*uOn*smoothstep(.7,4.,w*uMag)*smoothstep(.004,.02,rel);
+  float clear=1.; for(int i=0;i<2;i++) if(uHole[i].w>0.) clear*=1.-uHole[i].w*(1.-smoothstep(.8,1.25,length((gl_Position.xy/w-uHole[i].xy)*vec2(uAsp,1.)/max(uHole[i].z,1e-3)))); // a dark place behind each icon
+  vec3 N=normalize(vec3(R*b.xy,b.z)), Lh=uFire-P; float far=length(Lh), fall=1./(1.+pow(far/uReach,2.)), rel=r/uD, l=b.w*(.2+1.75*fall*(.45+.55*max(0.,dot(N,Lh/far))))*uOn*smoothstep(.7,4.,w*uMag)*smoothstep(.004,.02,rel)*clear;
   vC=col(uC,a.w*.4+.13*uLev+.12*uTime,l); float s=uSize*(.6+1.5*sqrt(min(l,1.3)))*clamp(pow(11./(w*uMag),.6),.42,2.3); gl_PointSize=s*uPx+1.; float m=max(gl_PointSize,2.2); vA=smoothstep(.02,.16,l)*gl_PointSize*gl_PointSize/(m*m); gl_PointSize=m; }`;
 class Rift {
   constructor(R) { this.R = R; this.p = R.prog(VS_RIFT, FS_RIFT); this.ring = []; this.job = null; }
@@ -122,7 +126,7 @@ class Rift {
   // The way in. o: d (design), pal, O (centre), D (from the eye to the centre), z (how far in, as a logarithm), on, beat, q (share of dots), last and gone (the sizes that fade away, and how far they have, so that the last heart is open)
   draw(S, o) {
     const gl = this.R.gl, g = this.ring[o.d]; if (!g) return 0; const { p, u } = this.p, L = Math.log(g.P), look = RIFT.look[o.d]; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, S.vp); gl.uniform3fv(u.uO, o.O);
-    gl.uniform1f(u.uSlope, look.slope); gl.uniform1f(u.uD, o.D); gl.uniform1f(u.uPx, S.px); gl.uniform1f(u.uSize, look.size); gl.uniform1f(u.uTime, S.t); gl.uniform3fv(u.uC, o.pal); gl.uniform3fv(u.uFire, S.l1); gl.uniform1f(u.uReach, 13 * Math.max(1, o.D / 20)); gl.uniform1f(u.uMag, o.mag || 1); gl.bindVertexArray(g.v);
+    gl.uniform1f(u.uSlope, look.slope); gl.uniform1f(u.uD, o.D); gl.uniform1f(u.uPx, S.px); gl.uniform1f(u.uSize, look.size); gl.uniform1f(u.uTime, S.t); gl.uniform3fv(u.uC, o.pal); gl.uniform3fv(u.uFire, S.l1); gl.uniform1f(u.uReach, 13 * Math.max(1, o.D / 20)); gl.uniform1f(u.uMag, o.mag || 1); gl.uniform4fv(u['uHole[0]'] || u.uHole, o.holes || [0, 0, 0, 0, 0, 0, 0, 0]); gl.uniform1f(u.uAsp, gl.canvas.width / gl.canvas.height); gl.bindVertexArray(g.v);
     let count = 0; const top = Math.floor((Math.log(Math.max(o.D, o.top || 0) * .95) - o.z) / L); for (let k = top; k > top - 6; k--) { const s = Math.exp(o.z + k * L), big = s * Math.sqrt(g.P) / Math.max(o.D, o.top || 0); if (big < .006 || (k <= o.last && o.gone > .99)) break; const n = Math.floor(g.n * o.q * Math.min(1, Math.max(.05, Math.pow(big * 3.2, 1.15)))), a = k * g.turn + S.t * look.turn * 1.5; gl.uniform1f(u.uScale, s); gl.uniform1f(u.uLev, k); gl.uniform1f(u.uOn, o.on * (k <= o.last ? 1 - o.gone : 1)); gl.uniform2f(u.uTurn, Math.cos(a), Math.sin(a)); gl.drawArrays(gl.POINTS, 0, n); count += n; }
     return count;
   }

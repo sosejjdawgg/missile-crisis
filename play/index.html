@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="258af409">
+<meta name="version" content="a3f03b93">
 <script src="../fresh.js?v=fbe1b60d"></script>
 <title>Play Missile Crisis, free 3D missile game</title>
 <meta name="description" content="Play Missile Crisis, a free 3D missile game drawn entirely in dots of light. Steer with a finger or the keyboard. No install.">
@@ -53,11 +53,12 @@ nav .bonus{grid-column:span 3;font-size:15px;padding-right:8px}@media(max-width:
 #beads,#hull{display:flex;gap:2px}#beads{height:7px;margin:8px 0 7px}#beads i,#hull i{flex:1}
 #stick{right:24px;bottom:84px;width:108px;height:108px}#stick svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #flare,#boost,#decoy{left:20px;width:62px;height:62px;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;background:#00000055;font-size:13px;font-weight:600;text-align:center;line-height:1}#flare::before,#boost::before,#decoy::before{content:"";position:absolute;inset:-7px -14px -7px -20px}
+#markset,#markgo{display:none!important;width:62px;height:62px;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;background:#00000055;font-size:13px;font-weight:600;text-align:center;line-height:1.15;bottom:212px}.roam[data-screen=play] :is(#markset,#markgo){display:block!important}#markset{right:96px}#markgo{right:20px}#markgo.dry{opacity:.4}.cut :is(#markset,#markgo),.shot :is(#markset,#markgo),.spent #markset{opacity:0;pointer-events:none}@media(max-height:520px){#markset,#markgo{bottom:156px}.roam[data-screen=play] #said{top:130px!important}}
 #flare{bottom:78px}#boost{bottom:154px}#decoy{bottom:230px}
 #flare.dry,#boost.dry{opacity:.4}#decoy.dry span{opacity:.5}
 #boost div,#decoy div{display:flex;gap:3px;width:26px;margin:5px auto 0}#decoy div{width:32px}#boost i,#decoy i{flex:1;height:4px}
-[data-screen=play] #decoy,[data-screen=play] #kwing,[data-screen=play] #kward,[data-screen=play] #ksoul{display:none}.g-decoy[data-screen=play] #decoy{display:block}.g-squad[data-screen=play] #kwing,.g-shield[data-screen=play] #kward,.g-rise[data-screen=play] #ksoul{display:block}
-#kit{right:16px;top:64px;text-align:right;line-height:1.1;text-shadow:0 0 5px #000}#kit p{margin-bottom:7px}#kit small{display:block;color:#E9E6E0;font-weight:500;font-size:12px}#kit span{display:flex;gap:2px;height:4px;margin:4px 0 0 auto}#ward{width:72px}#wing{width:44px}#soul{width:14px}#kit i{flex:1}#ksoul.gone{opacity:.45}
+[data-screen=play] #decoy,[data-screen=play] #kspare,[data-screen=play] #kwing,[data-screen=play] #kward,[data-screen=play] #ksoul{display:none}.g-decoy[data-screen=play] #decoy{display:block}.g-spare[data-screen=play] #kspare,.g-squad[data-screen=play] #kwing,.g-shield[data-screen=play] #kward,.g-rise[data-screen=play] #ksoul{display:block}
+#kit{right:16px;top:64px;text-align:right;line-height:1.1;text-shadow:0 0 5px #000}#kit p{margin-bottom:7px}#kit small{display:block;color:#E9E6E0;font-weight:500;font-size:12px}#kit span{display:flex;gap:2px;height:4px;margin:4px 0 0 auto}#ward{width:72px}#wing{width:44px}#soul{width:14px}#spare{width:29px}#kit i{flex:1}#ksoul.gone{opacity:.45}
 @media(min-width:900px){#stick{right:5vw}#flare,#boost,#decoy{left:5vw}}
 @media(prefers-reduced-motion:reduce){.intro #intro{animation-name:still}@keyframes still{0%,94%{opacity:1}100%{opacity:0}}}
 [data-screen=play] #pad{background:linear-gradient(#00000090,#00000000 14%,#00000000 86%,#000000a0)}[data-screen=title] #pad{background:linear-gradient(#00000090,#00000000 40%,#00000000 54%,#000000d8 76%)}
@@ -129,7 +130,8 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <div id="threat" aria-hidden="true"></div>
 <button class="hud" id="flare"><span id="flabel">Focus</span></button>
 <button class="hud" id="decoy" aria-label="Decoy"><span>Decoy</span><div id="charge"><i></i><i></i><i></i><i></i><i></i></div></button>
-<div class="hud" id="kit"><p id="kward"><small>Shield</small><span id="ward"></span></p><p id="kwing"><small>Squadron</small><span id="wing"><i></i><i></i><i></i></span></p><p id="ksoul"><small>Resurrection</small><span id="soul"><i></i></span></p></div>
+<div class="hud" id="kit"><p id="kspare"><small>Repair</small><span id="spare"><i></i><i></i></span></p><p id="kward"><small>Shield</small><span id="ward"></span></p><p id="kwing"><small>Squadron</small><span id="wing"><i></i><i></i><i></i></span></p><p id="ksoul"><small>Resurrection</small><span id="soul"><i></i></span></p></div>
+<button class="hud" id="markset"><span>Set<br>marker</span></button><button class="hud" id="markgo"><span>Go to<br>marker</span></button>
 <button class="hud" id="boost" aria-label="Boost"><span>Boost</span><div><i></i><i></i><i></i></div></button>
 <div class="hud" id="gauges"><div><small>Thrust</small><div id="beads"></div></div><div><small>Speed</small><br><b id="speed">0</b> <small>m/s</small></div><div><small>Altitude</small><br><b id="alt">0</b> <small>m</small></div></div>
 
@@ -146,14 +148,15 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 
 <script src="endless.js?v=1aaf82b3"></script>
 <script src="lava.js?v=b049be7b"></script>
-<script src="tyne.js?v=f0be14cb"></script>
-<script src="sim.js?v=9f11a095"></script>
+<script src="tyne.js?v=6080a851"></script>
+<script src="sim.js?v=0ddda518"></script>
 <script src="hull.js?v=991bfce6"></script>
 <script src="post.js?v=724a5d68"></script>
 <script src="pilot.js?v=783e8381"></script>
 <script src="jaguar.js?v=a800c4e0"></script>
 <script src="render.js?v=5f768078"></script>
-<script src="rift.js?v=1fb4c36d"></script>
+<script src="rift.js?v=fb59b4e5"></script>
+<script src="picks.js?v=f601df63"></script>
 <script src="debris.js?v=e9836c50"></script>
 <script src="world.js?v=7d3ed981"></script>
 <script src="wreck.js?v=8c22a894"></script>
@@ -170,13 +173,13 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="briefing.js?v=c148e810"></script>
 <script src="music.js?v=a7fd7c17"></script>
 <script src="voice.js?v=b70e3c85"></script>
-<script src="sign.js?v=f9d8d933"></script>
-<script src="gear.js?v=14b14042"></script>
+<script src="sign.js?v=9146da10"></script>
+<script src="gear.js?v=b1a4af4d"></script>
 <script src="dev.js?v=45e06355"></script>
 <script src="shop.js?v=a6669655"></script>
 <script src="maps.js?v=b2025ce4"></script>
 <script src="mapkit.js?v=938c7773"></script>
 <script>tyneLand();</script>
-<script src="game.js?v=17c6929f"></script>
+<script src="game.js?v=8ff3b3a2"></script>
 </body>
 </html>

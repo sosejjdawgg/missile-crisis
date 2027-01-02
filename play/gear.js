@@ -18,11 +18,13 @@ const near3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 class Gear {
   constructor(kit) {
-    const own = kit?.own || {}; this.own = own; this.on = new Set((kit?.on || []).filter(k => own[k] > 0).slice(0, SLOTS)); this.t = 0; this.risen = false; this.sounds = []; this.did = 0;
+    const own = { ...kit?.own }; this.own = own; this.spare = 0; this.on = new Set((kit?.on || []).filter(k => own[k] > 0).slice(0, SLOTS)); this.t = 0; this.risen = false; this.sounds = []; this.did = 0;
     this.max = this.on.has('shield') ? FULL * (own.shield > 1 ? 2 : 1) : 0; this.mirror = this.on.has('shield') && own.shield > 2; this.crew = this.on.has('squad') ? [0, 1, 2].map(i => ({ i, load: 1 })) : []; this.fresh();
   }
   // A new rocket carries a full shield and a loaded squadron. A new stretch of the same flight only clears the air.
   fresh() { this.shield = this.max; this.wait = 0; for (const c of this.crew) c.load = 1; this.clear(); }
+  // Found on the way, in the endless run. What is carried already is kept.
+  add(id) { const shield = id.startsWith('shield'), k = shield ? 'shield' : id; if (id === 'repair') { this.spare = Math.min(2, this.spare + 1); this.shield = this.max; return; } if (!this.on.has(k)) this.own[k] = 1; else if (shield) this.own.shield++; this.on.add(k); if (shield) { this.max = FULL * (this.own.shield > 1 ? 2 : 1); this.mirror = this.own.shield > 2; this.shield = this.max; } if (k === 'squad') this.crew = [0, 1, 2].map(i => ({ i, load: 1 })); if (k === 'rise') this.risen = false; }
   clear() { this.holo = null; this.bolts = []; this.rays = []; this.pops = []; this.glow = 0; this.from = null; this.pause = .8; this.echo = 0; this.lit = null; }
   play(k) { if (this.sounds.length < 12) this.sounds.push(k); }
   kind(L) { return L.road ? 'road' : L.sky ? 'sky' : L.aims ? 'world' : 'cave'; }
@@ -60,7 +62,7 @@ class Gear {
   soak(n, max, how, src) {
     if (this.safe) return 0;    if (!(this.shield > 0) || !(n > 0)) return n; const u = n / max * FULL, k = Math.min(u, this.shield); this.shield = this.shield - k < .01 ? 0 : this.shield - k; this.glow = Math.min(1.5, this.glow + .35 + k * .16); this.from = Math.random() * 6.283; this.play(this.shield > 0 ? 'ward' : 'wardoff'); if (this.mirror) this.riposte(how, src); return (u - k) / FULL * max;
   }
-  save(f) { if (this.safe && f.end && !OVER.has(f.end)) { f.end = null; f.safe = Math.max(f.safe || 0, .5); return true; } if (!f.end || !(this.shield > 0) || OVER.has(f.end)) return false; this.bash(); f.end = null; f.safe = Math.max(f.safe || 0, 1.1); f.jolt = Math.max(f.jolt || 0, 1.2); return true; }
+  save(f) { if (this.safe && f.end && !OVER.has(f.end)) { f.end = null; f.safe = Math.max(f.safe || 0, .5); return true; } if (f.end && !(this.shield > 0) && this.spare > 0 && !OVER.has(f.end)) { this.spare--; this.play('wardoff'); f.end = null; f.safe = Math.max(f.safe || 0, 1.4); f.jolt = 2.2; return true; } if (!f.end || !(this.shield > 0) || OVER.has(f.end)) return false; this.bash(); f.end = null; f.safe = Math.max(f.safe || 0, 1.1); f.jolt = Math.max(f.jolt || 0, 1.2); return true; }
   bash() { this.shield = Math.max(0, this.shield - FULL); this.glow = 1.6; this.from = null; this.play(this.shield > 0 ? 'ward' : 'wardoff'); }
   saves(D, hit) { // in the open: the ground and bare rock are bounced off, unless a target is right there
     if (this.safe) { D.safe = Math.max(D.safe || 0, .25); return true; }

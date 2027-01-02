@@ -43,7 +43,7 @@ class TyneRuin {
   veil(r) { // nothing drives, shines or hangs where there is no longer anything to hold it. Returns what puts things back
     if (!this.hits.length) return null; const own = Object.hasOwn(r, 'put') ? r.put : null, put = r.put.bind(r), B = TYNE_PARK.bomb; r.put = (x, y, z, l, s, h) => { if (y > 110 || Math.abs(x - B[0]) + Math.abs(z - B[2]) < 16 || !this.air(x, y, z)) put(x, y, z, l, s, h); }; return () => { if (own) r.put = own; else delete r.put; };
   }
-  step(dt, W) { for (const d of this.due) if ((d.t -= dt) <= 0) this.drop(d, true, W); this.due = this.due.filter(d => d.t > 0); if (W.off && this.due.length && !W.scene) W.between = Math.max(W.between, 1.2); } // the next rocket waits until the last of it has come down
+  step(dt, W) { for (const d of this.due) if ((d.t -= dt) <= 0) this.drop(d, true, W); this.due = this.due.filter(d => d.t > 0); if (W.off && this.due.length && !W.scene && !W.hurry) W.between = Math.max(W.between, 1.2); } // the next rocket waits until the last of it has come down
 }
 // The picture's side: dots are lifted out of the pieces of the city, thrown about as loose debris, and laid back down as rubble.
 const TYNE_SCAR = {

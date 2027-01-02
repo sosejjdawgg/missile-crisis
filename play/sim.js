@@ -314,11 +314,11 @@ function fly(L, f, input, dt) {
   if (L.fly) return L.fly(f, input, dt);
   const pace = L.vault ? vaultPace(f.s) : L.speed * (1 + (L.rush || 0) * Math.max(0, Math.min(1, (f.s - 125) / 130))), lat = L.vault ? 6 + .42 * pace : L.lat;
   const burning = input.flare && f.fuel > 0 && !f.dry;
-  f.fuel = burning ? Math.max(0, f.fuel - dt / 1.6) : Math.min(1, f.fuel + dt / 6);
+  f.fuel = burning ? Math.max(0, f.fuel - dt / (1.6 * (f.longer || 1))) : Math.min(1, f.fuel + dt / 6);
   if (f.fuel === 0) f.dry = true; else if (f.fuel > .2 || !input.flare) f.dry = false;
   f.flare += ((burning ? 1 : 0) - f.flare) * Math.min(1, dt * 7);
   if (L.chase && f.t < WAIT + .25) input.boost = false;
-  if (input.boost) { input.boost = false; if (f.boost > 0 && f.burn < .2) { f.boost--; f.burn = BOOST; f.fired = true; } }
+  if (input.boost) { input.boost = false; if (f.boost > 0 && f.burn < .2) { f.boost--; f.burn = BOOST * (f.further || 1); f.fired = true; } }
   f.burn = Math.max(0, f.burn - dt); f.b += ((f.burn > 0 ? 1 : 0) - f.b) * Math.min(1, dt * 8);
   f.v += (pace * (1 + .6 * f.b) - f.v) * Math.min(1, dt * (L.rift ? .9 + 3 * f.b : L.mouth && f.s < 45 ? 1.1 + 3 * f.b : 2.5 + 3 * f.b)); thrown(L, f, f, pace, dt); if (L.chase && !f.hot && f.t < WAIT + .25) f.v = Math.min(f.v, 5); // it waits on its flame while the jaguar stares back
   const m = Math.hypot(input.x, input.y), k = m > 1 ? 1 / m : 1, e = Math.min(1, dt * (L.rift ? 4.5 : 7));
