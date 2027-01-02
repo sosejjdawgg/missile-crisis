@@ -27,3 +27,6 @@ function whileSeen(el, step, first) {
   const wake = () => { if (on && !busy) { busy = true; prev = performance.now(); requestAnimationFrame(loop); } };
   const watch = new IntersectionObserver(es => { on = es[es.length - 1].isIntersecting; if (on && !seen) { seen = true; first?.(); } wake(); }, { threshold: .01 }); watch.observe(el); return wake;
 }
+// Leaving for the game: give the graphics memory back, as the browser may keep this page alive behind it. Coming back to a kept page starts it afresh.
+addEventListener('pagehide', () => { for (const c of document.querySelectorAll('canvas')) if (c.width > 1) (c.getContext('webgl2') || c.getContext('webgl'))?.getExtension('WEBGL_lose_context')?.loseContext(); });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
