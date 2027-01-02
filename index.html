@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="94a41f33">
+<meta name="version" content="8b20000c">
 <script src="fresh.js?v=fbe1b60d"></script>
 <title>Missile Crisis: free 3D missile game, play in your browser</title>
 <link rel="canonical" href="https://sosejjdawgg.github.io/missile-crisis/">
@@ -23,7 +23,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B0908">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-<link rel="stylesheet" href="site.css?v=3f70a6ed">
+<link rel="stylesheet" href="site.css?v=13e65d72">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Missile Crisis", "url": "https://sosejjdawgg.github.io/missile-crisis/", "description": "Missile Crisis is a free 3D missile game drawn entirely in dots of light. Steer a guided missile through caves, cities and jungle. Play in your browser, no install.", "image": "https://sosejjdawgg.github.io/missile-crisis/img/share-2.jpg", "author": {"@type": "Person", "name": "James Scott"}, "copyrightHolder": {"@type": "Person", "name": "James Scott"}, "copyrightYear": 2026, "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires WebGL 2", "gamePlatform": "Web browser", "playMode": "SinglePlayer", "inLanguage": "en", "isAccessibleForFree": true, "creativeWorkStatus": "Open beta", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}}</script>
 </head>
 <body>
@@ -42,6 +42,12 @@
     <a class="start main go" href="play/">Play the game</a>
   </div>
   <p class="steer" id="steer"></p>
+</section>
+
+<section class="cells" id="pilots" data-light="cold">
+  <div class="pin"><canvas id="cells" aria-label="A pilot wired into a chair, one of hundreds in a wall of cells"></canvas></div>
+  <div class="say"><h2>Every missile has a pilot</h2><p>Wired into a chair, seeing only what the missile sees.</p></div>
+  <div class="say last"><h2>Fail, and the next one flies</h2><a class="start main go" href="play/">Play the game</a></div>
 </section>
 
 <section class="stage" id="missions" data-light="warm" tabindex="-1">
@@ -65,9 +71,9 @@
   <h2>How to play</h2>
   <canvas id="print" aria-label="The rocket, built from dots of light"></canvas>
   <dl>
-    <div><dt>Steer</dt><dd>Drag anywhere on the screen. On a keyboard, use the arrows or W A S D.</dd></div>
-    <div><dt>Focus</dt><dd>Hold it to slow time and see what is hidden. On a keyboard, hold Space.</dd></div>
-    <div><dt>Boost</dt><dd>Tap for a surge of speed. Fly through a ring of light to earn another. On a keyboard, press Shift.</dd></div>
+    <div><picture><source media="(prefers-reduced-motion:no-preference)" srcset="img/cut-steer-live.webp"><img src="img/cut-steer.webp?v=fbf70f00" alt="A pilot’s hand, cuffed to the arm of the chair" width="640" height="480" loading="lazy"></picture><dt>Steer</dt><dd>Drag anywhere on the screen. On a keyboard, use the arrows or W A S D.</dd></div>
+    <div><picture><source media="(prefers-reduced-motion:no-preference)" srcset="img/cut-focus-live.webp"><img src="img/cut-focus.webp?v=31a3227c" alt="A pilot’s face, with the flight showing in the visor" width="640" height="480" loading="lazy"></picture><dt>Focus</dt><dd>Hold it to slow time and see what is hidden. On a keyboard, hold Space.</dd></div>
+    <div><picture><source media="(prefers-reduced-motion:no-preference)" srcset="img/cut-boost-live.webp"><img src="img/cut-boost.webp?v=f9a72810" alt="A pilot lit up to the bone as the power goes through" width="640" height="480" loading="lazy"></picture><dt>Boost</dt><dd>Tap for a surge of speed. Fly through a ring of light to earn another. On a keyboard, press Shift.</dd></div>
   </dl>
 </section>
 
@@ -93,7 +99,7 @@
 <canvas id="sign" aria-hidden="true"></canvas>
 
 <footer>
-  <img src="img/summit-hit.webp?v=d2b45cb7" alt="" loading="lazy">
+  <picture><source media="(max-width:820px)" srcset="img/masters-tall.webp"><img src="img/masters.webp?v=6861ede0" alt="Five tall figures in robes, black against a burning sun" loading="lazy" width="1920" height="1081"></picture>
   <div><h2>Follow the light</h2><a class="start main go" href="play/">Play the game</a><p>Missile Crisis is a free 3D missile game. It plays in the browser, on a phone or a computer. No install.</p></div>
   <nav><a href="#missions">Missions</a><a href="#city">City demo</a><a href="#manual">How to play</a><a href="#top">Back to top</a></nav>
   <p class="own">© 2026 James Scott. All rights reserved. Except where credited, the game, code, artwork, music, characters and videos may not be copied, modified, redistributed or reused without written permission. <a href="legal.html">Copyright and terms</a><br>Open beta build. It will change, and it may break or lose progress.</p>
@@ -108,6 +114,7 @@
 <script src="lettering.js?v=5e71766f"></script>
 <script src="hero.js?v=9d914c27"></script>
 <script src="missions.js?v=59a30c9f"></script>
+<script src="cells.js?v=b328c7e3"></script>
 <script src="blast.js?v=70a17c99"></script>
 <script src="extras.js?v=46a978f8"></script>
 <script src="music.js?v=c08e4a97"></script>

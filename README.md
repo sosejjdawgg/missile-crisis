@@ -10,7 +10,7 @@ A 3D missile guiding game drawn entirely in dots of light. Twelve missions, a ra
 
 | Path | What it is |
 |---|---|
-| `index.html`, `site.css`, `*.js`, `img/` | The website. The cave, the jaguar and the music on it run on the game's own code. |
+| `index.html`, `site.css`, `*.js`, `img/` | The website. The cave, the pilots, the jaguar and the music on it run on the game's own code. |
 | `play/` | The game. |
 
 There is no build step. Serve the folder with any static server, such as `python3 -m http.server`, and open it. The game needs WebGL 2.
