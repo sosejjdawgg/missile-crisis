@@ -4,3 +4,5 @@ const DRAFTS = (() => { try { return JSON.parse(localStorage.getItem('mc-editor'
 for (const q of DRAFTS.maps.airbase?.add || []) if (q.seed === 630 && q.x === 24.87 && q.z === 67.19) { q.x = 43.2; q.z = 35; } // this spire was moved off the runway after the draft was saved
 MAPKIT.source = name => DRAFTS.maps[name] || MAPS[name];
 document.body.classList.add('editing');
+// The main menu fills the picture with a controller. While editing, the map has to show instead.
+if (typeof Pilot !== 'undefined') { const P = Pilot.prototype, ready = P.ready; P.ready = function (k) { return !document.body.classList.contains('editing') && ready.call(this, k); }; let w = false; Object.defineProperty(P, 'waiting', { get: () => w && !document.body.classList.contains('editing'), set: v => { w = v; } }); }

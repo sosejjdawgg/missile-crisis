@@ -137,16 +137,32 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
       if (t && a.to) { const dx = t.x - a.to[0], dz = t.z - a.to[2]; a.to = [t.x, ground(t.x, t.z) + 6, t.z]; for (const p of W.people) if (p.clerk === a) movePerson(W, p, dx, 0, dz); }
     });
     (E.add || []).forEach((q, i) => { const part = K.parts[q.t]; if (!part) return; const n = K.kinds.map(l => W[l].length); part.make(W, { ...part.size, up: part.up || 0, seed: i, ...q }); K.kinds.forEach((l, j) => W[l].slice(n[j]).forEach(o => { o._a = i; })); });
-    const s = E.set?.start; if (s) Object.assign(W.m, { x: s.x, z: s.z, y: ground(s.x, s.z) + (s.up ?? 14), yaw: s.yaw ?? W.m.yaw });
+    const s = E.set?.start; if (s && !W.spawn) Object.assign(W.m, { x: s.x, z: s.z, y: ground(s.x, s.z) + (s.up ?? 14), yaw: s.yaw ?? W.m.yaw });
     const g = E.set?.again; if (g && W.again && typeof W.again === 'object') { W.again = { ...W.again, x: g.x, z: g.z }; if (W.again.y !== undefined) W.again.y = ground(g.x, g.z) + (g.up ?? W.again.y); }
     const f = E.set?.fire; if (f && W.fire) W.fire = [f.x, f.z];
     if (E.rockets) W.rocketCount = E.rockets; if (E.sams) W.samMax = E.sams; if (E.spread) W.spread = E.spread; if (E.light) { W.tint = E.light; W.cold = ['teal', 'cold', 'violet'].includes(E.light); }
     W.R = R; W.rnd = rnd;
   };
-  for (const [name, make] of Object.entries(MISSIONS)) MISSIONS[name] = W => {
-    const E = K.source(name); if (E?.land) LAND = [...E.land]; if (E?.speed) W.speed = E.speed; SCULPT.set(E?.hills); make(W); K.apply(W, E); W._e = E;
-    if (K.from) { const f = K.from; Object.assign(W.m, { x: f.x, z: f.z, y: f.y, yaw: f.yaw }); W.again = { ...f }; }
+  const lay = (name, make, city) => W => {
+    const E = K.source(name); if (city) { TYNE.ground(); K.city(name, E); } else { if (E?.land) LAND = [...E.land]; SCULPT.set(E?.hills); } if (E?.speed) W.speed = E.speed; make(W); K.apply(W, E); W._e = E;
+    if (city && E?.set?.start && W.again && !W.spawn) Object.assign(W.again, { x: W.m.x, y: W.m.y, z: W.m.z, yaw: W.m.yaw });
+    if (K.from) { const f = K.from; Object.assign(W.m, { x: f.x, z: f.z, y: f.y, yaw: f.yaw }); W.again = { ...f }; if (f.gate) { const script = W.script; W.script = w => { const first = !w.race; script(w); if (first && w.race) { const r = w.race; r.i = f.gate; r.show.was = r.show.S[f.gate]; r.show.foe.s = r.show.was + r.R.lead; r.aimAt(); } }; } } // a test flight can begin in the middle of a race
   };
+  for (const [name, make] of Object.entries(MISSIONS)) MISSIONS[name] = lay(name, make);
+  // Newcastle comes later, when it is picked. Its streets and bridges are measured and stay put. The gates, the bomb and the cards are numbers in its own files: they are put in place before each flight, always counted from where they first stood.
+  let was = null; K.race = name => name === 'tyne' ? TYNE_RIVER : name === 'tyne2' ? TYNE_CITY : null;
+  const cards = () => typeof TYNE_CARDS !== 'undefined' && Array.isArray(TYNE_CARDS) ? TYNE_CARDS : [];
+  K.cards = name => name === 'tyne3' ? cards() : [];
+  K.city = (name, E) => {
+    const to = (c, p) => { const x = c?.x ?? p[0], z = c?.z ?? p[2]; return c ? [x, ground(x, z) + (c.up ?? K.aimUp(p)), z] : p; }, R = K.race(name), s = E?.set || {};
+    if (R) R.way.forEach((g, i) => { const c = s['gate/' + i], o = was[name][i], p = to(c, o); g[0] = p[0]; g[1] = p[1]; g[2] = p[2]; g[3] = c?.r ?? o[3]; });
+    if (name === 'tyne') R.home = s.start ? [...to(s.start, was.home), 0] : was.home;
+    if (name === 'tyne3') { const put = (o, p) => { for (let i = 0; i < 3; i++) o[i] = p[i]; }; put(TYNE_PARK.bomb, to(s['aims/0'], was.bomb)); cards().forEach((q, i) => put(q.at, to(s['card/' + q.key], was.cards[i]))); }
+  };
+  if (typeof tyneFetch === 'function') { const get = tyneFetch; globalThis.tyneFetch = async function () {
+    await get(); if (was) return; was = { tyne: TYNE_RIVER.way.map(g => [...g]), tyne2: TYNE_CITY.way.map(g => [...g]), home: TYNE_RIVER.home, bomb: [...TYNE_PARK.bomb], cards: cards().map(q => [...q.at]) };
+    for (const name of ['tyne', 'tyne2', 'tyne3']) MISSIONS[name] = lay(name, MISSIONS[name], true);
+  }; }
   // Boost rings are strung out by the game itself. Once one has been moved by hand, the whole string is kept as it is.
   const rings = World.prototype.scatterBoosts; World.prototype.scatterBoosts = function () { rings.call(this); const q = this._e?.rings; if (q) this.boosts = q.map(([x, up, z]) => ({ x, y: ground(x, z) + up, z, got: false })); };
   // Caves are drawn from numbers alone, so their changes are numbers too.
