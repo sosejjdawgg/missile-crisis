@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0a70892c">
+<meta name="version" content="efdfbc78">
 <script src="../fresh.js?v=fbe1b60d"></script>
 <title>Play Missile Crisis, free 3D missile game</title>
 <meta name="description" content="Play Missile Crisis, a free 3D missile game drawn entirely in dots of light. Steer with a finger or the keyboard. No install.">
@@ -41,7 +41,7 @@ nav .bonus{grid-column:span 3;font-size:15px;padding-right:8px}@media(max-width:
 #op{display:flex;align-items:center;gap:11px}#op p{margin-block:0}.planned #op{margin-top:9px}@media(max-height:820px){.planned #chart{min-height:64px}}#suit{display:none;position:static;width:26px;height:36px;flex:none}.planned #suit{display:block}#op #where{margin:0 0 6px}.planned #op #where{margin:0}#where{margin:0 0 6px;color:#fff;font-weight:700;font-size:19px}
 #over,#won{animation:rise .01s .55s both}@keyframes rise{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 #threat{position:fixed;inset:0;overflow:hidden;pointer-events:none}#threat i,#threat span{position:absolute;left:0;top:0;will-change:transform,opacity}#threat i{width:90px;height:160px;background:#FF2B1C;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%}#threat span{width:80px;text-align:center;font-weight:600;font-size:14px;line-height:20px;color:#fff}#threat [hidden]{display:none}
-#dev{background:#000;overflow:auto}#win[hidden]{display:none}#devrows{margin:16px 0}@media(max-height:520px){#devrows{width:min(100%,620px);margin:8px 0}#devrows button{flex-basis:45%!important;min-height:40px!important}#dev h2{font-size:24px}}#devrows button{flex:1 1 100%;min-height:44px}#fps{position:fixed;right:8px;top:50%;font-size:12px;font-weight:600;color:#fff;text-shadow:0 0 4px #000;pointer-events:none;z-index:6;text-align:right;white-space:pre}#paused{background:#000000b8}.planned #threat{display:none}.planned #paused{background:none;padding-block:max(3vh,18px) max(2vh,14px)}.planned #paused>div:first-child{margin:0}.planned #paused h2{font-size:26px}body:not(.planned) #paused :is(#op,#btext,#orders,#count,#tags){display:none}#orders .done span{text-decoration:line-through;color:var(--dim)}@media(max-height:900px){.planned #paused .beta{display:none}}@media(max-height:720px){.planned #paused .more{display:none}}@media(max-height:720px){.planned #paused h2{display:none}}@media(max-height:600px) and (max-aspect-ratio:1/1){.planned #paused .main{min-height:48px}.planned #paused .row button{min-height:40px}.planned #paused{padding-block:10px 8px}}@media(max-width:340px){#title .row button{font-size:12.5px!important}#paused .row button{padding-inline:8px;font-size:14px}}@media(max-height:520px) and (min-aspect-ratio:1/1){.planned #paused #chart{bottom:100px!important}}#over,#won{background:linear-gradient(#000000d8,#000000a0 32%,#00000000 54%,#00000000 62%,#000000c8 82%)}
+#dev{background:#000;overflow:auto}#win[hidden]{display:none}#devrows{margin:16px 0}@media(max-height:520px){#devrows{width:min(100%,620px);margin:8px 0}#devrows button{flex-basis:45%!important;min-height:40px!important}#dev h2{font-size:24px}}#devrows button{flex:1 1 100%;min-height:44px}#devrows.keys button{flex:1 1 30%!important;min-height:52px;font-size:20px}@media(max-height:520px){#devrows.keys button{flex-basis:18%!important;min-height:44px}}#fps{position:fixed;right:8px;top:50%;font-size:12px;font-weight:600;color:#fff;text-shadow:0 0 4px #000;pointer-events:none;z-index:6;text-align:right;white-space:pre}#paused{background:#000000b8}.planned #threat{display:none}.planned #paused{background:none;padding-block:max(3vh,18px) max(2vh,14px)}.planned #paused>div:first-child{margin:0}.planned #paused h2{font-size:26px}body:not(.planned) #paused :is(#op,#btext,#orders,#count,#tags){display:none}#orders .done span{text-decoration:line-through;color:var(--dim)}@media(max-height:900px){.planned #paused .beta{display:none}}@media(max-height:720px){.planned #paused .more{display:none}}@media(max-height:720px){.planned #paused h2{display:none}}@media(max-height:600px) and (max-aspect-ratio:1/1){.planned #paused .main{min-height:48px}.planned #paused .row button{min-height:40px}.planned #paused{padding-block:10px 8px}}@media(max-width:340px){#title .row button{font-size:12.5px!important}#paused .row button{padding-inline:8px;font-size:14px}}@media(max-height:520px) and (min-aspect-ratio:1/1){.planned #paused #chart{bottom:100px!important}}#over,#won{background:linear-gradient(#000000d8,#000000a0 32%,#00000000 54%,#00000000 62%,#000000c8 82%)}
 [data-screen=play] .hud{display:block}
 .hud{position:fixed;pointer-events:none}
 #pause{left:8px;top:8px;pointer-events:auto;width:48px;height:48px;padding:0}#pause svg{opacity:0}
@@ -172,7 +172,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="voice.js?v=b70e3c85"></script>
 <script src="sign.js?v=f9d8d933"></script>
 <script src="gear.js?v=14b14042"></script>
-<script src="dev.js?v=c1473264"></script>
+<script src="dev.js?v=45e06355"></script>
 <script src="shop.js?v=a6669655"></script>
 <script src="maps.js?v=b2025ce4"></script>
 <script src="mapkit.js?v=938c7773"></script>

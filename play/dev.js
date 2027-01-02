@@ -7,8 +7,15 @@ const DEV = {
   set(k, v) { if (!this.on) this.real = JSON.stringify(this.save); this[k] = v; if (!this.on && this.real) { for (const q of Object.keys(this.save)) delete this.save[q]; Object.assign(this.save, JSON.parse(this.real)); this.real = null; } this.write(); },
   write() { try { const { open, safe, kit, fps } = this; open || safe || kit || fps ? localStorage.setItem(this.key, JSON.stringify({ open, safe, kit, fps })) : localStorage.removeItem(this.key); } catch { } },
   worn(kit) { return this.kit ? { own: { [this.kit]: 1 + WARES.find(w => w.id === this.kit).ups.length }, on: [this.kit] } : kit || {}; },
+  lock: 2085808745, size: 4, typed: '', sum: s => [...s].reduce((h, c) => (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0, 5381),
+  get known() { if (!this.lock) return true; try { return +localStorage.getItem(this.key + '-code') === this.lock; } catch { return this.let_; } },
+  ask(o) {
+    const box = document.getElementById('devrows'), note = document.getElementById('devnote'); box.textContent = ''; box.className = 'row keys'; this.typed = ''; note.textContent = 'Enter the code.'; document.getElementById('devback').onclick = o.back;
+    for (const k of '1234567890') { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { this.typed += k; note.textContent = '● '.repeat(this.typed.length); if (this.typed.length < this.size) return; if (this.sum(this.typed) === this.lock) { this.let_ = true; try { localStorage.setItem(this.key + '-code', this.lock); } catch { } this.show(o); } else { this.typed = ''; note.textContent = 'Wrong code.'; } }; box.append(b); }
+  },
   // go(k, inside) starts a mission or the second part of it; back() returns to the main menu
   show({ go, back, off }) {
+    if (!this.known && !this.let_) return this.ask({ go, back, off }); document.getElementById('devrows').className = 'row';
     const box = document.getElementById('devrows'), yes = b => b ? 'on' : 'off', redo = () => this.show({ go, back, off }); box.textContent = '';
     const add = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.onclick = f; box.append(b); }, flip = (k, text) => add(text + ': ' + yes(this[k]), () => { this.set(k, !this[k]); redo(); });
     flip('open', 'All missions open'); flip('safe', 'No damage'); const ids = ['', ...WARES.map(w => w.id)]; add('Upgrade: ' + (WARES.find(w => w.id === this.kit)?.name || 'your own'), () => { this.set('kit', ids[(ids.indexOf(this.kit) + 1) % ids.length]); redo(); }); flip('fps', 'Frame rate');
