@@ -25,7 +25,7 @@
   const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   // where the camera is as the page scrolls: at the visor, by the chair, out of the cell, in front of the wall
   const PATH = [[0, [.17, 1.40, .66], [.01, 1.43, .03], 25, .2], [.16, [.20, 1.40, .80], [.01, 1.41, .03], 30, .24], [.42, [.42, 1.28, 2.1], [0, 1.22, 0], 48, 1.1], [.62, [.5, 1.5, 5.2], [0, 1.3, 0], 52, 3.4], [1, [0, 1.9, 14.5], [0, 1.32, 0], 52, 9]];
-  let u, n = 0, prefix, W = 1, H = 1, d = 1, at = -1, px = 0, py = 0, tx = 0, ty = 0;
+  let gone = !gl, u, n = 0, prefix, W = 1, H = 1, d = 1, at = -1, px = 0, py = 0, tx = 0, ty = 0;
   const cells = []; for (let r = -5; r <= 5; r++) for (let k = -13; k <= 13; k++) { const a = k * .1105; cells.push({ x: Math.sin(a) * 12, y: r * 2.48, z: 12 - Math.cos(a) * 12, a: -a, id: (r + 5) * 27 + k + 13, mid: !r && !k }); }
   function make(data) {
     const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s_ = gl.createShader(t); gl.shaderSource(s_, s); gl.compileShader(s_); if (!gl.getShaderParameter(s_, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s_)); gl.attachShader(p, s_); }
@@ -34,9 +34,12 @@
     u = {}; for (const k of ['uV', 'uAt', 'uLife', 'uPx', 'uT', 'uS']) u[k] = gl.getUniformLocation(p, k);
     n = data.byteLength >> 3; const bytes = new Uint8Array(data), sum = [0, 0, 0, 0, 0, 0]; prefix = []; for (let i = 0; i < n; i++) { if (i % 256 === 0) prefix.push(sum.slice()); sum[bytes[i * 8 + 7] & 7]++; } prefix.push(sum);
   }
-  const progress = () => { const b = box.getBoundingClientRect(); return Math.max(0, Math.min(1, -b.top / Math.max(1, b.height - innerHeight))); };
+  // the words belong to the picture: one line for the visor, one for the chair, one for the wall
+  const pin = canvas.parentNode, SAYS = [[-1, .17], [.27, .56], [.76, 2]], says = [...box.querySelectorAll('.say')];
+  const speak = k => says.forEach((e, i) => { const [a, b] = SAYS[i], o = Math.min(smooth(a - .05, a, k), 1 - smooth(b, b + .05, k)); e.style.opacity = o.toFixed(2); e.style.visibility = o < .02 ? 'hidden' : ''; });
+  const progress = () => { const b = box.getBoundingClientRect(); return Math.max(0, Math.min(1, -b.top / Math.max(1, b.height - pin.offsetHeight))); };
   function draw(dt, t) {
-    if (!n) return; const goal = progress(); at = at < 0 ? goal : at + (goal - at) * Math.min(1, dt * 7); px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
+    const goal = progress(); if (!gone) speak(goal); if (!n) return; at = at < 0 ? goal : at + (goal - at) * Math.min(1, dt * 7); px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
     let i = 1; while (i < PATH.length - 1 && at > PATH[i][0]) i++; const A = PATH[i - 1], B = PATH[i], k = smooth(A[0], B[0], at), wide = W / H, eye = mix3(A[1], B[1], k), aim = mix3(A[2], B[2], k), fov = mix(A[3], B[3], k), room = mix(A[4], B[4], k); eye[0] += px * .09 * eye[2]; eye[1] -= py * .05 * eye[2];
     const dist = Math.hypot(eye[0] - aim[0], eye[1] - aim[1], eye[2] - aim[2]), tan = Math.max(Math.tan(fov * Math.PI / 360), Math.min(1, room / 2 / dist / wide)), f = norm(aim.map((v, j) => v - eye[j])), r = norm(cross(f, [0, 1, 0])), q = cross(r, f), near = .08, far = 60;
     // wide screens keep the pilot clear of the words
@@ -53,12 +56,13 @@
     }
     window.crisisCells = { at, total, cells: seen.length };
   }
+  const still = () => { box.classList.add('still'); for (const e of says) e.style.opacity = e.style.visibility = ''; };
   const size = () => { [W, H, d] = fit(canvas, small ? 1.6 : 1.5); };
-  if (!gl) box.classList.add('still');
+  if (!gl) still();
   else {
     size(); addEventListener('resize', size); box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; } });
-    const near = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; near.disconnect(); fetch(small ? 'img/cell-s.bin' : 'img/cell-l.bin').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { make(b); canvas.classList.add('lit'); }).catch(e => { console.warn(e); box.classList.add('still'); }); }, { rootMargin: '120% 0px' }); near.observe(box);
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); n = 0; box.classList.add('still'); });
+    const near = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; near.disconnect(); fetch(small ? 'img/cell-s.bin' : 'img/cell-l.bin').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { make(b); canvas.classList.add('lit'); }).catch(e => { console.warn(e); gone = true; still(); }); }, { rootMargin: '120% 0px' }); near.observe(box);
+    canvas.addEventListener('webglcontextlost', e => { n = 0; gone = true; still(); });
     whileSeen(box, draw);
   }
 }
