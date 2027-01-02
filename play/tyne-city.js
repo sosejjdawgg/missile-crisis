@@ -8,6 +8,7 @@ const TYNE = {
     await TYNE_STREET.open(get, lists, D);
     this.builds = lists(builds).map(a => { let x = 0, z = 0; const p = []; for (let i = 3; i < a.length; i += 2) p.push([(x += a[i]) / 10, (z += a[i + 1]) / 10]); let s = 0; p.forEach((q, i) => { const n = p[(i + 1) % p.length]; s += q[0] * n[1] - n[0] * q[1]; }); if (s < 0) p.reverse(); return { y: a[0] / 10, h: a[1] / 10, dome: !!(a[2] & 9), wide: !!(a[2] & 1), lit: !!(a[2] & 2), made: !!(a[2] & 4), p, area: Math.abs(s) / 2 }; });
     this.banks = lists(banks).map(a => { const p = []; for (let i = 0; i < a.length; i += 2) p.push([a[i] / 10, a[i + 1] / 10]); return p; });
+    TYNE_GLASS.open(this);
     this.bridges = Object.entries(D.bridges).map(([key, [x, z, yaw]]) => ({ key, x, z, yaw, K: buildBridge(key) })); this.solid = new TyneSolid(this.bridges, (x, z) => this.roof(x, z), (x, y, z, e) => TYNE_STREET.hit(x, y, z, e));
   },
   roof(x, z) { const [X, Z, C, W, H] = TYNE_DATA.grid, i = Math.floor((x - X) / C), j = Math.floor((z - Z) / C); return i < 0 || j < 0 || i >= W || j >= H ? -99 : this.city[j * W + i] / 2 || -99; },

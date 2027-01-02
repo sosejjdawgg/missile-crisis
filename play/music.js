@@ -18,6 +18,8 @@ const TUNE = {
   final:    { u: 4, brass: .8, bass: .9, seq: 1, arp: .5, tick: .8, heart: 1, rise: 1 },
   rush:     { u: 2, brass: .35, bass: 1, seq: .9, lead: .8, arp: .6, kick: 1, four: 1, snare: .9, hat: .7, tom: .6, tick: 1.3 }, // against the clock: the theme over a ticking watch
   dash:     { u: 4, brass: .35, bass: 1, seq: 1, lead: .7, arp: 1, stab: .8, kick: 1, four: 1, snare: 1, hat: .8, tom: .8, tick: 1.3, siren: .3, rise: 1, alarm: 1 }, // the last of it
+  war:      { u: 3, brass: 1, bass: 1, seq: .8, lead: .9, stab: .8, kick: 1, four: 1, snare: 1, hat: .5, tom: 1, siren: .5 }, // the battle
+  doom:     { u: 4, brass: 1, bass: 1, seq: 1, lead: .8, arp: .7, stab: 1, kick: 1, four: 1, snare: 1, hat: .7, tom: 1, tick: 1.6, siren: .5, heart: 1, rise: 1, alarm: 1 }, // the last minute
   impact:   { u: 9, brass: .5 },
   hit:      { u: 9, brass: 1, bass: .8, seq: .4, lead: 1, kick: .8, snare: .7, hat: .2 },
   funk:     { u: 5, bass: 1, kick: 1, snare: 1, hat: 1, stab: 1, funk: 1 }, // the bonus stages of the endless run

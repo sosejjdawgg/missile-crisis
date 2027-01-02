@@ -61,12 +61,12 @@ class TyneRace {
     const W = this.W, m = W.m, g = this.gate(this.i), d = Math.hypot(m.x - g[0], m.y - g[1], m.z - g[2]); this.took = W.clock;
     if (hit) { const tight = d < g[3] * .45; W.sounds.push('pick'); this.streak = tight ? this.streak + 1 : 0; if (tight) { this.clean++; W.boost = Math.min(3, W.boost + 1); W.hull = Math.min(HULL, W.hull + 1.5); } const [hx, hz] = heading(m.yaw); for (let k = 0; k < 70; k++) { const a = k / 70 * 6.283; W.puff(g[0] + Math.cos(a) * g[3] * .8 * -hz, g[1] + Math.sin(a) * g[3] * .8, g[2] + Math.cos(a) * g[3] * .8 * hx, hx * m.v * .8, Math.sin(a) * 6, hz * m.v * .8, .3 + Math.random() * .5, 1.5, .9); } if (tight && !this.way[this.i + 1]?.[4]) W.say(this.streak > 1 ? `Clean, ${this.streak} in a row. Boost.` : 'Clean. Boost.'); }
     else { this.streak = 0; this.missed++; W.t += 3; W.say('Missed. Three seconds.'); }
-    this.show.passed(this.i, hit); if (++this.i >= this.way.length) { this.show.finished(); this.R.spec().result = `You came ${nth(this.show.placed)}. ${this.missed ? this.missed + (this.missed > 1 ? ' gates' : ' gate') + ' missed' : 'No gates missed'}, ${this.clean} clean.`; this.aim.done = this.aim.found = this.aim.shown = true; W.after = null; W.end = 'won'; W.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; W.sounds.push('band'); return; }
+    this.show.passed(this.i, hit); if (++this.i >= this.way.length) { W.guide = null; this.show.finished(); this.R.spec().result = `You came ${nth(this.show.placed)}. ${this.missed ? this.missed + (this.missed > 1 ? ' gates' : ' gate') + ' missed' : 'No gates missed'}, ${this.clean} clean.`; this.aim.done = this.aim.found = this.aim.shown = true; W.after = null; W.end = 'won'; W.blast = { x: m.x, y: m.y, z: m.z, t: 0, quiet: true }; W.sounds.push('band'); return; }
     if (this.i === this.R.turn) W.say(`Halfway. ${W.t.toFixed(1)} seconds.`); else if (hit && this.way[this.i][4]) W.say(this.way[this.i][4]); this.aimAt();
   }
   step() {
     const W = this.W, m = W.m; W.near = Infinity; this.aim.at = this.gate(this.i).slice(0, 3); if (W.off) { this.before = false; return; } // no slowing down for a gate
-    const g = this.gate(this.i), t = this.T[this.i], dx = m.x - g[0], dy = m.y - g[1], dz = m.z - g[2], s = dx * t[0] + dy * t[1] + dz * t[2], d = Math.hypot(dx, dy, dz), n = this.way[this.i + 1] && this.gate(this.i + 1);
+    W.guide = { at: this.aim.at, name: this.aim.name }; const g = this.gate(this.i), t = this.T[this.i], dx = m.x - g[0], dy = m.y - g[1], dz = m.z - g[2], s = dx * t[0] + dy * t[1] + dz * t[2], d = Math.hypot(dx, dy, dz), n = this.way[this.i + 1] && this.gate(this.i + 1);
     if (s < 0) { this.before = true; } else if (this.before || d < g[3] * .7) { return this.next(Math.sqrt(Math.max(0, d * d - s * s)) < g[3] + 1); }
     if (n && Math.hypot(m.x - n[0], m.y - n[1], m.z - n[2]) < n[3]) { this.next(false); this.next(true); }
   }

@@ -31,7 +31,7 @@ class TyneRuin {
     for (const b of TYNE.solid.bridges) { const dx = x - b.x, dz = z - b.z, u = dx * b.c + dz * b.s, w = -dx * b.s + dz * b.c, S = TYNE_RUIN.span; if (y > b.top + R * .5 || Math.abs(w) > b.wide + R * .5 || Math.abs(u) > b.far + R) continue;
       const m = this.spans[b.key], [lo, hi] = b.ends; for (let k = Math.max(lo, Math.floor((u - 12) / S)); k <= Math.min(hi, Math.floor((u + 12) / S)); k++) { const n = (m.get(k) || 0) + 1; if (n === 2) { m.set(k, 1.5); this.due.push({ key: b.key, k, at: h, t: .2 + Math.random() * .3 }); } else if (n < 2) m.set(k, n); }
       const n = this.struck[b.key] = (this.struck[b.key] || 0) + 1, mid = u / S; if (n === 5) { for (let k = lo; k <= hi; k++) if (!(m.get(k) > 1)) { m.set(k, 1.5); this.due.push({ key: b.key, k, at: null, t: .6 + Math.abs(k + .5 - mid) * .34 }); } this.due.push({ say: TYNE_RUIN.names[b.key] + ' is down.', t: 1.2 }); } } // after five hits the rest follows, span after span
-    if (live) { if (this.hits.length > TYNE_RUIN.most) this.hits.shift(); TYNE_RUIN.write(this.hits); }
+    if (live) { if (this.hits.length > TYNE_RUIN.most) this.hits.shift(); if (!this.mute) TYNE_RUIN.write(this.hits); }
   }
   drop(d, live, W) {
     if (d.say) { if (live) W.say(d.say); return; }

@@ -152,12 +152,12 @@ float H(vec2 p){ float h=H0(p); ivec2 z=textureSize(uSculpt,0); if(z.x<2) return
   // Newcastle comes later, when it is picked. Its streets and bridges are measured and stay put. The gates, the bomb and the cards are numbers in its own files: they are put in place before each flight, always counted from where they first stood.
   let was = null; K.race = name => name === 'tyne' ? TYNE_RIVER : name === 'tyne2' ? TYNE_CITY : null;
   const cards = () => typeof TYNE_CARDS !== 'undefined' && Array.isArray(TYNE_CARDS) ? TYNE_CARDS : [];
-  K.cards = name => name === 'tyne3' ? cards() : [];
+  K.cards = name => name === 'tyne3' ? cards() : []; // the bomb has a place of its own in a draft, set/bomb, because the mission's first goal is only a blind until it is unlocked
   K.city = (name, E) => {
     const to = (c, p) => { const x = c?.x ?? p[0], z = c?.z ?? p[2]; return c ? [x, ground(x, z) + (c.up ?? K.aimUp(p)), z] : p; }, R = K.race(name), s = E?.set || {};
     if (R) R.way.forEach((g, i) => { const c = s['gate/' + i], o = was[name][i], p = to(c, o); g[0] = p[0]; g[1] = p[1]; g[2] = p[2]; g[3] = c?.r ?? o[3]; });
     if (name === 'tyne') R.home = s.start ? [...to(s.start, was.home), 0] : was.home;
-    if (name === 'tyne3') { const put = (o, p) => { for (let i = 0; i < 3; i++) o[i] = p[i]; }; put(TYNE_PARK.bomb, to(s['aims/0'], was.bomb)); cards().forEach((q, i) => put(q.at, to(s['card/' + q.key], was.cards[i]))); }
+    if (name === 'tyne3') { const put = (o, p) => { for (let i = 0; i < 3; i++) o[i] = p[i]; }; put(TYNE_PARK.bomb, to(s.bomb, was.bomb)); cards().forEach((q, i) => put(q.at, to(s['card/' + q.key], was.cards[i]))); }
   };
   if (typeof tyneFetch === 'function') { const get = tyneFetch; globalThis.tyneFetch = async function () {
     await get(); if (was) return; was = { tyne: TYNE_RIVER.way.map(g => [...g]), tyne2: TYNE_CITY.way.map(g => [...g]), home: TYNE_RIVER.home, bomb: [...TYNE_PARK.bomb], cards: cards().map(q => [...q.at]) };

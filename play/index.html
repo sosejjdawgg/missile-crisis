@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="f39e18b8">
+<meta name="version" content="931ef48c">
 <script src="../fresh.js?v=fbe1b60d"></script>
 <title>Play Missile Crisis, free 3D missile game</title>
 <meta name="description" content="Play Missile Crisis, a free 3D missile game drawn entirely in dots of light. Steer with a finger or the keyboard. No install.">
@@ -62,7 +62,7 @@ nav .bonus{grid-column:span 3;font-size:15px;padding-right:8px}@media(max-width:
 @media(min-width:900px){#stick{right:5vw}#flare,#boost,#decoy{left:5vw}}
 @media(prefers-reduced-motion:reduce){.intro #intro{animation-name:still}@keyframes still{0%,94%{opacity:1}100%{opacity:0}}}
 [data-screen=play] #pad{background:linear-gradient(#00000090,#00000000 14%,#00000000 86%,#000000a0)}[data-screen=title] #pad{background:linear-gradient(#00000090,#00000000 40%,#00000000 54%,#000000d8 76%)}
-#clock{display:none!important}.race[data-screen=play] #intro{top:max(15%,140px)}.race[data-screen=play] #clock{display:block!important;left:0;right:0;margin:auto;width:220px;top:70px;text-align:center;line-height:1.1}#clock b{display:inline-block;font-size:42px;font-stretch:88%;font-weight:800;font-variant-numeric:tabular-nums;color:transparent}#clock small{display:block;font-size:15px;font-weight:700;color:#E9E6E0;text-shadow:0 0 5px #000,0 0 2px #000}#clock small.good{color:#FFB347}#clock small.late{color:#FF5A4A}.plain #clock b{color:var(--sig)}.cut #clock,.shot #clock{opacity:0}@media(max-height:520px){#clock{top:64px}#clock b{font-size:34px}.race[data-screen=play] #said{top:132px!important}}
+#guide{display:none!important;left:0;top:0;width:0;height:0}[data-screen=play] #guide:is(.far,.near,.here){display:block!important}#guide i{position:absolute;left:-20px;top:-20px;width:40px;height:40px;transform:rotate(var(--a,0deg))}#guide i::before{content:'';position:absolute;inset:0;background:radial-gradient(circle,#FFC23A 1.15px,transparent 1.55px) 0 0/4px 4px,#FFB02A55;clip-path:polygon(18% 4%,98% 50%,18% 96%,40% 50%);filter:drop-shadow(0 0 5px #FFB02A)}#guide.far i{scale:1.75}#guide small{position:absolute;left:-40px;width:80px;top:26px;text-align:center;font-size:15px;font-weight:700;color:#FFD27A;text-shadow:0 0 5px #000,0 0 2px #000}#guide.far small{top:40px}#guide.far i{animation:nudge .7s ease-in-out infinite alternate}@keyframes nudge{to{opacity:.55}}#guide.beat i,#guide.here i{animation:bleep .75s steps(2,jump-none) infinite}@keyframes bleep{to{opacity:.15}}#guide.here i{left:-27px;top:-27px;width:54px;height:54px;transform:none}#guide.here i::before{clip-path:none;background:none;border:3px dotted #FFC23A;border-radius:50%}#guide.here small{top:31px}.cut #guide,.shot #guide,.spent #guide{opacity:0}.aimless #aim{opacity:0}@media(prefers-reduced-motion:reduce){#guide i{animation:none!important}}.siege.siege.siege.siege :is(#done,#markset,#markgo){display:none!important}.siege.race[data-screen=play] #clock{display:block!important;left:0;right:0;margin:auto;width:340px;max-width:100%;top:84px;text-align:center;line-height:1;opacity:1!important}.siege #clock b{font-size:clamp(84px,27vw,132px)}.siege #clock small{font-size:18px}@media(max-height:520px){.siege.race[data-screen=play] #clock{top:52px}.siege #clock b{font-size:72px}}#clock{display:none!important}.race[data-screen=play] #intro{top:max(15%,140px)}.race[data-screen=play] #clock{display:block!important;left:0;right:0;margin:auto;width:220px;top:70px;text-align:center;line-height:1.1}#clock b{display:inline-block;font-size:42px;font-stretch:88%;font-weight:800;font-variant-numeric:tabular-nums;color:transparent}#clock small{display:block;font-size:15px;font-weight:700;color:#E9E6E0;text-shadow:0 0 5px #000,0 0 2px #000}#clock small.good{color:#FFB347}#clock small.late{color:#FF5A4A}.plain #clock b{color:var(--sig)}.cut #clock,.shot #clock{opacity:0}@media(max-height:520px){#clock{top:64px}#clock b{font-size:34px}.race[data-screen=play] #said{top:132px!important}}
 #watch{display:none!important}.world[data-screen=play] #watch{display:block!important;left:0;right:0;margin:auto;width:110px;top:16px;line-height:1.2;text-align:center}
 #sight{display:block;color:#fff;font-weight:600;font-size:14px;white-space:nowrap;text-shadow:0 0 5px #000}#sight.red{color:#FF5A4A}#sight.warm{color:#FFC25A}#alt.low{color:var(--sig)}
 #hull{height:4px;margin:6px auto 5px;width:84px}#away{display:block;color:#FFC25A;font-weight:600;font-size:13px;white-space:nowrap;text-align:center;margin:2px -40px 0}#away.red{color:#FF5A4A}#rockets{color:#C9C6BF;font-weight:500;font-size:12.5px}
@@ -122,6 +122,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <div class="hud" id="aim"><small id="goal">Target</small><br><b id="dist">120</b> <small>m</small></div>
 <button class="hud" id="pause" aria-label="Pause"><svg width="20" height="22" fill="#fff"><path d="M1 0h6v22H1zM13 0h6v22h-6z"/></svg></button>
 <div class="hud" id="intro"><h2 id="lname"></h2><p class="sub" id="hint"></p></div>
+<div class="hud" id="guide" aria-hidden="true"><i></i><small></small></div>
 <div class="hud" id="clock" role="timer"><b id="ctime">0:00.0</b><small id="cnote"></small></div>
 <div class="hud" id="watch"><span id="sight">Unseen</span><div id="hull"></div><small id="rockets"></small><small id="away"></small></div>
 <div class="hud" id="list"></div>
@@ -150,7 +151,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 
 <script src="endless.js?v=1aaf82b3"></script>
 <script src="lava.js?v=b049be7b"></script>
-<script src="tyne.js?v=2a86caae"></script>
+<script src="tyne.js?v=f97f33f8"></script>
 <script src="sim.js?v=0ddda518"></script>
 <script src="hull.js?v=991bfce6"></script>
 <script src="post.js?v=724a5d68"></script>
@@ -164,7 +165,7 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="wreck.js?v=8c22a894"></script>
 <script src="people.js?v=ec8f2308"></script>
 <script src="missions.js?v=27a5ce55"></script>
-<script src="world-render.js?v=ae802fc2"></script>
+<script src="world-render.js?v=c046fe6e"></script>
 <script src="launch.js?v=dbe9005c"></script>
 <script src="den.js?v=d3ed0a77"></script>
 <script src="vault.js?v=2e777924"></script>
@@ -173,15 +174,15 @@ body:not(.dots):not([data-screen=broken])>:not(#view){visibility:hidden!importan
 <script src="street.js?v=53e2b4ac"></script>
 <script src="streetlook.js?v=f2b0b6cd"></script>
 <script src="briefing.js?v=c148e810"></script>
-<script src="music.js?v=51326ecf"></script>
+<script src="music.js?v=53019d42"></script>
 <script src="voice.js?v=b70e3c85"></script>
 <script src="sign.js?v=03f6d5c1"></script>
 <script src="gear.js?v=b1a4af4d"></script>
-<script src="dev.js?v=45e06355"></script>
+<script src="dev.js?v=c952b977"></script>
 <script src="shop.js?v=a6669655"></script>
 <script src="maps.js?v=b2025ce4"></script>
-<script src="mapkit.js?v=904a698a"></script>
+<script src="mapkit.js?v=5b263749"></script>
 <script>tyneLand();</script>
-<script src="game.js?v=0092d949"></script>
+<script src="game.js?v=1e0acdf0"></script>
 </body>
 </html>
